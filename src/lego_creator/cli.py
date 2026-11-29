@@ -43,7 +43,7 @@ from .insertion import FROM_ABOVE, insertions
 from .instructions import plan
 from .ldraw import Library, flatten, parse, part_id
 from .missions import check_missions, parse_missions
-from .ports import parse_ports
+from .ports import DEVICES, parse_ports
 from .rebrickable import extract_set_inventory
 from .release import check_release, release_notes
 from .render import RenderCache
@@ -204,7 +204,9 @@ def cmd_validate(root: Path, lib: Library, args: argparse.Namespace) -> int:
     missions_file = mpd.parent / "missions.yaml"
     if missions_file.exists():
         missions, mission_issues = parse_missions(yaml.safe_load(missions_file.read_text(encoding="utf-8")) or [])
-        issues += mission_issues + check_missions(missions, {a.port for a in parse_ports(doc)[0]})
+        assignments = parse_ports(doc)[0]
+        boards = {a.port for a in assignments if DEVICES.get(a.part) == "lms_esp32"}
+        issues += mission_issues + check_missions(missions, {a.port for a in assignments}, boards)
     for i in issues:
         print(f"{i.level:7} {i.code:20} {i.message}")
     errors = sum(i.level == "error" for i in issues)

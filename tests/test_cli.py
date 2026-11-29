@@ -98,6 +98,17 @@ def test_validate_checks_missions_against_declared_ports(tmp_path, capsys):
     assert run(root, "validate", "x-1") == 0
 
 
+def test_validate_checks_that_the_gamepad_reads_a_board_port(tmp_path, capsys):
+    root = setup_root(tmp_path)
+    run(root, "new", "x")
+    d = root / "models" / "x-1"
+    (d / "model.mpd").write_text("0 FILE main.ldr\n0 !LC PORT A 54675c01 drive\n1 4 0 0 0 1 0 0 0 1 0 0 0 1 54675c01.dat\n")
+    (d / "missions.yaml").write_text("- title: t\n  goal: g\n  blocks:\n  - [gamepad, A]\n")
+    capsys.readouterr()
+    assert run(root, "validate", "x-1") == 1
+    assert "gamepad-not-board" in capsys.readouterr().out
+
+
 def test_validate_scaffold_passes(tmp_path):
     root = setup_root(tmp_path)
     run(root, "new", "x")

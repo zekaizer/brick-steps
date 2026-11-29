@@ -33,25 +33,32 @@ async function lobby() {
   await page.getByRole("button", { name: /^OK$|확인|Got it/ }).click({ timeout: 3000 }).catch(() => {});
 }
 
-// Block lines of the canvas, top to bottom: each block's own texts in on-screen order (icons are images, left out).
-const canvasLines = () => page.evaluate(() => {
-  const rows = [];
+// Block lines of each stack on the canvas, top to bottom: each block's own texts in on-screen order (icons are
+// images, left out). A reporter in a slot (a variable, an operator) is part of the line of the block that holds it.
+const canvasStacks = () => page.evaluate(() => {
   const canvas = document.querySelector(".blocklySvg > .blocklyWorkspace > .blocklyBlockCanvas");
-  for (const g of canvas ? canvas.querySelectorAll("g.blocklyDraggable:not(.blocklyShadow)") : []) {
-    const toks = [];
-    const collect = (node) => {
-      for (const el of node.children) {
-        if (el.tagName === "g" && el.classList.contains("blocklyDraggable") && !el.classList.contains("blocklyShadow")) continue;
-        if (el.tagName === "text") toks.push([el.getBoundingClientRect().x, el.textContent.trim()]);
-        else if (el.tagName === "g") collect(el);
-      }
-    };
-    collect(g);
-    toks.sort((a, b) => a[0] - b[0]);
-    const y = Math.min(...[...g.querySelectorAll(":scope > text, :scope > g > text")].map((t) => t.getBoundingClientRect().y), g.getBoundingClientRect().y);
-    rows.push([y, toks.map((t) => t[1]).filter(Boolean).join(" ")]);
+  const isRow = (g) => g.tagName === "g" && g.classList.contains("blocklyDraggable") && !g.classList.contains("blocklyShadow")
+    && !(g.getAttribute("data-shapes") || "").startsWith("reporter");
+  const stacks = [];
+  for (const top of canvas ? [...canvas.children].filter((g) => g.tagName === "g") : []) {
+    const rows = [];
+    for (const g of [top, ...top.querySelectorAll("g.blocklyDraggable")].filter(isRow)) {
+      const toks = [];
+      const collect = (node) => {
+        for (const el of node.children) {
+          if (isRow(el)) continue;
+          if (el.tagName === "text") toks.push([el.getBoundingClientRect().x, el.textContent.trim()]);
+          else if (el.tagName === "g") collect(el);
+        }
+      };
+      collect(g);
+      toks.sort((a, b) => a[0] - b[0]);
+      const y = Math.min(...[...g.querySelectorAll(":scope > text, :scope > g > text")].map((t) => t.getBoundingClientRect().y), g.getBoundingClientRect().y);
+      rows.push([y, toks.map((t) => t[1]).filter(Boolean).join(" ")]);
+    }
+    stacks.push(rows.sort((a, b) => a[0] - b[0]).map((r) => r[1]));
   }
-  return rows.sort((a, b) => a[0] - b[0]).map((r) => r[1]);
+  return stacks;
 });
 
 let ok = true;
@@ -70,13 +77,18 @@ if (cmd === "open") {
     }, [b64, want.title]);
     await page.getByRole("button", { name: "프로젝트 열기" }).first().click();
     await page.waitForTimeout(7000);
-    const lines = await canvasLines();
-    const match = lines.length === want.lines.length && lines.every((l, i) => norm(l) === norm(want.lines[i]));
+    // The mission is the stack under its hat; any other stack must be a My Block definition (ADR 0007).
+    const stacks = await canvasStacks();
+    const lines = stacks.find((st) => st.length && norm(st[0]) === norm(want.lines[0])) ?? [];
+    const definitions = stacks.filter((st) => st !== lines);
+    const stray = definitions.filter((st) => !/정의하기$/.test(st[0] ?? ""));
+    const match = !stray.length && lines.length === want.lines.length && lines.every((l, i) => norm(l) === norm(want.lines[i]));
     ok &&= match;
     await page.screenshot({ path: path.join(out, file.replace(/\.llsp3$/, ".png")) });
-    results.push({ file, ok: match, app: lines, card: want.lines });
+    results.push({ file, ok: match, app: lines, card: want.lines, definitions });
     console.log(`${match ? "ok  " : "FAIL"} ${file}`);
-    if (!match) console.log(`   app:  ${JSON.stringify(lines)}\n   card: ${JSON.stringify(want.lines)}`);
+    for (const d of definitions) console.log(`     with ${d[0]} (${d.length} blocks)`);
+    if (!match) console.log(`   app:  ${JSON.stringify(lines)}\n   card: ${JSON.stringify(want.lines)}\n   other stacks: ${JSON.stringify(stray.map((st) => st[0]))}`);
   }
   fs.writeFileSync(path.join(out, "result.json"), JSON.stringify({ results, errors }, null, 1));
   console.log(`${results.filter((r) => r.ok).length} / ${results.length} match the cards (icons: check the screenshots)`);

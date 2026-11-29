@@ -4,7 +4,7 @@ Date: 2026-11-22
 
 ## Status
 
-Accepted. ADR 0006 changes how the blocks reach the app: each mission is also a project file to open.
+Accepted. ADR 0006 changes how the blocks reach the app: each mission is also a project file to open. ADR 0007 brings the LMS-ESP32 board into missions as a gamepad receiver.
 
 ## Context
 
@@ -28,4 +28,4 @@ The LEGO Education SPIKE App runs on iPad, connects to the hub over Bluetooth an
 - Ports, wheel size and turning have to be expressed as the app's block arguments. Distances in centimetres depend on the app's wheel setting; missions use rotations or seconds where a wrong wheel size would make the result misleading.
 - The repository cannot run a mission. Whether it does what it says is checked on the real build.
 - The block wording and colors are only as right as the last check against the app. An app update can change them.
-- The LMS-ESP32 board and other Pybricks-only work are out of scope for children's missions.
+- Pybricks-only work is out of scope for children's missions. (The LMS-ESP32 board was too, until ADR 0007.)

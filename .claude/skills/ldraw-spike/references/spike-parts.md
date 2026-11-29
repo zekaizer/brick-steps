@@ -109,7 +109,7 @@ Kit items with no LDraw model are the USB cable 39881, storage bins and trays, a
 
 ## Pybricks
 
-Children's missions use the SPIKE App, not Pybricks (ADR 0003). Pybricks remains relevant for maintainer projects such as the LMS-ESP32 board.
+Children's missions use the SPIKE App, not Pybricks (ADR 0003). The LMS-ESP32 board reaches the SPIKE App as a gamepad receiver (ADR 0007, below); Pybricks remains relevant for other maintainer projects with it.
 
 Pybricks has no separate large or medium motor class: both use `pybricks.pupdevices.Motor`. The sensors use `ColorSensor`, `UltrasonicSensor` (the distance sensor) and `ForceSensor`. The hub is `pybricks.hubs.PrimeHub`.
 
@@ -122,6 +122,17 @@ Source: product page (SKU CM0047B), read 2026-11-22. The board has no LDraw part
 - The four mounting holes sit on the corner vertical holes of `64179`, at (±40, ±60) LDU, which is 32 × 48 mm center to center. This comes from a vendor photo of the board pinned to that frame.
 - The board can power servos and LEDs at up to 1000 mA from the LEGO battery. It has a 28-pin 2.54 mm header, STEMMA QT/Qwiic, Grove I2C, a 10-pin JST-SH display connector and USB-C.
 - It comes with MicroPython 1.24 and the lpf2, PUPRemote, SerialTalk, ulab and Neopixel libraries.
+
+### Gamepad firmware: BluePad32 LPF2 for SPIKE3
+
+Sources, read 2026-11-29: the vendor's article "How to use a Gamepad with SPIKE Prime word blocks" (2024-02-18), the firmware source `BluePad32_LPF2.ino` and its README in github.com/ste7anste7an/bluepad32_arduino, and the vendor's template `bluepad_spike3_template.llsp3` in github.com/antonvh/PUPRemote (`examples/bluepad/spike3_color/blocks`).
+
+- Flashed from firmware.antonsmindstorms.com ("BluePad32 for Spike3"). The hub and the SPIKE App see the board as a colour sensor (device id 0x3d) on its port.
+- The firmware packs the first gamepad into the raw colour values, 16 bits each: red = d-pad × 256 + buttons, green = left y × 256 + left x, blue = right y × 256 + right x. An axis is `(axis + 512) >> 2` of Bluepad32's -512..511, so 0..255 with 128 at rest; y grows downwards (Bluepad32 convention, not checked on the real controller).
+- Buttons are Bluepad32's low byte: A (PlayStation ✕) 1, B (○) 2, X (□) 4, Y (△) 8, L1 16, R1 32, L2 64, R2 128. L3, R3 and the system buttons (PS, Share, Options) are cut off. D-pad: up 1, down 2, right 4, left 8.
+- The SPIKE App reads them with `flippermoresensors_rawColor` ("A 원시 빨강", extension 센서 추가메뉴), field `COLOR` 0, 1, 2 for red, green, blue. Missions read them through the `게임패드` My Block that `spike_project.py` writes into the project (ADR 0007).
+- The vendor template's `bluepad` My Block takes the high byte with `round(x / 256)`, one too high whenever the low byte is 128 or more. Use floor (`operator_mathop` `floor`, shown as 버림).
+- Pairing: with the board powered from the hub its red LED lights; a PlayStation 4 controller pairs when Share and PS are held together.
 
 ### Custom part `lms-esp32v2`
 

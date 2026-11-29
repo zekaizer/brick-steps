@@ -105,6 +105,45 @@
 1 16 148 0 0 1 0 0 0 1 0 0 0 1 track.ldr
 1 16 -148 0 0 1 0 0 0 1 0 0 0 1 track.ldr
 0 STEP
+0 // Board deck behind the hub: a 7L beam on each motor's top holes (x +-20, z 260 and 300) carries the
+0 // gamepad board's frame on the holes at z 280 and 360, 40 LDU behind the hub's rear face (ADR 0007).
+1 0 20 -130 260 0 -1 0 1 0 0 0 0 1 61332.dat
+1 0 20 -130 300 0 -1 0 1 0 0 0 0 1 61332.dat
+1 0 -20 -130 260 0 -1 0 1 0 0 0 0 1 61332.dat
+1 0 -20 -130 300 0 -1 0 1 0 0 0 0 1 61332.dat
+0 STEP
+1 322 20 -140 300 1 0 0 0 1 0 0 0 1 32524.dat
+1 322 -20 -140 300 1 0 0 0 1 0 0 0 1 32524.dat
+0 STEP
+1 0 20 -150 280 0 -1 0 1 0 0 0 0 1 61332.dat
+1 0 20 -150 360 0 -1 0 1 0 0 0 0 1 61332.dat
+1 0 -20 -150 280 0 -1 0 1 0 0 0 0 1 61332.dat
+1 0 -20 -150 360 0 -1 0 1 0 0 0 0 1 61332.dat
+0 STEP
+1 16 0 -160 320 0 0 1 0 1 0 -1 0 0 board.ldr
+0 STEP
+0 NOFILE
+0 FILE board.ldr
+0 게임패드 보드
+0 Name: board.ldr
+0 Author: Brick Steps (from templates/lms-esp32v2-mount.mpd)
+0 // LMS-ESP32 v2 on a 5x7 frame; its cable socket faces the rear. Frame top face is y = -10.
+0 // Axle pins: pin end in the frame, axle end through the board, bush clamps the board.
+0 !LC PORT D lms-esp32v2 remote
+1 0 0 0 0 1 0 0 0 1 0 0 0 1 64179.dat
+0 STEP
+1 19 40 -10 60 0 -1 0 1 0 0 0 0 1 3749.dat
+1 19 -40 -10 60 0 -1 0 1 0 0 0 0 1 3749.dat
+1 19 40 -10 -60 0 -1 0 1 0 0 0 0 1 3749.dat
+1 19 -40 -10 -60 0 -1 0 1 0 0 0 0 1 3749.dat
+0 STEP
+1 16 0 -10 0 1 0 0 0 1 0 0 0 1 lms-esp32v2.dat
+0 STEP
+1 71 40 -24 60 1 0 0 0 0 -1 0 1 0 3713.dat
+1 71 -40 -24 60 1 0 0 0 0 -1 0 1 0 3713.dat
+1 71 40 -24 -60 1 0 0 0 0 -1 0 1 0 3713.dat
+1 71 -40 -24 -60 1 0 0 0 0 -1 0 1 0 3713.dat
+0 STEP
 0 NOFILE
 0 FILE track.ldr
 0 사다리꼴 궤도
