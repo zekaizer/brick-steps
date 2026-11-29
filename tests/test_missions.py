@@ -1,6 +1,15 @@
 import yaml
 
-from lego_creator.missions import BLOCKS, Block, blocks_html, check_missions, mission_ports, parse_missions
+from lego_creator.missions import (
+    BLOCKS,
+    GAMEPAD_VARIABLES,
+    Block,
+    Var,
+    blocks_html,
+    check_missions,
+    mission_ports,
+    parse_missions,
+)
 
 SQUARE = yaml.safe_load("""
 - title: 앞뒤로 달리기
@@ -23,7 +32,7 @@ def errors(issues):
 
 def test_every_block_has_a_category_and_korean_wording():
     for block in BLOCKS.values():
-        assert block.category in {"events", "movement", "motors", "control"}
+        assert block.category in {"events", "movement", "motors", "control", "myblocks"}
         assert any("가" <= ch <= "힣" for ch in block.template)
 
 
@@ -106,3 +115,69 @@ def test_motor_block_wording_and_units_follow_the_app():
     assert BLOCKS["wait"].checked and BLOCKS["repeat"].checked
     missions, _ = parse_missions([{"title": "t", "blocks": [["run_motor_for", "A", "clockwise", 10, "cm"]]}])
     assert codes(errors(check_missions(missions, {"A"}))) == [("error", "block-args")]
+
+
+DRIVE = yaml.safe_load("""
+- title: 게임패드로 운전하기
+  blocks:
+  - [when_program_starts]
+  - [set_movement_motors, A, B]
+  - [forever, [[gamepad, D], [start_moving_at, {var: 왼쪽위아래}, {var: 오른쪽위아래}], [start_motor_power, C, {var: 오른쪽좌우}]]]
+""")
+
+
+def test_extension_and_forever_block_wording_follows_the_app():
+    # Read from the SPIKE App 3 in Korean (2026-11-29): 무한 반복하기 (제어), "50 50 %의 속도로 동작 시작하기"
+    # (이동 추가메뉴), "A 모터 100 % 출력으로 켜기" (모터 추가메뉴).
+    assert BLOCKS["forever"].template == "무한 반복하기" and BLOCKS["forever"].c_shape
+    assert BLOCKS["start_moving_at"].template == "{0} {1} %의 속도로 동작 시작하기"
+    assert BLOCKS["start_motor_power"].template == "{0} 모터 {1} % 출력으로 켜기"
+    assert BLOCKS["gamepad"].template == "게임패드 {0}" and BLOCKS["gamepad"].category == "myblocks"
+    assert all(BLOCKS[b].checked for b in ("forever", "start_moving_at", "start_motor_power", "gamepad"))
+
+
+def test_parse_reads_a_variable_argument():
+    missions, issues = parse_missions(DRIVE)
+    assert issues == []
+    forever = missions[0].blocks[2]
+    assert forever.body[1].args == (Var("왼쪽위아래"), Var("오른쪽위아래"))
+    assert forever.body[2].args == ("C", Var("오른쪽좌우"))
+
+
+def test_the_gamepad_variables_are_korean_sticks_and_buttons():
+    assert GAMEPAD_VARIABLES == ("왼쪽위아래", "왼쪽좌우", "오른쪽위아래", "오른쪽좌우",
+                                 "엑스", "동그라미", "네모", "세모", "L1", "R1")
+
+
+def test_check_accepts_a_gamepad_mission_on_a_board_port():
+    missions, _ = parse_missions(DRIVE)
+    assert mission_ports(missions[0]) == {"A", "B", "C", "D"}
+    assert check_missions(missions, {"A", "B", "C", "D"}, boards={"D"}) == []
+
+
+def test_check_flags_a_gamepad_on_a_port_without_the_board():
+    missions, _ = parse_missions(DRIVE)
+    issues = check_missions(missions, {"A", "B", "C", "D"}, boards=set())
+    assert codes(issues) == [("error", "gamepad-not-board")] and "D" in issues[0].message
+    # Without the ports' devices (the site build), the board is not checked.
+    assert check_missions(missions, {"A", "B", "C", "D"}) == []
+
+
+def test_check_flags_unknown_variables_and_variables_without_the_gamepad_block():
+    missions, _ = parse_missions([{"title": "t", "blocks": [
+        ["start_moving_at", {"var": "속도"}, 50],
+        ["wait", {"var": "왼쪽위아래"}],
+        ["start_moving_at", {"bad": 1}, 50],
+    ]}])
+    assert codes(check_missions(missions, {"A"})) == [
+        ("error", "block-args"), ("error", "variable-unknown"), ("error", "gamepad-missing")]
+
+
+def test_blocks_html_draws_variables_as_reporters_and_the_my_block_in_its_color():
+    missions, _ = parse_missions(DRIVE)
+    html = blocks_html(missions[0].blocks)
+    assert 'class="block myblocks"' in html
+    assert '게임패드 <span class="slot">D</span>' in html
+    assert '<span class="slot var">왼쪽위아래</span> <span class="slot var">오른쪽위아래</span> %의 속도로' in html
+    assert '<span class="slot menu">C ▾</span> 모터 <span class="slot var">오른쪽좌우</span>' in html
+    assert 'class="block control c"' in html

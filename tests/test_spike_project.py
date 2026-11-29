@@ -3,7 +3,11 @@ import json
 import zipfile
 from itertools import pairwise
 
-from lego_creator.missions import BLOCKS, BlockUse, Mission
+import math
+
+import pytest
+
+from lego_creator.missions import BLOCKS, GAMEPAD_VARIABLES, BlockUse, Mission, Var
 from lego_creator.spike_project import project_file
 
 # Every block of the table, a nested repeat, a turn and a backward move.
@@ -156,3 +160,152 @@ def test_only_event_and_control_blocks_need_only_the_events_extension():
     m = Mission("t", "", (BlockUse("when_program_starts"), BlockUse("wait", (1,))))
     _, manifest, _, project = unpack(project_file(m, "x", key="k", saved=SAVED, icon=ICON))
     assert manifest["extensions"] == project["extensions"] == ["flipperevents"]
+
+
+# A child's gamepad drive (ADR 0007): the My Block call inside a forever loop, variables as speeds.
+DRIVE = Mission("게임패드로 운전하기", "", (
+    BlockUse("when_program_starts"),
+    BlockUse("set_movement_motors", ("A", "B")),
+    BlockUse("forever", (), (
+        BlockUse("gamepad", ("D",)),
+        BlockUse("start_moving_at", (Var("왼쪽위아래"), Var("오른쪽위아래"))),
+        BlockUse("start_motor_power", ("C", Var("오른쪽좌우"))),
+    )),
+))
+
+
+def sprite_of(mission):
+    _, manifest, _, project = unpack(project_file(mission, "x", key="tank-3/4", saved=SAVED, icon=ICON))
+    return manifest, project, project["targets"][1]
+
+
+def test_a_mission_without_the_gamepad_has_no_my_block_or_variables():
+    *_, sprite = sprite_of(MISSION)
+    assert sprite["variables"] == {}
+    assert not any(b["opcode"].startswith("procedures_") for b in sprite["blocks"].values())
+
+
+def test_gamepad_mission_carries_its_my_block_definition_and_korean_variables():
+    manifest, project, sprite = sprite_of(DRIVE)
+    blocks = sprite["blocks"]
+    assert {v[0] for v in sprite["variables"].values()} == set(GAMEPAD_VARIABLES) | {"게임패드값"}
+    for ext in ("flippermoremove", "flippermoremotor", "flippermoresensors"):
+        assert ext in manifest["extensions"] and ext in project["extensions"]
+    tops = [b for b in blocks.values() if b["topLevel"]]
+    assert sorted(b["opcode"] for b in tops) == ["flipperevents_whenProgramStarts", "procedures_definition"]
+    definition = next(b for b in tops if b["opcode"] == "procedures_definition")
+    assert definition["x"] != 0 or definition["y"] != 0  # beside the mission's stack, not on top of it
+    proto = blocks[definition["inputs"]["custom_block"][1]]
+    assert proto["opcode"] == "procedures_prototype" and proto["shadow"]
+    assert proto["mutation"]["proccode"] == "게임패드 %s"
+    assert json.loads(proto["mutation"]["argumentnames"]) == ["포트"]
+    (arg_id,) = json.loads(proto["mutation"]["argumentids"])
+    main = chain(blocks, next(i for i, b in blocks.items() if b["opcode"] == "flipperevents_whenProgramStarts"))
+    assert [b["opcode"] for b in main] == ["flipperevents_whenProgramStarts", "flippermove_setMovementPair", "control_forever"]
+    call, move, power = chain(blocks, main[2]["inputs"]["SUBSTACK"][1])
+    assert call["opcode"] == "procedures_call"
+    assert call["mutation"]["proccode"] == "게임패드 %s" and json.loads(call["mutation"]["argumentids"]) == [arg_id]
+    assert call["inputs"][arg_id] == [1, [10, "D"]]
+    assert move["opcode"] == "flippermoremove_startDualSpeed" and power["opcode"] == "flippermoremotor_motorStartPower"
+
+
+def test_variables_fill_number_inputs_by_their_ids():
+    *_, sprite = sprite_of(DRIVE)
+    blocks, ids = sprite["blocks"], {v[0]: k for k, v in sprite["variables"].items()}
+    move = next(b for b in blocks.values() if b["opcode"] == "flippermoremove_startDualSpeed")
+    assert move["inputs"]["LEFT"] == [3, [12, "왼쪽위아래", ids["왼쪽위아래"]], [4, "0"]]
+    assert move["inputs"]["RIGHT"] == [3, [12, "오른쪽위아래", ids["오른쪽위아래"]], [4, "0"]]
+    power = next(b for b in blocks.values() if b["opcode"] == "flippermoremotor_motorStartPower")
+    assert shadow(blocks, power, "PORT") == ("flippermoremotor_multiple-port-selector", "C")
+    assert power["inputs"]["POWER"] == [3, [12, "오른쪽좌우", ids["오른쪽좌우"]], [4, "0"]]
+
+
+class Scratch:
+    """Runs the My Block definition the way the app does, for the opcodes it uses."""
+
+    def __init__(self, sprite, colours, port):
+        self.blocks, self.colours, self.port = sprite["blocks"], colours, port
+        self.vars = {k: v[1] for k, v in sprite["variables"].items()}
+        self.names = {k: v[0] for k, v in sprite["variables"].items()}
+
+    def value(self, ref):
+        kind, *rest = ref
+        if kind == 1 and isinstance(rest[0], list) or kind == 3 and isinstance(rest[0], list):
+            lit = rest[0]
+            return self.vars[lit[2]] if lit[0] == 12 else float(lit[1])
+        return self.reporter(self.blocks[rest[0]])
+
+    def reporter(self, b):
+        op, inp = b["opcode"], b["inputs"]
+        if op == "argument_reporter_string_number":
+            assert b["fields"]["VALUE"][0] == "포트"
+            return self.port
+        if op == "flippermoresensors_rawColor":
+            assert self.value(inp["PORT"]) == "D"
+            return self.colours[int(b["fields"]["COLOR"][0])]
+        two = {"operator_add": lambda a, c: a + c, "operator_subtract": lambda a, c: a - c,
+               "operator_multiply": lambda a, c: a * c, "operator_divide": lambda a, c: a / c,
+               "operator_mod": lambda a, c: a % c}
+        if op in two:
+            return two[op](self.value(inp["NUM1"]), self.value(inp["NUM2"]))
+        if op == "operator_round":
+            return math.floor(self.value(inp["NUM"]) + 0.5)  # JavaScript Math.round
+        if op == "operator_mathop":
+            return {"floor": math.floor, "abs": abs}[b["fields"]["OPERATOR"][0]](self.value(inp["NUM"]))
+        if op in ("operator_lt", "operator_gt"):
+            a, c = self.value(inp["OPERAND1"]), self.value(inp["OPERAND2"])
+            return a < c if op == "operator_lt" else a > c
+        raise AssertionError(f"unexpected reporter {op}")
+
+    def run(self, first):
+        while first:
+            b = self.blocks[first]
+            if b["opcode"] == "data_setvariableto":
+                self.vars[b["fields"]["VARIABLE"][1]] = self.value(b["inputs"]["VALUE"])
+            elif b["opcode"] == "control_if":
+                if self.value(b["inputs"]["CONDITION"]) and "SUBSTACK" in b["inputs"]:
+                    self.run(b["inputs"]["SUBSTACK"][1])
+            else:
+                raise AssertionError(f"unexpected block {b['opcode']}")
+            first = b["next"]
+        return {self.names[k]: v for k, v in self.vars.items()}
+
+
+def run_definition(red=0, green=128 * 256 + 128, blue=128 * 256 + 128):
+    *_, sprite = sprite_of(DRIVE)
+    definition = next(b for b in sprite["blocks"].values() if b["opcode"] == "procedures_definition")
+    return Scratch(sprite, [red, green, blue], "D").run(definition["next"])
+
+
+def sticks(values):
+    return [values[n] for n in ("왼쪽위아래", "왼쪽좌우", "오른쪽위아래", "오른쪽좌우")]
+
+
+@pytest.mark.parametrize(("green", "blue", "want"), [
+    (128 * 256 + 128, 128 * 256 + 128, [0, 0, 0, 0]),  # both sticks at rest
+    (0 * 256 + 128, 128 * 256 + 128, [100, 0, 0, 0]),  # left stick fully up: y byte 0
+    (255 * 256 + 128, 128 * 256 + 128, [-99, 0, 0, 0]),  # left stick fully down
+    (128 * 256 + 255, 128 * 256 + 0, [0, 99, 0, -100]),  # left stick right, right stick left
+    (133 * 256 + 123, 128 * 256 + 138, [0, 0, 0, 8]),  # drift inside the dead zone; 10 / 1.28 rounds to 8
+    (138 * 256 + 140, 64 * 256 + 128, [-8, 9, 50, 0]),
+])
+def test_the_my_block_turns_the_firmwares_colours_into_stick_values(green, blue, want):
+    assert sticks(run_definition(green=green, blue=blue)) == want
+
+
+def test_the_my_block_reads_the_high_byte_with_floor_not_round():
+    # The vendor's round(x / 256) reads 128 as 129 when the low byte is 128 or more.
+    assert sticks(run_definition(green=127 * 256 + 255)) == [0, 99, 0, 0]
+    assert sticks(run_definition(green=118 * 256 + 255)) == [8, 99, 0, 0]
+
+
+@pytest.mark.parametrize(("red", "pressed"), [
+    (0, set()),
+    (1 | 8 | 32, {"엑스", "세모", "R1"}),
+    (2 | 4 | 16, {"동그라미", "네모", "L1"}),
+    (4 * 256 + 128 + 1, {"엑스"}),  # the d-pad (high byte) and R2 (128) are not buttons here
+])
+def test_the_my_block_sets_each_button_to_0_or_1(red, pressed):
+    values = run_definition(red=red)
+    assert {n for n in ("엑스", "동그라미", "네모", "세모", "L1", "R1") if values[n] == 1} == pressed
+    assert all(values[n] in (0, 1) for n in ("엑스", "동그라미", "네모", "세모", "L1", "R1"))

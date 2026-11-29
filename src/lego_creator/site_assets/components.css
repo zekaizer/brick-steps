@@ -158,6 +158,7 @@ h1, p, figure { margin: 0; }
 .block.control { --block-bg: var(--block-control); }
 .block.movement { --block-bg: var(--block-movement); }
 .block.motors { --block-bg: var(--block-motors); }
+.block.myblocks { --block-bg: var(--block-myblocks); }
 .block::before, .block::after { content: ""; position: absolute; left: var(--space-4); width: var(--space-6); height: 6px; clip-path: polygon(0 0, 100% 0, 75% 100%, 25% 100%); }
 .block::before { top: 0; background: var(--behind); }
 .block::after { top: 100%; background: var(--block-bg); z-index: 1; }
@@ -167,6 +168,7 @@ h1, p, figure { margin: 0; }
 .block.c { padding-bottom: var(--space-6); }
 .slot { background: var(--surface); color: var(--ink); border-radius: var(--radius-pill); padding: 0 var(--space-2); }
 .slot.menu { background: color-mix(in srgb, var(--block-bg) 45%, var(--ink)); color: var(--surface); }
+.slot.var { background: var(--block-variables); }
 .try { justify-self: start; background: var(--yellow); color: var(--ink); border-radius: var(--radius-sm); padding: var(--space-2) var(--space-4); }
 
 /* Cable card: which device goes into which hub port */

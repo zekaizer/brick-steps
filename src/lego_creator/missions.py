@@ -11,7 +11,8 @@
       try: 2를 3으로 바꾸면 어떻게 될까요?
 
 A block is its id followed by its arguments; a C-shaped block (repeat) takes its inner blocks
-as a last, nested list.
+as a last, nested list. A number argument can be a gamepad variable, `{var: 왼쪽위아래}`, set by the
+`gamepad` My Block (ADR 0007).
 """
 
 from __future__ import annotations
@@ -48,9 +49,9 @@ class Slot:
 
 @dataclass(frozen=True)
 class Block:
-    category: str  # events, movement, motors, control: the app's palette, drawn in its color
+    category: str  # events, movement, motors, control, myblocks: the app's palette, drawn in its color
     template: str  # Korean wording; {0}, {1} ... are the argument slots
-    kinds: tuple[str, ...] = ()  # port, number, direction, spin, unit
+    kinds: tuple[str, ...] = ()  # port, board (a port typed as text), number, direction, spin, unit
     joined: bool = False  # all arguments share slot {0}, joined with "+" (motor pairs)
     c_shape: bool = False  # holds inner blocks
     checked: bool = False  # wording compared with the SPIKE App
@@ -61,7 +62,8 @@ class Block:
 # The Korean wording must match the SPIKE App word for word. `checked` blocks were compared with photos of
 # the app on an iPad (2026-11-22) or read from the SPIKE App 3 web version in Korean, which also gave the
 # opcodes and slots (2026-11-29, ADR 0006). `lc validate` warns when a mission uses an unchecked block.
-# The app calls the movement palette 동작.
+# The app calls the movement palette 동작. start_moving_at and start_motor_power come from its extensions
+# 이동 추가메뉴 and 모터 추가메뉴. gamepad is our own My Block (ADR 0007), written into each project that calls it.
 MOVE_DIRECTION = Slot("DIRECTION", menu="flippermove_custom-icon-direction", values=(("backward", "back"),))
 BLOCKS: dict[str, Block] = {
     "when_program_starts": Block("events", "프로그램이 시작될 때", checked=True, opcode="flipperevents_whenProgramStarts"),
@@ -84,7 +86,24 @@ BLOCKS: dict[str, Block] = {
                   slots=(Slot("DURATION", number=5),)),
     "repeat": Block("control", "{0}번 반복하기", ("number",), c_shape=True, checked=True, opcode="control_repeat",
                     slots=(Slot("TIMES", number=6),)),
+    "forever": Block("control", "무한 반복하기", c_shape=True, checked=True, opcode="control_forever"),
+    "start_moving_at": Block("movement", "{0} {1} %의 속도로 동작 시작하기", ("number", "number"), checked=True,
+                             opcode="flippermoremove_startDualSpeed",
+                             slots=(Slot("LEFT", number=4), Slot("RIGHT", number=4))),
+    "start_motor_power": Block("motors", "{0} 모터 {1} % 출력으로 켜기", ("port", "number"), checked=True,
+                               opcode="flippermoremotor_motorStartPower",
+                               slots=(Slot("PORT", menu="flippermoremotor_multiple-port-selector"), Slot("POWER", number=4))),
+    "gamepad": Block("myblocks", "게임패드 {0}", ("board",), checked=True, opcode="procedures_call", slots=(Slot("포트"),)),
 }
+# What the gamepad My Block sets: sticks from -100 to 100, buttons 0 or 1 (ADR 0007).
+GAMEPAD_VARIABLES = ("왼쪽위아래", "왼쪽좌우", "오른쪽위아래", "오른쪽좌우", "엑스", "동그라미", "네모", "세모", "L1", "R1")
+
+
+@dataclass(frozen=True)
+class Var:
+    """A variable in a number slot, written `{var: name}` in missions.yaml."""
+
+    name: str
 
 
 @dataclass(frozen=True)
@@ -112,6 +131,8 @@ def _block(item: object) -> BlockUse | None:
         if any(b is None for b in inner):
             return None
         body = tuple(inner)
+    args = [Var(a["var"]) if isinstance(a, dict) and set(a) == {"var"} and isinstance(a["var"], str) else a
+            for a in args]
     return BlockUse(item[0], tuple(args), body)
 
 
@@ -136,19 +157,20 @@ def _walk(blocks: tuple[BlockUse, ...]):
 
 
 def _arg_ok(kind: str, value: object) -> bool:
-    if kind == "port":
+    if kind in ("port", "board"):
         return isinstance(value, str) and value in PORTS
     if kind == "number":
-        return isinstance(value, (int, float)) and not isinstance(value, bool)
+        return isinstance(value, Var) or isinstance(value, (int, float)) and not isinstance(value, bool)
     return isinstance(value, str) and value in CHOICES[kind]
 
 
 def mission_ports(mission: Mission) -> set[str]:
     return {a for b in _walk(mission.blocks) if b.block in BLOCKS
-            for kind, a in zip(BLOCKS[b.block].kinds, b.args) if kind == "port" and isinstance(a, str)}
+            for kind, a in zip(BLOCKS[b.block].kinds, b.args) if kind in ("port", "board") and isinstance(a, str)}
 
 
-def check_missions(missions: list[Mission], declared: set[str]) -> list[Issue]:
+def check_missions(missions: list[Mission], declared: set[str], boards: set[str] | None = None) -> list[Issue]:
+    """`declared` are the model's ports; `boards` those with the LMS-ESP32 board, None to skip that check."""
     issues = []
     for m in missions:
         for b in _walk(m.blocks):
@@ -160,6 +182,14 @@ def check_missions(missions: list[Mission], declared: set[str]) -> list[Issue]:
                     or (b.body and not spec.c_shape)):
                 wanted = ", ".join(spec.kinds) or "no arguments"
                 issues.append(Issue("error", "block-args", f"{m.title}: {b.block} takes {wanted}, got {list(b.args)}"))
+        used = {a.name for b in _walk(m.blocks) for a in b.args if isinstance(a, Var)}
+        unknown = sorted(used - set(GAMEPAD_VARIABLES))
+        if unknown:
+            issues.append(Issue("error", "variable-unknown",
+                                f"{m.title}: no variable called {', '.join(unknown)}; the gamepad sets {', '.join(GAMEPAD_VARIABLES)}"))
+        gamepads = [b for b in _walk(m.blocks) if b.block == "gamepad"]
+        if used and not gamepads:
+            issues.append(Issue("error", "gamepad-missing", f"{m.title}: uses gamepad variables without the gamepad block"))
         unchecked = sorted({b.block for b in _walk(m.blocks) if b.block in BLOCKS and not BLOCKS[b.block].checked})
         if unchecked:
             issues.append(Issue("warning", "block-wording-unchecked",
@@ -168,10 +198,17 @@ def check_missions(missions: list[Mission], declared: set[str]) -> list[Issue]:
         if extra:
             issues.append(Issue("error", "mission-port-undeclared",
                                 f"{m.title}: uses port {', '.join(extra)} without a `0 !LC PORT` line in the model"))
+        if boards is not None:
+            off = sorted({b.args[0] for b in gamepads if b.args and b.args[0] not in boards})
+            if off:
+                issues.append(Issue("error", "gamepad-not-board",
+                                    f"{m.title}: gamepad reads port {', '.join(off)}, which has no LMS-ESP32 board"))
     return issues
 
 
 def _shown(kind: str, value: object) -> str:
+    if isinstance(value, Var):
+        return value.name
     if kind in CHOICES:
         return CHOICES[kind].get(str(value), str(value))
     if isinstance(value, float) and value.is_integer():
@@ -182,12 +219,15 @@ def _shown(kind: str, value: object) -> str:
 def _wording(b: BlockUse) -> str:
     spec = BLOCKS[b.block]
     slots = [_shown(k, a) for k, a in zip(spec.kinds, b.args)]
-    menus = [k != "number" for k in spec.kinds]
+    menus = [k not in ("number", "board") for k in spec.kinds]
+    variables = [isinstance(a, Var) for a in b.args]
     if spec.joined:
         slots, menus = ["+".join(slots)], [any(menus)]
 
     def slot(m: re.Match) -> str:
         k = int(m.group(1))
+        if variables[k]:  # the app draws a variable as an orange reporter in the slot
+            return f'<span class="slot var">{escape(slots[k])}</span>'
         if menus[k]:  # the app draws a choice as a dropdown in a darker shade of the block
             return f'<span class="slot menu">{escape(slots[k])} ▾</span>'
         return f'<span class="slot">{escape(slots[k])}</span>'
