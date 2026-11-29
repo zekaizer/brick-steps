@@ -59,6 +59,7 @@ Parts turned onto a side as well as around need two turns at once. These were ch
 | pin 61332 / plain pin 3673 / axle pin 3749 / long pin 6558 | center. Along **X**, length 40 / 40 / 40 / 60. The kit's 2L friction pin is 61332, not 2780 |
 | bush 3713 / half bush 32123b | center. Axis along **Z**, 20 / 10 long |
 | gears 32270, 18575, 46372, 32498 | center. Axis along **Z**, so a gear on an X axle needs Ry+90 or Ry-90 |
+| any wheel, gear or sprocket | its box width is not its hub width: sprocket 57519 is 36 wide at the rim and 20 at the hub. Space bushes from the hub (`ldraw_measure.py profile PART`), never from the box |
 | wheels 39367p01, 56903 | center. Axis along **Z** |
 | hub 45601c01 | bottom center. Body spans y -80..0, 140 on X (7 studs), 220 on Z (11 studs) |
 | 19x11 frame 39369 | center. Spans 220 on X, 380 on Z, 20 thick (Y) |
@@ -71,6 +72,7 @@ Measure before placing anything that is not in these tables:
 uv run python scripts/ldraw_measure.py bbox 39794 54675
 uv run python scripts/ldraw_measure.py holes 54675
 uv run python scripts/ldraw_measure.py slice 54675 Z 60 150
+uv run python scripts/ldraw_measure.py profile 57519        # width ring by ring and the hub a bush meets
 uv run python scripts/ldraw_measure.py overlap <slug>
 uv run python scripts/ldraw_measure.py pins <slug>
 ```
@@ -138,7 +140,7 @@ A part starts just beyond what it has to clear: along its axis, the span of the 
 
 ```
 0 !LC INSERT FROM +X
-1 16 148 0 0 1 0 0 0 1 0 0 0 1 track.ldr
+1 16 150 0 0 1 0 0 0 1 0 0 0 1 track.ldr
 ```
 
 The side is `+X`, `-X`, `+Y`, `-Y`, `+Z` or `-Z` in the submodel's axes (`-Y` is above): the part starts on that side of its place and moves in. Only comments and other metas may stand between the line and its reference. `lc validate` reports a malformed line (`insert-malformed`), a line with no reference after it in its step (`insert-dangling`) and a second line for one reference (`insert-twice`) as errors. It warns `insert-blocked` when the path from that side runs into an earlier part, or when a joint on another axis holds the part (a pin cannot leave its hole sideways), and `insert-unneeded` when the view brings the part in from that side anyway. The path check casts rays, so treat `insert-blocked` like `turn-interference`: a place to look.

@@ -111,3 +111,16 @@ def test_gear_pinned_to_the_beam_beside_it_is_held():
     text = model([f"0 0 0 0 {I} 32316.dat", f"0 0 40 0 {UP} 4519.dat", f"0 0 20 0 {FLAT} 46372.dat", *pins])
     report = measure.axle_report(text)
     assert kinds(report, "gear-free") == [] and kinds(report, "gear-play") == []
+
+
+def test_hub_span_is_where_a_bush_on_the_axle_meets_the_part():
+    # The sprocket's box is 36 wide, but its hub, the face a bush on the axle stops, is 20 (tank-1 to tank-4, 2026-11-29).
+    assert measure.hub_span("57519.dat") == (-10, 10)
+    assert measure.hub_span("32498.dat") == (-10, 10)
+
+
+def test_profile_lists_the_width_ring_by_ring():
+    rings = measure.profile("57519.dat")
+    assert rings[0][0] < measure.HUB_RADIUS and rings[0][2:] == (-10, 10)  # no geometry right on the axis
+    assert any(r0 >= 30 and r1 <= 40 and (lo, hi) == (-18, 18) for r0, r1, lo, hi in rings)  # the rim the links ride on
+    assert rings[-1][3] - rings[-1][2] < 20  # the teeth are thinner than the hub

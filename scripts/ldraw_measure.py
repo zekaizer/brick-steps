@@ -3,6 +3,8 @@
     uv run python scripts/ldraw_measure.py bbox PART...       bounding box of each part
     uv run python scripts/ldraw_measure.py holes PART         pin/axle hole positions and axes
     uv run python scripts/ldraw_measure.py slice PART AXIS LO HI   bounding box of the geometry between LO and HI
+    uv run python scripts/ldraw_measure.py profile PART [AXIS]     width along a wheel's axis (Z) ring by ring, and
+                                                                   its hub, where a bush on the axle stops it
     uv run python scripts/ldraw_measure.py overlap SLUG       placed parts whose boxes intersect
     uv run python scripts/ldraw_measure.py pins SLUG          pins and axles that share a hole
     uv run python scripts/ldraw_measure.py axles SLUG         axles that stop at a face; gears that can come off or have play
@@ -27,6 +29,7 @@ past every part placed before it. `balance` weighs parts from a rough table and 
 """
 from __future__ import annotations
 
+import math
 import sys
 from dataclasses import dataclass
 from pathlib import Path
@@ -77,6 +80,48 @@ def cmd_slice(part: str, axis: str, lo: str, hi: str) -> None:
     i = "XYZ".index(axis.upper())
     pts = [p for p in points(part + ".dat") if float(lo) <= p[i] <= float(hi)]
     print(fmt(*box(pts)) if pts else "no geometry in that range")
+
+
+HUB_RADIUS = 12  # a bush, half bush or axle joiner on the axle reaches this far from it
+
+
+def _radial(part: str, axis: str) -> list[tuple[float, float]]:
+    """(distance from the axis through the part's origin, position along it) of each point."""
+    i = "XYZ".index(axis.upper())
+    j, k = (n for n in range(3) if n != i)
+    return [(math.hypot(p[j], p[k]), p[i]) for p in points(part)]
+
+
+def hub_span(part: str, axis: str = "Z") -> tuple[int, int]:
+    """Where along its axis a spacer on the axle meets the part. A wheel's box can be wider than this."""
+    along = [a for r, a in _radial(part, axis) if r < HUB_RADIUS]
+    return round(min(along)), round(max(along))
+
+
+def profile(part: str, axis: str = "Z") -> list[tuple[int, int, int, int]]:
+    """(r from, r to, lo, hi): the part's extent along its axis, ring by ring in 2 LDU steps, equal rings merged.
+
+    Read from the part's vertices, so a ring with no vertex in it is left out.
+    """
+    pts = _radial(part, axis)
+    rings: list[tuple[int, int, int, int]] = []
+    for r0 in range(0, int(max(r for r, _ in pts)) + 2, 2):
+        along = [a for r, a in pts if r0 <= r < r0 + 2]
+        if not along:
+            continue
+        lo, hi = round(min(along)), round(max(along))
+        if rings and rings[-1][1] == r0 and rings[-1][2:] == (lo, hi):
+            rings[-1] = (rings[-1][0], r0 + 2, lo, hi)
+        else:
+            rings.append((r0, r0 + 2, lo, hi))
+    return rings
+
+
+def cmd_profile(part: str, axis: str = "Z") -> None:
+    lo, hi = hub_span(part + ".dat", axis)
+    print(f"hub (r < {HUB_RADIUS}, where a spacer on the axle meets it): {axis} {lo}..{hi}, {hi - lo} wide")
+    for r0, r1, lo, hi in profile(part + ".dat", axis):
+        print(f"r {r0:3}..{r1:<3} {axis} {lo}..{hi}  ({hi - lo} wide)")
 
 
 def cmd_holes(part: str) -> None:
@@ -520,7 +565,7 @@ if __name__ == "__main__":
                 "overlap": lambda a: cmd_overlap(*a), "pins": lambda a: cmd_pins(*a), "axles": lambda a: cmd_axles(*a),
                 "balance": lambda a: cmd_balance(*a), "steps": lambda a: cmd_steps(*a),
                 "assembly": lambda a: cmd_assembly(*a), "line": lambda a: cmd_line(*a),
-                "where": lambda a: cmd_where(*a)}
+                "where": lambda a: cmd_where(*a), "profile": lambda a: cmd_profile(*a)}
     if len(sys.argv) < 3 or sys.argv[1] not in commands:
         sys.exit(__doc__)
     commands[sys.argv[1]](sys.argv[2:])
