@@ -213,8 +213,9 @@
     }
   }
   // Mission projects (ADR 0006). Safari on iPad saves a downloaded .llsp3 as .llsp3.html, which no app opens, so
-  // where the browser can share files the button hands the project to the share sheet instead, and the child picks
-  // the SPIKE App there. iOS allows share() only right after a tap, so each file is fetched when the page opens.
+  // where the browser can share files the button hands the project to the share sheet instead. The sheet does not
+  // list the SPIKE App, so the hint has the child save it to the app's folder in Files, where the app lists it.
+  // iOS allows share() only right after a tap, so each file is fetched when the page opens.
   // Until a file is ready, or where files cannot be shared, the link downloads it.
   Array.prototype.forEach.call(deck.querySelectorAll(".open-app"), function (a) {
     if (!navigator.canShare || typeof File !== "function") return;

@@ -7,7 +7,7 @@ After the step that places the hub's devices, a cable card shows which cable goe
 - `cables` lists each device with its port letter (`.port`, class `port-a` and so on) and shows the cables reaching the hub in the 3D view.
 - `missions` shows `움직여 보기 k / n`, the mission title, its goal, its word blocks and its `try` line.
 - `blocks` shows each word block with its id in `data-block` and its Korean wording from `missions.py`.
-- `open-app` (`.open-app`, right after the goal) gives `missions/<k>.llsp3` under the name `<model name> <mission title>.llsp3`. Where `navigator.canShare` accepts the file (Safari on iPad), manual.js fetches it when the page opens, shows `.open-hint` ("공유 창에서 SPIKE 앱을 골라요.") and a tap opens the share sheet; elsewhere, or after a failed share, the link downloads it. Headless Chromium has no share sheet: replace `navigator.canShare` and `navigator.share` in an init script to see what a tap hands over.
+- `open-app` (`.open-app`, right after the goal) gives `missions/<k>.llsp3` under the name `<model name> <mission title>.llsp3`. Where `navigator.canShare` accepts the file (Safari on iPad), manual.js fetches it when the page opens, shows `.open-hint` ("‘파일에 저장’에서 SPIKE 폴더를 골라요. SPIKE 앱을 열면 있어요.") and a tap opens the share sheet; elsewhere, or after a failed share, the link downloads it. On the iPad the share sheet does not list the SPIKE App and the app has no URL scheme; a project saved into the SPIKE folder in Files shows in the app's list. Headless Chromium has no share sheet: replace `navigator.canShare` and `navigator.share` in an init script to see what a tap hands over.
 
 ## How to get to it (user POV)
 
