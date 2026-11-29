@@ -28,6 +28,7 @@ CHOICES = {
     "direction": {"forward": "↑", "backward": "↓", "clockwise": "↻", "counterclockwise": "↺"},
     "spin": {"clockwise": "↻", "counterclockwise": "↺"},
     "unit": {"rotations": "회전", "degrees": "도", "seconds": "초", "cm": "cm"},
+    "motor_unit": {"rotations": "회전", "degrees": "도", "seconds": "초"},  # a motor block has no cm
 }
 
 
@@ -38,12 +39,12 @@ class Block:
     kinds: tuple[str, ...] = ()  # port, number, direction, spin, unit
     joined: bool = False  # all arguments share slot {0}, joined with "+" (motor pairs)
     c_shape: bool = False  # holds inner blocks
-    checked: bool = False  # wording compared with the SPIKE App on an iPad
+    checked: bool = False  # wording compared with the SPIKE App
 
 
-# The Korean wording must match the SPIKE App word for word. `checked` blocks were compared with
-# photos of the app (2026-11-22); the rest are guesses, and `lc validate` warns when a mission
-# uses one. The app calls the movement palette 동작.
+# The Korean wording must match the SPIKE App word for word. `checked` blocks were compared with photos of
+# the app on an iPad (2026-11-22) or read from the SPIKE App 3 web version in Korean (2026-11-29).
+# `lc validate` warns when a mission uses an unchecked block. The app calls the movement palette 동작.
 BLOCKS: dict[str, Block] = {
     "when_program_starts": Block("events", "프로그램이 시작될 때", checked=True),
     "set_movement_motors": Block("movement", "동작 모터를 {0}(으)로 정하기", ("port", "port"), joined=True, checked=True),
@@ -51,10 +52,10 @@ BLOCKS: dict[str, Block] = {
     "move_for": Block("movement", "{0} 방향으로 {1} {2} 만큼 움직이기", ("direction", "number", "unit"), checked=True),
     "start_moving": Block("movement", "{0} 방향으로 동작 시작하기", ("direction",), checked=True),
     "stop_moving": Block("movement", "이동 멈추기", checked=True),
-    # The photo shows "A 모터 ↻ 방향으로 1 …"; the rest is cut off.
-    "run_motor_for": Block("motors", "{0} 모터 {1} 방향으로 {2} {3} 만큼 움직이기", ("port", "spin", "number", "unit")),
-    "wait": Block("control", "{0}초 기다리기", ("number",)),
-    "repeat": Block("control", "{0}번 반복하기", ("number",), c_shape=True),
+    "run_motor_for": Block("motors", "{0} 모터 {1} 방향으로 {2} {3} 만큼 작동하기", ("port", "spin", "number", "motor_unit"),
+                           checked=True),
+    "wait": Block("control", "{0}초 기다리기", ("number",), checked=True),
+    "repeat": Block("control", "{0}번 반복하기", ("number",), c_shape=True, checked=True),
 }
 
 
