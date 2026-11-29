@@ -212,6 +212,36 @@
       toc.hidden = true;
     }
   }
+  // Mission projects (ADR 0006). Safari on iPad saves a downloaded .llsp3 as .llsp3.html, which no app opens, so
+  // where the browser can share files the button hands the project to the share sheet instead, and the child picks
+  // the SPIKE App there. iOS allows share() only right after a tap, so each file is fetched when the page opens.
+  // Until a file is ready, or where files cannot be shared, the link downloads it.
+  Array.prototype.forEach.call(deck.querySelectorAll(".open-app"), function (a) {
+    if (!navigator.canShare || typeof File !== "function") return;
+    var file = null;
+    fetch(a.href).then(function (res) {
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      return res.blob();
+    }).then(function (blob) {
+      var f = new File([blob], a.getAttribute("download"), { type: blob.type || "application/octet-stream" });
+      if (!navigator.canShare({ files: [f] })) return;
+      file = f;
+      var hint = a.nextElementSibling;
+      if (hint && hint.classList.contains("open-hint")) hint.hidden = false;
+    }).catch(function (err) {
+      console.warn("mission project stays a download:", err);
+    });
+    a.addEventListener("click", function (e) {
+      if (!file) return;
+      e.preventDefault();
+      navigator.share({ files: [file] }).catch(function (err) {
+        if (err.name === "AbortError") return; // the child closed the share sheet
+        file = null; // the share sheet failed: from now on the link downloads, under its download name
+        a.click();
+      });
+    });
+  });
+
   window.addEventListener("hashchange", function () {
     var k = indexOf(location.hash.slice(1));
     if (k >= 0 && k !== current) show(k, 0);

@@ -261,6 +261,7 @@ def manual_html(view: ManualView, *, assets: str, sw: str | None = None, manifes
             f'<h2 class="t-heading">{_e(mission.title)}</h2>'
             + (f'<p class="t-body">{_e(mission.goal)}</p>' if mission.goal else "")
             + (f'<a class="open-app go t-button" href="missions/{k}.llsp3" download="{_e(mission.download)}">SPIKE 앱에서 열기</a>'
+               '<p class="open-hint t-body" hidden>공유 창에서 SPIKE 앱을 골라요.</p>'
                if mission.project and not print_mode else "")
             + (f'<p class="try t-body">{_e(mission.try_)}</p>' if mission.try_ else "")
         )

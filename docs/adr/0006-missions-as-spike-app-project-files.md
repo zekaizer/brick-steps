@@ -15,7 +15,7 @@ The SPIKE App 3 saves a word-blocks project as a `.llsp3` file and opens such fi
 ## Decision
 
 - **A file per mission.** Building a manual writes each mission as `missions/<n>.llsp3` next to its page: one stack, the mission's blocks with their arguments, named after the model and the mission.
-- **Opening is the main action.** The mission card leads with a "SPIKE 앱에서 열기" button that downloads the file. The picture of the blocks stays on the card, so a child can see what the program does and where to change a number.
+- **Opening is the main action.** The mission card leads with a "SPIKE 앱에서 열기" button. Where the browser can share files, as Safari on iPad can, it hands the file to the share sheet and the child picks the SPIKE App there; elsewhere it downloads the file. Safari on iPad, also as a home-screen app, saves a downloaded `.llsp3` as `.llsp3.html`, which no app opens. The picture of the blocks stays on the card, so a child can see what the program does and where to change a number.
 - **The same block table.** Each block in `missions.py` also records its opcode and how its arguments become inputs, dropdowns and fields, as read from the app (`version` 38). Values the app names differently from us (a move direction `backward` is `back`) are translated there.
 - **Reproducible files.** Ids, dates and zip entries are derived from the model, the mission and its blocks, so the same mission gives the same bytes and changed blocks get a new project id.
 - **Only valid missions.** A mission that `lc validate` reports as an error stops the build instead of becoming a card or a file.
@@ -24,5 +24,5 @@ The SPIKE App 3 saves a word-blocks project as a `.llsp3` file and opens such fi
 
 - A child gets the mission's program in one tap and spends the time on running and changing it. Placing blocks by hand is no longer practised by default.
 - The format is reverse-engineered. An app update can change it; the files keep `version` 38, which the app migrates if it moves on. A failure to open shows only in the app, so a format change has to be checked by opening a file in the app again.
-- Opening a file downloaded in Safari on an iPad has not been tried; AirDrop works.
+- On an iPad, a file from AirDrop opens in the SPIKE App; whether the share sheet offers the SPIKE App for a shared file is checked on the iPad itself, since no browser here has the iPad's share sheet.
 - Block wording and opcodes come from the same survey of the app; a new block needs both.

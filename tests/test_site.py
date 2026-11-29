@@ -289,6 +289,9 @@ def test_mission_card_leads_with_opening_its_project_in_the_spike_app():
     link = '<a class="open-app go t-button" href="missions/1.llsp3" download="탱크 1호 앞뒤로.llsp3">SPIKE 앱에서 열기</a>'
     assert link in side
     assert side.index("앞으로 가요.") < side.index(link) < side.index("바꿔 봐요")
+    # manual.js shows the hint where it hands the file to the share sheet (iPad); a download needs none.
+    hint = '<p class="open-hint t-body" hidden>공유 창에서 SPIKE 앱을 골라요.</p>'
+    assert side.index(link) < side.index(hint) < side.index("바꿔 봐요")
     assert "open-app" not in _card(html, "mission-2")
     assert "open-app" not in manual_html(view, assets="./", print_mode=True)
 
