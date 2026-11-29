@@ -80,7 +80,7 @@ def test_blocks_html_draws_each_block_in_its_category_with_its_wording():
 
 def test_check_warns_about_blocks_whose_wording_is_not_checked_against_the_app(monkeypatch):
     # Every block in the table is checked now; a block added later starts unchecked.
-    monkeypatch.setitem(BLOCKS, "new_block", Block("control", "새 블록 {0}", ("number",)))
+    monkeypatch.setitem(BLOCKS, "new_block", Block("control", "새 블록 {0}", ("number",), opcode="control_new"))
     unchecked = "new_block"
     checked = next(k for k, b in BLOCKS.items() if b.checked and not b.kinds)
     missions, _ = parse_missions([{"title": "t", "goal": "g", "blocks": [[checked]]}])

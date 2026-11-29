@@ -279,6 +279,20 @@ def test_mission_card_puts_the_blocks_beside_the_goal():
     assert "앞뒤로" in side and "바꿔 봐요" in side and 'class="blocks"' in main
 
 
+def test_mission_card_leads_with_opening_its_project_in_the_spike_app():
+    view = ManualView("t", "t", 1, "h.png", [StepView(1, "a.png")], missions=[
+        MissionView("앞뒤로", "앞으로 가요.", '<ul class="blocks"></ul>', "바꿔 봐요", project=b"PK", download="탱크 1호 앞뒤로.llsp3"),
+        MissionView("돌기", "", '<ul class="blocks"></ul>'),
+    ])
+    html = manual_html(view, assets="./")
+    side = _card(html, "mission-1").split('<div class="main">')[0]
+    link = '<a class="open-app go t-button" href="missions/1.llsp3" download="탱크 1호 앞뒤로.llsp3">SPIKE 앱에서 열기</a>'
+    assert link in side
+    assert side.index("앞으로 가요.") < side.index(link) < side.index("바꿔 봐요")
+    assert "open-app" not in _card(html, "mission-2")
+    assert "open-app" not in manual_html(view, assets="./", print_mode=True)
+
+
 def test_web_manifest_allows_both_orientations():
     assert json.loads(web_manifest("#fff"))["orientation"] == "any"
 

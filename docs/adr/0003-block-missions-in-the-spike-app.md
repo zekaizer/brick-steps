@@ -4,7 +4,7 @@ Date: 2026-11-22
 
 ## Status
 
-Accepted
+Accepted. ADR 0006 changes how the blocks reach the app: each mission is also a project file to open.
 
 ## Context
 

@@ -318,7 +318,7 @@ def cmd_instructions(root: Path, _lib: Library, args: argparse.Namespace) -> int
     manual = build_manual(
         meta.get("name", args.slug), args.slug, mpd.read_text(encoding="utf-8"), env, out,
         thumbs_dir=out / "parts", thumbs_href="parts/", assets_href="assets/", sw_href=None, manifest_href=None,
-        pdf=not args.no_pdf, intro=(meta.get("story") or {}).get("intro"), missions=load_mission_views(mpd.parent),
+        pdf=not args.no_pdf, intro=(meta.get("story") or {}).get("intro"), missions=load_mission_views(root, mpd.parent, meta),
     )
     finish_manuals(out, [manual], env, pdf=not args.no_pdf)
     print(f"{out / 'index.html'}: {manual.card.step_count} steps, {manual.card.part_count} parts")

@@ -1,12 +1,13 @@
 # Cable and mission cards
 
-After the step that places the hub's devices, a cable card shows which cable goes into which hub port, with the port letters on the hub. After the finished card, mission cards show SPIKE App word blocks for the child to rebuild in the app, each with a goal and a "try changing" question.
+After the step that places the hub's devices, a cable card shows which cable goes into which hub port, with the port letters on the hub. After the finished card, mission cards show SPIKE App word blocks, each with a goal, a `SPIKE 앱에서 열기` button that downloads the mission as a SPIKE App project (`missions/<k>.llsp3`, ADR 0006) and a "try changing" question.
 
 ## Sub-features
 
 - `cables` lists each device with its port letter (`.port`, class `port-a` and so on) and shows the cables reaching the hub in the 3D view.
 - `missions` shows `움직여 보기 k / n`, the mission title, its goal, its word blocks and its `try` line.
 - `blocks` shows each word block with its id in `data-block` and its Korean wording from `missions.py`.
+- `open-app` (`.open-app`, right after the goal) downloads `missions/<k>.llsp3` under the name `<model name> <mission title>.llsp3`.
 
 ## How to get to it (user POV)
 
@@ -28,3 +29,4 @@ Preconditions:
 
 - A model without ports has no `#cables` card; the journey then reports `cable card exists` as failed rather than skipping it.
 - Block wording that has not been compared with the app is flagged by `lc validate`, not by the site; the site shows whatever `missions.py` says.
+- Whether a project file opens is decided only by the SPIKE App. The web version (spike.legoeducation.com, browser locale ko-KR, no login) opens one through `프로젝트 열기`, which calls `showOpenFilePicker`: replace that function in the page with one that returns the file, then compare the block lines on screen with the card. The app silently ignores a file without `icon.svg`.

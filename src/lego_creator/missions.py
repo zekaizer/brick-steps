@@ -33,6 +33,20 @@ CHOICES = {
 
 
 @dataclass(frozen=True)
+class Slot:
+    """Where one argument goes in the SPIKE App's project file (ADR 0006).
+
+    `menu` names the shadow block that holds a dropdown; `number` is Scratch's number type (4 any,
+    5 positive, 6 whole); a slot with neither is a field of the block itself.
+    """
+
+    name: str
+    menu: str = ""
+    number: int = 0
+    values: tuple[tuple[str, str], ...] = ()  # (our value, the app's), where they differ
+
+
+@dataclass(frozen=True)
 class Block:
     category: str  # events, movement, motors, control: the app's palette, drawn in its color
     template: str  # Korean wording; {0}, {1} ... are the argument slots
@@ -40,22 +54,36 @@ class Block:
     joined: bool = False  # all arguments share slot {0}, joined with "+" (motor pairs)
     c_shape: bool = False  # holds inner blocks
     checked: bool = False  # wording compared with the SPIKE App
+    opcode: str = ""  # the app's block (ADR 0006)
+    slots: tuple[Slot, ...] = ()  # one per argument; one for joined arguments
 
 
 # The Korean wording must match the SPIKE App word for word. `checked` blocks were compared with photos of
-# the app on an iPad (2026-11-22) or read from the SPIKE App 3 web version in Korean (2026-11-29).
-# `lc validate` warns when a mission uses an unchecked block. The app calls the movement palette 동작.
+# the app on an iPad (2026-11-22) or read from the SPIKE App 3 web version in Korean, which also gave the
+# opcodes and slots (2026-11-29, ADR 0006). `lc validate` warns when a mission uses an unchecked block.
+# The app calls the movement palette 동작.
+MOVE_DIRECTION = Slot("DIRECTION", menu="flippermove_custom-icon-direction", values=(("backward", "back"),))
 BLOCKS: dict[str, Block] = {
-    "when_program_starts": Block("events", "프로그램이 시작될 때", checked=True),
-    "set_movement_motors": Block("movement", "동작 모터를 {0}(으)로 정하기", ("port", "port"), joined=True, checked=True),
-    "set_movement_speed": Block("movement", "동작 속도를 {0}%로 정하기", ("number",), checked=True),
-    "move_for": Block("movement", "{0} 방향으로 {1} {2} 만큼 움직이기", ("direction", "number", "unit"), checked=True),
-    "start_moving": Block("movement", "{0} 방향으로 동작 시작하기", ("direction",), checked=True),
-    "stop_moving": Block("movement", "이동 멈추기", checked=True),
+    "when_program_starts": Block("events", "프로그램이 시작될 때", checked=True, opcode="flipperevents_whenProgramStarts"),
+    "set_movement_motors": Block("movement", "동작 모터를 {0}(으)로 정하기", ("port", "port"), joined=True, checked=True,
+                                 opcode="flippermove_setMovementPair",
+                                 slots=(Slot("PAIR", menu="flippermove_movement-port-selector"),)),
+    "set_movement_speed": Block("movement", "동작 속도를 {0}%로 정하기", ("number",), checked=True,
+                                opcode="flippermove_movementSpeed", slots=(Slot("SPEED", number=4),)),
+    "move_for": Block("movement", "{0} 방향으로 {1} {2} 만큼 움직이기", ("direction", "number", "unit"), checked=True,
+                      opcode="flippermove_move", slots=(MOVE_DIRECTION, Slot("VALUE", number=4), Slot("UNIT"))),
+    "start_moving": Block("movement", "{0} 방향으로 동작 시작하기", ("direction",), checked=True,
+                          opcode="flippermove_startMove", slots=(MOVE_DIRECTION,)),
+    "stop_moving": Block("movement", "이동 멈추기", checked=True, opcode="flippermove_stopMove"),
     "run_motor_for": Block("motors", "{0} 모터 {1} 방향으로 {2} {3} 만큼 작동하기", ("port", "spin", "number", "motor_unit"),
-                           checked=True),
-    "wait": Block("control", "{0}초 기다리기", ("number",), checked=True),
-    "repeat": Block("control", "{0}번 반복하기", ("number",), c_shape=True, checked=True),
+                           checked=True, opcode="flippermotor_motorTurnForDirection",
+                           slots=(Slot("PORT", menu="flippermotor_multiple-port-selector"),
+                                  Slot("DIRECTION", menu="flippermotor_custom-icon-direction"),
+                                  Slot("VALUE", number=4), Slot("UNIT"))),
+    "wait": Block("control", "{0}초 기다리기", ("number",), checked=True, opcode="control_wait",
+                  slots=(Slot("DURATION", number=5),)),
+    "repeat": Block("control", "{0}번 반복하기", ("number",), c_shape=True, checked=True, opcode="control_repeat",
+                    slots=(Slot("TIMES", number=6),)),
 }
 
 
