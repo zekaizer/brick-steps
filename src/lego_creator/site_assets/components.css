@@ -8,9 +8,9 @@
 html { -webkit-text-size-adjust: 100%; -webkit-tap-highlight-color: transparent; overscroll-behavior: none; }
 body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 img { -webkit-user-drag: none; }
-button, .chapter, .tile, .stop, .back, .sheet .go { transition: scale 80ms ease-out; }
-button:active, .chapter:active, .tile:active, .stop:active, .back:active, .sheet .go:active { scale: 0.96; }
-@media (prefers-reduced-motion: reduce) { button, .chapter, .tile, .stop, .back, .sheet .go { transition: none; } }
+button, .chapter, .tile, .stop, .back, .sheet .go, .open-app { transition: scale 80ms ease-out; }
+button:active, .chapter:active, .tile:active, .stop:active, .back:active, .sheet .go:active, .open-app:active { scale: 0.96; }
+@media (prefers-reduced-motion: reduce) { button, .chapter, .tile, .stop, .back, .sheet .go, .open-app { transition: none; } }
 /* keep-all: Korean lines break between words, not inside them. */
 body { margin: 0; background: var(--paper); color: var(--ink); font-family: var(--font-body); word-break: keep-all; overflow-wrap: break-word; }
 img { max-width: 100%; }
@@ -143,6 +143,11 @@ h1, p, figure { margin: 0; }
 /* Mission cards: SPIKE App word blocks (ADR 0003) */
 .intro { text-wrap: balance; }
 .mission-label { color: var(--ink-muted); }
+/* The mission's project, opened in the SPIKE App (ADR 0006): the card's one action. */
+.open-app {
+  justify-self: start; min-height: var(--tap-min); padding: 0 var(--space-10); border-radius: var(--radius-pill);
+  display: inline-grid; place-items: center; background: var(--azure); color: var(--ink); text-decoration: none;
+}
 /* Word blocks drawn like the SPIKE App: stacked blocks joined by a notch on top and a tab below,
    a rounded hat on event blocks, C-shaped repeat blocks, white number inputs and darker dropdowns. */
 .blocks, .repeat-body { list-style: none; margin: 0; padding: 0; display: grid; justify-items: start; }

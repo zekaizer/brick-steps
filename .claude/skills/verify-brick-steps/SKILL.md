@@ -1,6 +1,6 @@
 ---
 name: verify-brick-steps
-description: Drive the real Brick Steps app and capture proof. Covers the kid-facing manual site (gallery map, step-by-step manuals, the 3D step view, cable and mission cards) in a headless browser on an iPad Mini screen, and the `lc` CLI that checks models and builds the site. Use after changing `site_assets/` (manual.js, viewer3d.js, components.css), `site.py`, `export.py`, `pack3d.py`, `missions.py` or a model, and whenever a change must be shown working in the app rather than only in pytest.
+description: Drive the real Brick Steps app and capture proof. Covers the kid-facing manual site (gallery map, step-by-step manuals, the 3D step view, cable and mission cards) in a headless browser on an iPad Mini screen, and the `lc` CLI that checks models and builds the site. Use after changing `site_assets/` (manual.js, viewer3d.js, components.css), `site.py`, `export.py`, `pack3d.py`, `missions.py` or a model, whenever a change must be shown working in the app rather than only in pytest, and to check mission blocks against the SPIKE App 3 web version in Korean.
 ---
 
 # Verify Brick Steps
@@ -93,11 +93,17 @@ $V/verify.sh stop RUN_ID
 
 It kills only the pid it recorded, and only after confirming that it is this run's own `http.server` (never by process name). Then it deletes `.verify/RUN_ID/root`, `site/`, the port and pid files. `evidence/` stays, and the command prints its path. Run it after every attempt, including failed ones. Delete an evidence folder only when its proof is no longer needed.
 
+## SPIKE App (Korean)
+
+Mission blocks are checked against the SPIKE App 3 web version in Korean, not against memory or an English screen: `scripts/mission-projects.py` writes each mission's project, `scripts/spike-app.mjs open` opens them in the app and compares their block lines with the cards, and `spike-app.mjs palette` lists the app's blocks with their opcodes and Korean words. The procedure and its gotchas are in [features/cables-missions.md](./features/cables-missions.md).
+
 ## Helpers
 
 Both helpers are executable and print their usage when called without arguments.
 - `scripts/verify.sh`: `launch RUN_ID [SLUG...]`, `doctor RUN_ID`, `stop RUN_ID`, `cli RUN_ID -- COMMAND...`. Set `VERIFY_HOME` to keep runs somewhere other than `.verify/`.
 - `scripts/drive.mjs`: `JOURNEY --base URL --out DIR [--slug SLUG] [--engine chromium|webkit]`, or `shot --url URL --out DIR`. It loads the global `playwright` package (`npm root -g`).
+- `scripts/spike-app.mjs`: `open DIR --out OUT` or `palette --out OUT`, against spike.legoeducation.com in Korean; needs the network.
+- `scripts/mission-projects.py`: `OUT_DIR [SLUG ...]`, run with `uv run python`; the input for `spike-app.mjs open`.
 
 ## Feature map
 

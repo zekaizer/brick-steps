@@ -1,6 +1,6 @@
 import yaml
 
-from lego_creator.missions import BLOCKS, blocks_html, check_missions, mission_ports, parse_missions
+from lego_creator.missions import BLOCKS, Block, blocks_html, check_missions, mission_ports, parse_missions
 
 SQUARE = yaml.safe_load("""
 - title: 앞뒤로 달리기
@@ -78,14 +78,14 @@ def test_blocks_html_draws_each_block_in_its_category_with_its_wording():
     assert html.index("repeat-body") < html.rindex("move")
 
 
-def test_check_warns_about_blocks_whose_wording_is_not_checked_against_the_app():
-    unchecked = next(k for k, b in BLOCKS.items() if not b.checked)
+def test_check_warns_about_blocks_whose_wording_is_not_checked_against_the_app(monkeypatch):
+    # Every block in the table is checked now; a block added later starts unchecked.
+    monkeypatch.setitem(BLOCKS, "new_block", Block("control", "새 블록 {0}", ("number",), opcode="control_new"))
+    unchecked = "new_block"
     checked = next(k for k, b in BLOCKS.items() if b.checked and not b.kinds)
     missions, _ = parse_missions([{"title": "t", "goal": "g", "blocks": [[checked]]}])
     assert check_missions(missions, set()) == []
-    args = {"number": 1, "port": "A", "direction": "forward", "spin": "clockwise", "unit": "rotations"}
-    block = [unchecked, *(args[k] for k in BLOCKS[unchecked].kinds)]
-    missions, _ = parse_missions([{"title": "t", "goal": "g", "blocks": [block]}])
+    missions, _ = parse_missions([{"title": "t", "goal": "g", "blocks": [[unchecked, 1]]}])
     issues = check_missions(missions, {"A"})
     assert [(i.level, i.code) for i in issues] == [("warning", "block-wording-unchecked")]
     assert unchecked in issues[0].message
@@ -97,3 +97,12 @@ def test_blocks_html_draws_numbers_as_inputs_and_choices_as_menus():
     assert '<span class="slot">2</span>' in html
     assert '<span class="slot menu">A+B ▾</span>' in html
     assert '<span class="slot menu">↑ ▾</span>' in html and '<span class="slot menu">회전 ▾</span>' in html
+
+
+def test_motor_block_wording_and_units_follow_the_app():
+    # Read from the SPIKE App 3 in Korean (2026-11-29): "A 모터 ↻ 방향으로 1 회전 만큼 작동하기"; units 회전, 도, 초.
+    spec = BLOCKS["run_motor_for"]
+    assert spec.template == "{0} 모터 {1} 방향으로 {2} {3} 만큼 작동하기" and spec.checked
+    assert BLOCKS["wait"].checked and BLOCKS["repeat"].checked
+    missions, _ = parse_missions([{"title": "t", "blocks": [["run_motor_for", "A", "clockwise", 10, "cm"]]}])
+    assert codes(errors(check_missions(missions, {"A"}))) == [("error", "block-args")]

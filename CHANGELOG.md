@@ -7,6 +7,7 @@ All notable changes to this project are recorded here. The format follows
 ## [Unreleased]
 
 ### Added
+- Each mission card leads with "SPIKE 앱에서 열기": it downloads the mission as a SPIKE App word-blocks project (`missions/<n>.llsp3`) with the blocks already placed (ADR 0006). The SPIKE App's web version and an iPad (through AirDrop) open these files; opening one downloaded in Safari on the iPad has not been tried. A mission with an error `lc validate` would report now stops the site build with that error.
 - A tank differential-steering gearbox kept assembled (two differentials in two 11 x 7 frames) as one approximate custom part with its own kit inventory.
 - In the 3D step view each new part comes in the way it is put on: a pin along its own axis, a beam, the hub or a gear along the pins or axle it goes onto, a track from the side. Parts that go onto others in the same step wait their turn.
 - `lc insertions <slug>` lists, in build order, the side each part comes in from, how far it travels and in which wave, what it goes into or onto and what is in its way.
@@ -35,6 +36,7 @@ All notable changes to this project are recorded here. The format follows
 - A hidden lab at `/lab/` shows models that are still drafts, marked as untested. Tap the gallery logo five times to open it.
 
 ### Changed
+- The motor block in missions reads "… 만큼 작동하기" as in the SPIKE App, and a motor block no longer accepts cm, which the app does not offer for it. The wait and repeat blocks are now checked against the app.
 - Every device shows the site and the PDF manuals in the same letters: the fonts come with the site, cut down to the characters its pages use, instead of from Google Fonts, where a slow first load left the page in the device's own font (ADR 0004).
 - Buttons are lighter: everything a child taps is at least 48 px instead of 56 px, the portrait Back and Next buttons fit their words at either end instead of filling the width, and a mission's question is as wide as its text.
 - The footer shows the site version as v0.0.1.

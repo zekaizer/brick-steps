@@ -1,12 +1,13 @@
 # Cable and mission cards
 
-After the step that places the hub's devices, a cable card shows which cable goes into which hub port, with the port letters on the hub. After the finished card, mission cards show SPIKE App word blocks for the child to rebuild in the app, each with a goal and a "try changing" question.
+After the step that places the hub's devices, a cable card shows which cable goes into which hub port, with the port letters on the hub. After the finished card, mission cards show SPIKE App word blocks, each with a goal, a `SPIKE 앱에서 열기` button that downloads the mission as a SPIKE App project (`missions/<k>.llsp3`, ADR 0006) and a "try changing" question.
 
 ## Sub-features
 
 - `cables` lists each device with its port letter (`.port`, class `port-a` and so on) and shows the cables reaching the hub in the 3D view.
 - `missions` shows `움직여 보기 k / n`, the mission title, its goal, its word blocks and its `try` line.
 - `blocks` shows each word block with its id in `data-block` and its Korean wording from `missions.py`.
+- `open-app` (`.open-app`, right after the goal) downloads `missions/<k>.llsp3` under the name `<model name> <mission title>.llsp3`.
 
 ## How to get to it (user POV)
 
@@ -28,3 +29,13 @@ Preconditions:
 
 - A model without ports has no `#cables` card; the journey then reports `cable card exists` as failed rather than skipping it.
 - Block wording that has not been compared with the app is flagged by `lc validate`, not by the site; the site shows whatever `missions.py` says.
+- Whether a project file opens, and what its blocks say, is decided only by the SPIKE App. Check it in the Korean web version as below; the app silently ignores a file without `icon.svg`.
+
+## Checking missions in the SPIKE App (Korean web version)
+
+The reference for every mission block, its Korean words, its opcode and its slots, is the SPIKE App 3 web version at https://spike.legoeducation.com with the browser language set to Korean (`ko-KR`). Do not take wording from memory, from an English screen, from other projects or from the app's JS bundle alone. The web version needs no login; its words matched the iPad app's photos for every block compared so far.
+
+- **A mission's project.** After changing `missions.yaml`, `missions.py` or `spike_project.py`:
+  `uv run python $V/mission-projects.py .verify/RUN_ID/projects SLUG...` writes each mission's `.llsp3` with the build's own code and the lines its card shows (`expected.json`). Then `node $V/spike-app.mjs open .verify/RUN_ID/projects --out .verify/RUN_ID/evidence/spike-app` opens each one through `프로젝트 열기` and compares the block lines on screen, top to bottom, with the card's. Direction icons (↑ ↓ ↻ ↺) are images: check them in the screenshots.
+- **A new block.** `node $V/spike-app.mjs palette --out .verify/RUN_ID/evidence/palette` lists every palette block with its opcode (`data-id`) and its Korean words in DOM order. For the screen order, the input shapes and the dropdown values, drag the block onto a word-blocks canvas, save the project and read `project.json`; open each dropdown for its Korean items. Record the block in `missions.py` (template, kinds, opcode, slots, `checked=True`) only from what the app showed.
+- **Gotchas.** The new-project dialog is not in the accessibility tree: click its name field, 워드 블록 and 만들기 by position (`spike-app.mjs` does). `프로젝트 열기` and `저장` use `showOpenFilePicker`/`showSaveFilePicker`; replace them in the page to hand over or capture the file. A click on the top of the category rail can open the hub-connect window, and a palette block's last dropdown can sit under the canvas edge: drag the block onto the canvas before opening its dropdowns. The app migrates projects by `version`; keep the one it writes (38).

@@ -1,8 +1,10 @@
 """End-to-end site build. Needs LeoCAD, Xvfb and the LDraw library (`lc fetch-ldraw`)."""
 
+import io
 import json
 import re
 import shutil
+import zipfile
 import zlib
 from html import unescape
 from pathlib import Path
@@ -53,7 +55,7 @@ def test_build_site_end_to_end(tmp_path):
     for slug, status in (("bot", "ready"), ("wip", "draft")):
         d = root / "models" / slug
         d.mkdir(parents=True)
-        (d / "model.yaml").write_text(f"name: 테스트 봇\nstatus: {status}\nkits: {{45678-1: 1}}\n"
+        (d / "model.yaml").write_text(f"name: 테스트 봇\nstatus: {status}\nkits: {{45678-1: 1}}\ncreated: '2026-11-22'\n"
                                       "story:\n  intro: 보드를 지켜요.\n")
         (d / "model.mpd").write_text(MODEL)
         (d / "missions.yaml").write_text("- title: 기다리기\n  goal: 잠깐 쉬어요.\n  blocks:\n"
@@ -61,6 +63,10 @@ def test_build_site_end_to_end(tmp_path):
     tokens = json.loads((ROOT / "design" / "brick-steps.tokens.json").read_text(encoding="utf-8"))
     env = ExportEnv(ROOT / "ldraw", ROOT / "custom", tokens, tmp_path / "cfg", ROOT / ".cache" / "fonts")
     out = tmp_path / "site"
+    # A folder of someone else's under the manual's missions/ stays; a project left by an earlier build goes.
+    (out / "bot" / "missions").mkdir(parents=True)
+    (out / "bot" / "missions" / "notes.txt").write_text("keep", encoding="utf-8")
+    (out / "bot" / "missions" / "9.llsp3").write_bytes(b"old")
 
     cards, lab = build_site(root, out, env, pdf=True)
 
@@ -82,6 +88,15 @@ def test_build_site_end_to_end(tmp_path):
         assert (out / "lab" / "wip" / src).resolve().is_file(), src
     page = (out / "bot" / "index.html").read_text(encoding="utf-8")
     assert page.count('class="card step"') == 4 and "Board Pack" in page
+    # Each mission is a SPIKE App project the card offers to open (ADR 0006).
+    project = zipfile.ZipFile(out / "bot" / "missions" / "1.llsp3")
+    manifest = json.loads(project.read("manifest.json"))
+    assert manifest["name"] == "테스트 봇 기다리기" and manifest["created"].startswith("2026-11-2")
+    assert project.read("icon.svg") == (ROOT / "design" / "brand" / "brick-steps-mark.svg").read_bytes()
+    assert 'href="missions/1.llsp3" download="테스트 봇 기다리기.llsp3"' in page
+    assert (out / "lab" / "wip" / "missions" / "1.llsp3").is_file()
+    assert (out / "bot" / "missions" / "notes.txt").read_text(encoding="utf-8") == "keep"
+    assert not (out / "bot" / "missions" / "9.llsp3").exists()
     for src in __import__("re").findall(r'src="([^"]+\.png)"', page):
         assert (out / "bot" / src).resolve().is_file(), src
     assert (out / "bot" / "manual.pdf").read_bytes()[:4] == b"%PDF"
@@ -197,3 +212,54 @@ def test_service_worker_drops_caches_of_older_builds():
     # Fonts and pinned three.js live in a cache no deploy deletes, so an update does not reload them.
     assert 'const STATIC = "brick-steps-static";' in sw and "n !== STATIC" in sw
     assert "const FONTS = [];" in sw and "fonts.g" not in sw
+
+
+def _mission_root(tmp_path, missions_yaml):
+    root = tmp_path / "repo"
+    (root / "design" / "brand").mkdir(parents=True)
+    shutil.copyfile(ROOT / "design" / "brand" / "brick-steps-mark.svg", root / "design" / "brand" / "brick-steps-mark.svg")
+    model = root / "models" / "bot-1"
+    model.mkdir(parents=True)
+    (model / "missions.yaml").write_text(missions_yaml, encoding="utf-8")
+    return root, model
+
+
+def test_mission_projects_build_for_a_model_without_dates(tmp_path):
+    from lego_creator.export import load_mission_views
+
+    root, model = _mission_root(tmp_path, "- title: 기다리기\n  blocks:\n  - [when_program_starts]\n  - [wait, 1]\n")
+    (view,) = load_mission_views(root, model, {"name": "봇 1호"})
+    manifest = json.loads(zipfile.ZipFile(io.BytesIO(view.project)).read("manifest.json"))
+    assert manifest["created"] == "1980-01-01T00:00:00.000Z"
+
+
+def test_a_mission_that_fails_validation_stops_the_build_with_its_problem(tmp_path):
+    from lego_creator.export import load_mission_views
+
+    for blocks, code in (("  - [run_motor_for, A, clockwise, 2]\n", "block-args"),
+                         ("  - [run_motor_for, A, clockwise, 2, cm]\n", "block-args"),
+                         ("  - [move_fo, forward, 2, rotations]\n", "block-unknown")):
+        root, model = _mission_root(tmp_path / code / str(len(blocks)), f"- title: 돌리기\n  blocks:\n{blocks}")
+        with pytest.raises(ValueError, match=rf"bot-1: 돌리기: .*\({code}\)"):
+            load_mission_views(root, model, {"name": "봇 1호", "created": "2026-11-29"})
+
+
+def test_mission_projects_name_files_safely_and_need_no_port_lines(tmp_path):
+    from lego_creator.export import load_mission_views
+
+    root, model = _mission_root(tmp_path, "- title: '앞/뒤로: 갈까?'\n  blocks:\n  - [when_program_starts]\n"
+                                          "  - [run_motor_for, F, clockwise, 1, rotations]\n")
+    (view,) = load_mission_views(root, model, {"name": "봇 1호", "created": "2026-11-29"})
+    assert view.download == "봇 1호 앞 뒤로  갈까 .llsp3"
+    manifest = json.loads(zipfile.ZipFile(io.BytesIO(view.project)).read("manifest.json"))
+    assert manifest["name"] == "봇 1호 앞/뒤로: 갈까?" and manifest["created"].startswith("2026-11-29")
+
+
+def test_a_malformed_mission_stops_the_build_and_no_missions_make_no_cards(tmp_path):
+    from lego_creator.export import load_mission_views
+
+    root, model = _mission_root(tmp_path, "- goal: 제목이 없어요\n  blocks:\n  - [when_program_starts]\n")
+    with pytest.raises(ValueError, match=r"bot-1: .*\(mission-malformed\)"):
+        load_mission_views(root, model, {"created": "2026-11-29"})
+    (model / "missions.yaml").write_text("[]\n", encoding="utf-8")
+    assert load_mission_views(root, model, {"created": "2026-11-29"}) == []

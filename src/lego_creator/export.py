@@ -17,13 +17,14 @@ from pathlib import Path
 import yaml
 
 from .cables import cable_plan
+from .catalog import updated
 from .design import tokens_css
 from .fonts import fetch_fonts, uncovered, used_chars, write_fonts
 from .geometry import Shapes
 from .insertion import insertions, moves
 from .instructions import build_mpd, plan
 from .ldraw import Library, flatten, parse, step_groups
-from .missions import blocks_html, parse_missions
+from .missions import PORTS, blocks_html, check_missions, parse_missions
 from .pack3d import pack_model
 from .render import RenderCache, render_image, render_steps
 from .site import (
@@ -40,6 +41,7 @@ from .site import (
     manual_html,
     web_manifest,
 )
+from .spike_project import project_file
 
 ASSETS = Path(__file__).parent / "site_assets"
 STEP_SIZE = (1400, 1050)
@@ -137,13 +139,32 @@ def _render_thumbs(keys: set[tuple[str, int]], thumbs_dir: Path, env: ExportEnv)
         return dict(pool.map(one, sorted(keys)))
 
 
-def load_mission_views(model_dir: Path) -> list[MissionView]:
-    """Mission cards from models/<slug>/missions.yaml; `lc validate` reports problems in it."""
+MISSION_ICON = Path("design") / "brand" / "brick-steps-mark.svg"  # how the SPIKE App lists a mission's project
+
+
+def load_mission_views(root: Path, model_dir: Path, meta: dict) -> list[MissionView]:
+    """Mission cards from models/<slug>/missions.yaml, each with its SPIKE App project (ADR 0006).
+
+    Raises ValueError when a mission has a problem `lc validate` reports as an error (ports aside), so no
+    card or project is made from it. Projects are dated with the model's last revision.
+    """
     path = model_dir / "missions.yaml"
     if not path.exists():
         return []
-    missions, _ = parse_missions(yaml.safe_load(path.read_text(encoding="utf-8")) or [])
-    return [MissionView(m.title, m.goal, blocks_html(m.blocks), m.try_) for m in missions]
+    missions, issues = parse_missions(yaml.safe_load(path.read_text(encoding="utf-8")) or [])
+    problems = [i for i in issues + check_missions(missions, set(PORTS)) if i.level == "error"]
+    if problems:
+        raise ValueError("; ".join(f"{model_dir.name}: {i.message} ({i.code})" for i in problems))
+    name = meta.get("name", model_dir.name)
+    saved = f"{updated(meta) or '1980-01-01'}T00:00:00.000Z"
+    icon = (root / MISSION_ICON).read_bytes()
+    views = []
+    for k, m in enumerate(missions, 1):
+        title = f"{name} {m.title}"
+        project = project_file(m, title, key=f"{model_dir.name}/{k}", saved=saved, icon=icon)
+        views.append(MissionView(m.title, m.goal, blocks_html(m.blocks), m.try_, project=project,
+                                 download=re.sub(r'[\\/:*?"<>|]', " ", title) + ".llsp3"))
+    return views
 
 
 def build_manual(name: str, slug: str, mpd_text: str, env: ExportEnv, out_dir: Path, *, thumbs_dir: Path,
@@ -160,6 +181,14 @@ def build_manual(name: str, slug: str, mpd_text: str, env: ExportEnv, out_dir: P
     # Step pictures are collected by file name, so pictures left by an earlier build would be taken as steps.
     if (out_dir / "img").exists():
         shutil.rmtree(out_dir / "img")
+    # Only the projects an earlier build wrote: missions/ may hold other files.
+    for old in (out_dir / "missions").glob("*.llsp3"):
+        if re.fullmatch(r"\d+\.llsp3", old.name):
+            old.unlink()
+    for k, mission in enumerate(missions or [], 1):
+        if mission.project:
+            (out_dir / "missions").mkdir(exist_ok=True)
+            (out_dir / "missions" / f"{k}.llsp3").write_bytes(mission.project)
     build = out_dir / "build.mpd"
     build.write_text(build_mpd(mpd_text, doc, env.library, env.custom), encoding="utf-8")
 
@@ -291,7 +320,7 @@ def build_site(root: Path, out: Path, env: ExportEnv, *, pdf: bool) -> tuple[lis
             meta.get("name", slug), slug, (meta_path.parent / "model.mpd").read_text(encoding="utf-8"), env,
             (out if ready else out / "lab") / slug, thumbs_dir=out / "parts", thumbs_href=f"{up}parts/",
             assets_href=f"{up}assets/", sw_href=f"{up}sw.js", manifest_href=f"{up}manifest.webmanifest", pdf=pdf,
-            intro=intro, missions=load_mission_views(meta_path.parent),
+            intro=intro, missions=load_mission_views(root, meta_path.parent, meta),
             draft=not ready, brand_href=f"{up}brand/", version=meta.get("version"),
         )
         manuals.append(manual)
