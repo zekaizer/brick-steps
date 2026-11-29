@@ -140,7 +140,7 @@ A part starts just beyond what it has to clear: along its axis, the span of the 
 
 ```
 0 !LC INSERT FROM +X
-1 16 148 0 0 1 0 0 0 1 0 0 0 1 track.ldr
+1 16 150 0 0 1 0 0 0 1 0 0 0 1 track.ldr
 ```
 
 The side is `+X`, `-X`, `+Y`, `-Y`, `+Z` or `-Z` in the submodel's axes (`-Y` is above): the part starts on that side of its place and moves in. Only comments and other metas may stand between the line and its reference. `lc validate` reports a malformed line (`insert-malformed`), a line with no reference after it in its step (`insert-dangling`) and a second line for one reference (`insert-twice`) as errors. It warns `insert-blocked` when the path from that side runs into an earlier part, or when a joint on another axis holds the part (a pin cannot leave its hole sideways), and `insert-unneeded` when the view brings the part in from that side anyway. The path check casts rays, so treat `insert-blocked` like `turn-interference`: a place to look.

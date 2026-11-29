@@ -30,5 +30,5 @@ None of this has been built. To confirm on the real parts:
 - **Hub deck.** The two deck beams sit on 2L pins in the large motors' top holes; check that the hub does not rock. The turntable frame also pulls on the hub's rear end.
 - **Cables.** Port C's cable runs from the rear of the turret motor along the hull to the hub. It must stay below the turret.
 - **Motor direction.** "Clockwise" for port C may turn the turret either way when seen from above.
-- Everything listed for tank 1 (track length, sprocket play, axle depth, frame rigidity, drive direction) still applies.
+- Everything listed for tank 1 (track length, axle depth, frame rigidity, drive direction) still applies.
 - `scripts/ldraw_measure.py overlap tank-2` lists the medium motor's output boss against the turntable base and its frame; the boss is inside the base's open centre. Pinned pairs (turntable base and its frame, top and base, curved panels and walls) are listed because their boxes meet.
