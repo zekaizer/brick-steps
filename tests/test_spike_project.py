@@ -287,6 +287,9 @@ def sticks(values):
     (255 * 256 + 128, 128 * 256 + 128, [-99, 0, 0, 0]),  # left stick fully down
     (128 * 256 + 255, 128 * 256 + 0, [0, 99, 0, -100]),  # left stick right, right stick left
     (133 * 256 + 123, 128 * 256 + 138, [0, 0, 0, 8]),  # drift inside the dead zone; 10 / 1.28 rounds to 8
+    (128 * 256 + 133, 128 * 256 + 128, [0, 0, 0, 0]),  # 5 / 1.28 rounds to 4: inside the dead zone of 5
+    (128 * 256 + 134, 128 * 256 + 128, [0, 5, 0, 0]),  # 6 / 1.28 rounds to 5: the first value out of it
+    (128 * 256 + 136, 128 * 256 + 128, [0, 6, 0, 0]),
     (138 * 256 + 140, 64 * 256 + 128, [-8, 9, 50, 0]),
 ])
 def test_the_my_block_turns_the_firmwares_colours_into_stick_values(green, blue, want):
