@@ -7,6 +7,7 @@ All notable changes to this project are recorded here. The format follows
 ## [Unreleased]
 
 ### Added
+- 탱크 3호 drives from a gamepad: its missions are now 포탑 한 바퀴, 게임패드로 운전하기 (one stick per track) and 달리면서 포탑 돌리기 (left stick to drive, right stick to turn the turret). Tank 2's other two missions stay with 탱크 2호.
 - Missions can read a Bluetooth gamepad through the LMS-ESP32 board running the BluePad32 LPF2 firmware: the `gamepad` block calls a `게임패드` My Block that each mission's SPIKE App project carries, which sets Korean stick and button variables (`왼쪽위아래`, `엑스`, ...) for blocks to use as speeds (ADR 0007). Mission cards draw the My Block and the variables in the app's colours, and `lc validate` checks that the gamepad reads a port with the board.
 - Each mission card leads with "SPIKE 앱에서 열기": it gives the mission as a SPIKE App word-blocks project (`missions/<n>.llsp3`) with the blocks already placed (ADR 0006). On an iPad it opens the share sheet with the file, under the hint "‘파일에 저장’에서 SPIKE 폴더를 골라요. SPIKE 앱을 열면 있어요.": the SPIKE App lists projects saved in its folder, while Safari saves a downloaded project as `.llsp3.html` and its share sheet does not offer the app. Other browsers download it. The SPIKE App's web version and an iPad (through AirDrop) open these files. A mission with an error `lc validate` would report now stops the site build with that error.
 - A tank differential-steering gearbox kept assembled (two differentials in two 11 x 7 frames) as one approximate custom part with its own kit inventory.

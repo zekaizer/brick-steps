@@ -1,24 +1,24 @@
 # SPIKE App word-block missions shown after the finished model (ADR 0003).
 # Block ids and arguments: src/lego_creator/missions.py
-# Port A is the left motor, B the right one and C the turret motor (model.mpd).
+# Port A is the left motor, B the right one, C the turret motor and D the LMS-ESP32 board (model.mpd).
+# The gamepad missions need the board running the BluePad32 LPF2 firmware and a paired gamepad (ADR 0007, spec.md).
 - title: 포탑 한 바퀴
   goal: 포탑이 제자리에서 한 바퀴 돌아요.
   blocks:
   - [when_program_starts]
   - [run_motor_for, C, clockwise, 1, rotations]
   try: 1을 0.5로 바꾸면 포탑은 어디를 볼까요?
-- title: 뒤를 조심해
-  goal: 앞으로 가다가 포탑을 뒤로 돌려요.
+- title: 게임패드로 운전하기
+  goal: 왼쪽 스틱은 왼쪽 바퀴, 오른쪽 스틱은 오른쪽 바퀴를 움직여요.
   blocks:
   - [when_program_starts]
   - [set_movement_motors, A, B]
-  - [move_for, forward, 2, rotations]
-  - [run_motor_for, C, clockwise, 180, degrees]
-  - [move_for, backward, 2, rotations]
-  try: 180을 90으로 바꾸면 포탑은 어느 쪽을 볼까요?
-- title: 사방 살피기
-  goal: 포탑이 네 방향을 차례로 살펴요.
+  - [forever, [[gamepad, D], [start_moving_at, {var: 왼쪽위아래}, {var: 오른쪽위아래}]]]
+  try: 두 스틱을 서로 반대로 밀면 탱크가 어떻게 움직일까요?
+- title: 달리면서 포탑 돌리기
+  goal: 왼쪽 스틱으로 달리고, 오른쪽 스틱을 옆으로 밀어 포탑을 돌려요.
   blocks:
   - [when_program_starts]
-  - [repeat, 4, [[run_motor_for, C, clockwise, 90, degrees], [wait, 1]]]
-  try: 4와 90을 바꿔서 여덟 방향을 살펴 봐요.
+  - [set_movement_motors, A, B]
+  - [forever, [[gamepad, D], [start_moving_at, {var: 왼쪽위아래}, {var: 왼쪽위아래}], [start_motor_power, C, {var: 오른쪽좌우}]]]
+  try: 두 번째 왼쪽위아래를 오른쪽위아래로 바꾸면 무엇이 달라질까요?

@@ -12,15 +12,9 @@ Tank 2 driven from a Bluetooth gamepad. An LMS-ESP32 v2 board on port D pairs wi
 
 ## Remote control program
 
-The repository keeps no programs for the board (ADR 0003: LMS-ESP32 work is outside the children's missions), so this is for the adult setting it up:
+The missions drive the tank from the gamepad (ADR 0007): each gamepad mission's project carries the `게임패드` My Block, which reads the board on port D and sets `왼쪽위아래`, `오른쪽위아래`, `오른쪽좌우` and the other stick and button variables. 게임패드로 운전하기 drives each track from its own stick; 달리면서 포탑 돌리기 drives straight from the left stick and turns the turret (motor C, 모터 추가메뉴 power block) from the right stick's sideways value.
 
-1. Open the vendor's SPIKE 3 word-block template for BluePad (`bluepad` My Block, from antonsmindstorms.com) in the SPIKE App on the iPad.
-2. Set the `bluepad` block's port to **D**.
-3. Use the template's tank-drive block with the left stick for motor **A** and the right stick for motor **B**; invert one side if the tank spins on the spot instead of driving.
-4. Turn the turret from a second input, for example the right stick's sideways value as the speed of motor **C**, or two buttons that run C clockwise and anticlockwise.
-5. Pair the gamepad with the board once it is powered from the hub.
-
-The missions in `missions.yaml` are tank 2's and work without the gamepad.
+Before the first run an adult flashes the board with "BluePad32 for Spike3" (firmware.antonsmindstorms.com) and pairs the gamepad once the board is powered from the hub (a PlayStation 4 controller: hold Share and PS).
 
 ## Ports
 
@@ -32,6 +26,7 @@ None of this has been built. To confirm on the real parts:
 
 - **Board mount.** The frame hangs on two pins in the medium motor's rear end. The board's weight is far behind the motor's side pins; it may tip the motor.
 - **Cable.** The board's LPUP cable leaves its lower long edge and has to reach port D at the hub's side, past the turret motor and the turntable mount.
-- **Template details.** The stick ranges, which colour value holds which stick, and the block names come from the vendor's articles (2024 and 2026), not from a test. Check them against the template once it is open in the app.
+- **Gamepad values.** Which colour holds which stick and the button bits come from the firmware source; that pushing a stick up gives a positive `위아래`, and that ✕ ○ □ △ come out as named, is only known on the real board and controller. If a track runs backwards, swap the sign in the My Block or swap the motor pair.
+- **Turret speed.** The turret motor runs at the right stick's full power (up to 100%); check that the turntable is not too fast to aim.
 - **Power.** The board draws from the hub's port; with three motors running, check that the hub's battery keeps it alive.
 - Everything listed for tank 2 still applies.
