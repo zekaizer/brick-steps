@@ -20,14 +20,14 @@ What building models has taught us, so the next model does not relearn it. The `
 ## Motors and hub
 
 - **Keep structure away from a motor's output face.** The large motor's output boss is a disc of radius 29 that stands 20 LDU proud. Pin frames to the holes at z 80 and 120, behind the boss. (tank-1, 2026-11-22, unverified)
-- **Leave the hub's top face open.** The buttons and the light matrix are there, and a child has to reach them to start a program. Put a turret or a sensor mast next to the hub, not on it. (tank-1, 2026-11-22)
+- **Leave the hub's top face open.** The buttons and the light matrix are there, and a child has to reach them to start a program. Put a turret or a sensor mast next to the hub, not on it. `ldraw_measure.py access SLUG` checks the room above each button (verify-model skill). (tank-1, 2026-11-22)
 - **Put a port device in the hub's submodel or in a sub-assembly placed directly in it.** The manual's cable card lists those devices and no others. Tank 2's turret motor first had to stay in the main model, and from 2026-11-27 it is its own sub-assembly again. (tank-2, 2026-11-22)
 - **Build a motor and the pins beside it before it goes between two frames.** Once both frames stand, a pin between the motor and a frame has no room to be pushed in. Make the motor and its mount a sub-assembly that is lowered in, and push the last pins through the frames from outside. `ldraw_measure.py assembly` reports the trapped pins as pin-blocked. (tank-2, 2026-11-27, unverified)
 - **The hub's height sets the hull roof.** On its motors the hub's top is at y -150, so anything that turns above it starts there. Sink a turntable into the hull with its top face level with the hub's top, rather than stacking it on top. (tank-2, 2026-11-22, unverified)
 - **Draw motors without their cable when the cable is not the point.** The cabled part has a rigid coil that sticks 160 LDU out of the model. (tank-1, 2026-11-22)
 
 - **A motor's output is across its body, so decide early where the body goes.** To turn an axle that lies along the fuselage, stand the motor on end, or lay it flat and turn the drive with a pair of bevel gears. Plane 1 lays both flat: the gun motor output down, the fan motor output up, which keeps them below the cockpit and the engine pods. (plane-1, 2026-11-26, unverified)
-- **Plan around the hub's buttons.** The centre button is at the hub's front end and the Bluetooth button at its rear right corner (positions in the `ldraw-spike` tables). Plane 1's canopy stops in front of the hub, and its fan intakes sit behind the hub's rear edge, not above the Bluetooth button. (plane-1, 2026-11-26)
+- **Plan around the hub's buttons, USB port and used sockets.** `ldraw_measure.py access SLUG` checks the room each one needs (verify-model skill). (plane-1, 2026-11-26)
 - **Estimate the balance before placing the wheels.** Add up rough weights (hub 155 g, large motor 55 g, medium motor 38 g, beams about 0.23 g a hole) along the length. Plane 1's main wheels were first 35 LDU behind the estimated centre of gravity and were moved to 55. (plane-1, 2026-11-26, unverified)
 - **Leave room behind a motor for its cable.** The cable leaves the rear end straight back. Plane 1's gun motor had 20 LDU to the hub until it was raised above the hub's top. (plane-1, 2026-11-26, unverified)
 

@@ -41,7 +41,7 @@ USB and the Bluetooth button are at +Z, the Bluetooth button on +X. The six port
 
 Bottom center origin. Vertical holes on the bottom face (y 0) at (±60, ±100), (±20, ±100) and (±60, ±60); on the top face at (±60, -80, ±100). Holes along Z on both ends at x ±40, y -10, -30, -50. Holes along X on the sides at (±70, -50, ±80).
 
-Buttons on the top face (y -80), read from a render to about ±5: the centre button, with the left and right buttons beside it, is round (0, -75) with radius about 22; the Bluetooth button is round (40, 80) with radius about 12. Keep both uncovered.
+Buttons on the top face (y -80), measured from the hub's subparts: the centre button's ring (`u9395`) is round (x 0, z -80) with radius 19.2, the left and right arrow buttons (`u9397`) span x ±17..±48.8, z -88.8..-71.2, and the Bluetooth button's ring (`u9394`) is round (40, 80) with radius 12.5. The micro-USB connector (`u9401`) opens in the +Z end face at x ±9.5, y -73.5..-66.5. `ldraw_measure.py access SLUG` keeps a room in front of each of these and of every used port socket (`clearance.ACCESS`).
 
 ### Frame `39794` (11 x 7) holes (measured)
 

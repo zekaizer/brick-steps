@@ -11,6 +11,8 @@
     uv run python scripts/ldraw_measure.py balance SLUG       rough centre of gravity against the floor contacts
     uv run python scripts/ldraw_measure.py clearance SLUG [between | X0 X1 Z0 Z1]   lowest point of each part
                                                               over the region, and its height above the floor
+    uv run python scripts/ldraw_measure.py access SLUG        parts in the room the hub's buttons, USB port and used
+                                                              port sockets need
     uv run python scripts/ldraw_measure.py steps SLUG [MAX]   parts per instruction step, steps above MAX (10)
     uv run python scripts/ldraw_measure.py line SLUG X Y Z AXIS   parts with holes on that line, pins already on it
     uv run python scripts/ldraw_measure.py where SLUG LABEL...    model position and box of parts a report named
@@ -600,13 +602,40 @@ def cmd_clearance(target: str, *region: str) -> None:
     print(f"lowest over {span}: {p.label} {at - y:.1f} LDU above the floor at y {at:.1f}, {len(found)} part(s)")
 
 
+def cmd_access(target: str) -> None:
+    from lego_creator.ldraw import parse
+    from lego_creator.ports import parse_ports
+
+    doc = parse(model_text(target))
+    parts = clearance.placed(doc, SHAPES)
+    used = {a.port for a in parse_ports(doc)[0]}
+    report = clearance.access(parts, used)
+    if not report:
+        print("no hub in the model")
+        return
+    for r in report:
+        where = f"{r.hub} {r.feature.name}"
+        if r.blocked:
+            print(f"{where}  BLOCKED by " + ", ".join(f"{label} {depth:.1f} deep" for label, depth in r.blocked))
+        else:
+            near = (", ".join(f"{label} {gap:.1f}" for label, gap in r.near[:3])
+                    or f"nothing within {clearance.NEAR} LDU")
+            print(f"{where}  clear, nearest {near}")
+    if unknown := [p.label for p in parts if not p.shaped]:
+        print(f"{len(unknown)} part(s) without geometry, not checked: {' '.join(unknown)}")
+    blocked = [r.feature.name for r in report if r.blocked]
+    unused = sorted(set("ABCDEF") - used)
+    print(f"{len(blocked)} of {len(report)} hub feature(s) blocked" + (f" ({', '.join(blocked)})" if blocked else "")
+          + (f"; port(s) {' '.join(unused)} not used, not checked" if unused else ""))
+
+
 if __name__ == "__main__":
     commands = {"bbox": lambda a: cmd_bbox(a), "holes": lambda a: cmd_holes(*a), "slice": lambda a: cmd_slice(*a),
                 "overlap": lambda a: cmd_overlap(*a), "pins": lambda a: cmd_pins(*a), "axles": lambda a: cmd_axles(*a),
                 "balance": lambda a: cmd_balance(*a), "steps": lambda a: cmd_steps(*a),
                 "assembly": lambda a: cmd_assembly(*a), "line": lambda a: cmd_line(*a),
                 "where": lambda a: cmd_where(*a), "profile": lambda a: cmd_profile(*a),
-                "clearance": lambda a: cmd_clearance(*a)}
+                "clearance": lambda a: cmd_clearance(*a), "access": lambda a: cmd_access(*a)}
     if len(sys.argv) < 3 or sys.argv[1] not in commands:
         sys.exit(__doc__)
     commands[sys.argv[1]](sys.argv[2:])

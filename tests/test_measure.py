@@ -140,3 +140,16 @@ def test_clearance_command_reads_a_region_or_says_why_not(tmp_path, capsys):
     (tmp_path / "loose.mpd").write_text(model([f"0 0 -50 0 {I} 32316.dat"]))
     measure.cmd_clearance(str(tmp_path / "loose.mpd"))
     assert capsys.readouterr().out == "no 0 !LC GROUND submodel, so no floor\n"
+
+
+def test_access_command_names_blocked_features_and_unused_ports(tmp_path, capsys):
+    path = tmp_path / "hub.mpd"
+    over = f"0 40 -120 90 {I} 32316.dat"  # 30 LDU above the Bluetooth button, inside its 40 LDU of room
+    path.write_text(model([f"14 0 0 0 {I} 45601c01.dat", over]).replace("0 test\n", "0 test\n0 !LC PORT A 54675 x\n"))
+    measure.cmd_access(str(path))
+    out = capsys.readouterr().out.splitlines()
+    assert "45601c01#0 Bluetooth button  BLOCKED by 32316#1 10.0 deep" in out
+    assert out[-1] == "1 of 6 hub feature(s) blocked (Bluetooth button); port(s) B C D E F not used, not checked"
+    (tmp_path / "loose.mpd").write_text(model([f"0 0 -50 0 {I} 32316.dat"]))
+    measure.cmd_access(str(tmp_path / "loose.mpd"))
+    assert capsys.readouterr().out == "no hub in the model\n"

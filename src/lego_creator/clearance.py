@@ -1,15 +1,19 @@
-"""Room a model leaves under itself, read from real part triangles in model coordinates (-Y is up).
+"""Room a model leaves under itself and in front of the hub's buttons and sockets, read from real part triangles
+in model coordinates (-Y is up).
 
 The floor is the lowest point of the parts in `0 !LC GROUND` submodels (wheels, tracks). A clearance query
 gives, for every other part with geometry over an x/z region, the lowest point of that geometry there.
+Each hub feature in ACCESS needs a room, a prism in the hub's frame that every other part must stay out of.
 """
 
 from __future__ import annotations
 
+import itertools
 import math
 from collections.abc import Iterable
 from dataclasses import dataclass
 
+from .cables import HUB_PARTS, HUB_PORT_POINTS
 from .geometry import IDENTITY, Matrix, Shapes, Solid, Tri, Vec, apply, compose
 from .ldraw import Document, part_id
 
@@ -135,3 +139,150 @@ def clearance(parts: Iterable[Placed], region: Region) -> list[tuple[Placed, flo
 def ground_heights(parts: Iterable[Placed], at: float) -> dict[str, float]:
     """How far above the floor at y `at` the lowest point of each GROUND submodel instance stands."""
     return {label: at - hi[1] for label, (_, hi) in _instances(parts).items()}
+
+
+@dataclass(frozen=True)
+class Feature:
+    """Room one hub feature needs: a prism standing out of the hub's face, in the hub's own frame."""
+
+    name: str
+    centre: Vec  # on the hub's face
+    out: Vec  # unit, out of the face
+    across: Vec  # unit, along the face
+    # (angle of a side's outward normal from `across` towards `out` x `across`, its distance from the centre)
+    sides: tuple[tuple[float, float], ...]
+    reach: float  # how far out of the face the room goes
+    port: str | None = None
+
+    def outline(self, grow: float | None = None) -> list[tuple[float, float]]:
+        """Corners on the face, in (across, out x across); with `grow`, of the sides moved out by it from the
+        centre instead of their own distances."""
+        lines = [(math.cos(math.radians(a)), math.sin(math.radians(a)), d if grow is None else grow)
+                 for a, d in self.sides]
+        corners = []
+        for (a1, b1, d1), (a2, b2, d2) in zip(lines, lines[1:] + lines[:1]):
+            det = a1 * b2 - a2 * b1
+            corners.append(((d1 * b2 - d2 * b1) / det, (a1 * d2 - a2 * d1) / det))
+        return corners
+
+
+def _rect(half_across: float, half_side: float) -> tuple[tuple[float, float], ...]:
+    return ((0, half_across), (90, half_side), (180, half_across), (270, half_side))
+
+
+def _round(radius: float) -> tuple[tuple[float, float], ...]:
+    """A circle as the 12-gon around it, so the room is never smaller than the circle."""
+    return tuple((a, radius) for a in range(0, 360, 30))
+
+
+UP, X, Z = (0.0, -1.0, 0.0), (1.0, 0.0, 0.0), (0.0, 0.0, 1.0)
+FINGER = 40  # room above a button for a fingertip to come down on it
+PLUG = 50  # room out of a socket for a plug and its cable to bend away
+# Hub 45601c01 (and 45601): bottom centre origin, top face at y -80, USB at +Z. Buttons and the USB connector are
+# measured from the hub's subparts (u9395 centre button ring, u9397 arrow buttons, u9394 Bluetooth button ring,
+# u9401 micro-USB connector); plug sizes are estimates around the measured openings (socket 31 x 16, USB 19 x 7).
+# Left and right are seen from above with the centre button away from you, the model's front.
+ACCESS: tuple[Feature, ...] = (
+    Feature("centre button", (0, -80, -80), UP, X, _round(19.2), FINGER),
+    Feature("left button", (-32.9, -80, -80), UP, X, _rect(15.9, 8.8), FINGER),
+    Feature("right button", (32.9, -80, -80), UP, X, _rect(15.9, 8.8), FINGER),
+    Feature("Bluetooth button", (40, -80, 80), UP, X, _round(12.5), FINGER),
+    Feature("USB port", (0, -70, 110), Z, X, _rect(14, 9), PLUG),
+    *(Feature(f"port {port}", at, (math.copysign(1.0, at[0]), 0.0, 0.0), Z, _rect(20, 12), PLUG, port)
+      for port, at in HUB_PORT_POINTS.items()),
+)
+
+
+@dataclass(frozen=True)
+class Access:
+    hub: str
+    feature: Feature
+    blocked: list[tuple[str, float]]  # (part, how far its deepest face is inside the room) deepest first
+    near: list[tuple[str, float]]  # parts within NEAR outside it, and how far the room could grow before each
+
+
+TOUCH = 0.5  # parts reaching less than this into a room only touch it
+NEAR = 40  # how far from a room a part is still named as the nearest
+
+
+def _dot(a: Vec, b: Vec) -> float:
+    return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
+
+
+def _cross(a: Vec, b: Vec) -> Vec:
+    return (a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0])
+
+
+def _sub(a: Vec, b: Vec) -> Vec:
+    return (a[0] - b[0], a[1] - b[1], a[2] - b[2])
+
+
+class _Room:
+    """A feature's prism placed with its hub. `gap` measures a triangle against it by how far the prism could
+    grow (its sides moved out and its ends moved apart, all by the same amount) before it meets the triangle:
+    negative when they overlap. Separating axes: the prism's faces, the triangle's normal and their edges'
+    cross products, so the result is exact for the prism."""
+
+    def __init__(self, f: Feature, rot: Matrix, pos: Vec) -> None:
+        out, u = apply(rot, (0, 0, 0), f.out), apply(rot, (0, 0, 0), f.across)
+        v = _cross(out, u)
+        base = apply(rot, pos, f.centre)
+
+        def world(a: float, b: float, t: float, at: Vec = (0.0, 0.0, 0.0)) -> Vec:
+            return tuple(at[i] + a * u[i] + b * v[i] + t * out[i] for i in range(3))  # type: ignore[return-value]
+
+        self.corners = [world(a, b, t, base) for a, b in f.outline() for t in (0, f.reach)]
+        self.unit = [world(a, b, t) for a, b in f.outline(1.0) for t in (-1, 1)]
+        normals = {a % 180: world(math.cos(math.radians(a)), math.sin(math.radians(a)), 0) for a, _ in f.sides}
+        self.edges = [out] + [_cross(out, n) for n in normals.values()]
+        self.faces = [self._axis(a) for a in [out, *normals.values()]]
+        self.box = ([min(c[i] for c in self.corners) for i in range(3)],
+                    [max(c[i] for c in self.corners) for i in range(3)])
+
+    def _axis(self, a: Vec) -> tuple[Vec, float, float, float]:
+        ps = [_dot(a, c) for c in self.corners]
+        return a, min(ps), max(ps), max(abs(_dot(a, k)) for k in self.unit)
+
+    def near(self, lo: list[float], hi: list[float], reach: float) -> bool:
+        return all(lo[i] <= self.box[1][i] + reach and hi[i] >= self.box[0][i] - reach for i in range(3))
+
+    def gap(self, tri: Tri, enough: float) -> float:
+        """How far the room could grow before it meets the triangle; any value from `enough` up when it is
+        that far or farther."""
+        best = -math.inf
+        e = [_sub(tri[1], tri[0]), _sub(tri[2], tri[1]), _sub(tri[0], tri[2])]
+        crossed = (self._axis(a) for a in [_cross(e[0], e[1])] + [_cross(d, t) for d in self.edges for t in e])
+        for a, lo, hi, unit in itertools.chain(self.faces, crossed):
+            if unit < 1e-9:
+                continue
+            ps = [_dot(a, w) for w in tri]
+            best = max(best, (min(ps) - hi) / unit, (lo - max(ps)) / unit)
+            if best >= enough:
+                break
+        return best
+
+
+def access(parts: list[Placed], used_ports: set[str]) -> list[Access]:
+    """Every feature of every hub with the parts in its room; port sockets only for ports in `used_ports`."""
+    out = []
+    for hub in (p for p in parts if p.part in HUB_PARTS):
+        for f in ACCESS:
+            if f.port is not None and f.port not in used_ports:
+                continue
+            room = _Room(f, hub.rot, hub.pos)
+            gaps: dict[str, float] = {}
+            for p in parts:
+                if p is hub or not p.shaped or not room.near(*p.box, NEAR * 1.1):
+                    continue
+                for tri in p.triangles:
+                    if not room.near([min(w[i] for w in tri) for i in range(3)],
+                                     [max(w[i] for w in tri) for i in range(3)], NEAR * 1.1):
+                        continue
+                    g = room.gap(tri, min(gaps.get(p.label, NEAR), NEAR))
+                    if g < gaps.get(p.label, math.inf):
+                        gaps[p.label] = g
+            blocked = sorted(((label, -g) for label, g in gaps.items() if g < -TOUCH), key=lambda lg: -lg[1])
+            near = sorted(((label, max(g, 0.0)) for label, g in gaps.items() if -TOUCH <= g < NEAR),
+                          key=lambda lg: lg[1])
+            out.append(Access(hub.label, f, blocked, near))
+    return out
