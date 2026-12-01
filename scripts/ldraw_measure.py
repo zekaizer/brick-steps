@@ -12,6 +12,10 @@
     uv run python scripts/ldraw_measure.py steps SLUG [MAX]   parts per instruction step, steps above MAX (10)
     uv run python scripts/ldraw_measure.py line SLUG X Y Z AXIS   parts with holes on that line, pins already on it
     uv run python scripts/ldraw_measure.py where SLUG LABEL...    model position and box of parts a report named
+    uv run python scripts/ldraw_measure.py joints PART        numbered holes (or the shaft of a pin or axle) for `place`
+    uv run python scripts/ldraw_measure.py place SLUG PART [--hole I] (--to LABEL:J | --at X Y Z --axis A [--in SUB])
+            [--along D | --flush +|- | --face +|-] [--rot NAME] [--color C]
+                                                              type 1 lines that put joint I on joint J's line
     uv run python scripts/ldraw_measure.py assembly SLUG      parts with nothing to hold them yet, pins that
                                                               cannot be pushed in, parts that cannot slide on
 
@@ -51,6 +55,7 @@ from lego_creator.geometry import (
     first_blocker,
     refs,
 )
+from lego_creator.placement import Joint, Refusal, join_note, joints, place, type1
 
 ROOT = Path(__file__).resolve().parents[1]
 ROOTS = (ROOT / "ldraw", ROOT / "custom")
@@ -515,6 +520,115 @@ def line_report(text: str, point: tuple[float, float, float], axis: str) -> dict
     return {"holes": sorted(holes, key=lambda h: h[1]), "connectors": sorted(connectors, key=lambda c: c[1])}
 
 
+def part_joints(part: str) -> tuple[Joint, ...]:
+    return joints(SHAPES, part + ".dat")
+
+
+def _ref_in_frame(text: str, label: str) -> tuple[str, str, Matrix, tuple[float, float, float]]:
+    """(submodel, file name, matrix, position) of the part a report labelled, in the submodel it sits in."""
+    blocks = _blocks(text)
+    *path, last = label.split("/")
+    frame = path[-1].rsplit("#", 1)[0] if path else next(iter(blocks))
+    part, _, k = last.rpartition("#")
+    lines = [t for t in (line.split(None, 14) for line in blocks.get(frame, [])) if len(t) == 15 and t[0] == "1"]
+    name = lines[int(k)][14].strip().lower() if k.isdigit() and int(k) < len(lines) else None
+    if name in blocks and name == part:
+        raise Refusal(f"{label} is a submodel, not a part: name a part inside it ({label}/<part>#<n>)")
+    if name is None or name.removesuffix(".dat") != part:
+        raise SystemExit(f"no part labelled {label}")
+    v = [float(x) for x in lines[int(k)][2:14]]
+    return frame, lines[int(k)][14].strip(), (tuple(v[3:6]), tuple(v[6:9]), tuple(v[9:12])), tuple(v[:3])
+
+
+def _joint(part: str, index: int | None) -> Joint:
+    found = part_joints(part)
+    if index is None:
+        if len(found) == 1:
+            return found[0]
+        raise Refusal(f"give --hole: {part} has {len(found)} joints (see `joints {part}`)")
+    if not 0 <= index < len(found):
+        raise Refusal(f"no joint {index} on {part}: it has {len(found)} (see `joints {part}`)")
+    return found[index]
+
+
+def place_report(text: str, part: str, *, hole: int | None = None, to: str | None = None,
+                 at: tuple[float, float, float] | None = None, axis: str | None = None, frame: str | None = None,
+                 along: float = 0.0, flush: int = 0, face: int = 0, rot: str | None = None, color: str = "16") -> dict:
+    """Type 1 lines that put joint `hole` of `part` on joint J of the placed part `to` ("LABEL:J"), or on the line
+    through `at` along `axis`, in the coordinates of the submodel the target sits in (`frame` for a point)."""
+    joint = _joint(part, hole)
+    world = None
+    if to is not None:
+        label, sep, j = to.rpartition(":")
+        if not sep:
+            label, j = to, ""
+        frame, name, m, pos = _ref_in_frame(text, label)
+        ref = _joint(name.lower().removesuffix(".dat"), int(j) if j.isdigit() else None)
+        target = ref.moved(m, pos)
+        p = next(p for p in placements(text) if p.label == label)
+        world = ref.moved(p.rot, p.pos)
+    else:
+        i = "XYZ".index((axis or "").upper())
+        target = Joint("", -1, at, i, None, False, (at[i], at[i]), (True, True))
+        frame = frame or next(iter(_blocks(text)))
+        if frame == next(iter(_blocks(text))):
+            world = target
+    note = join_note(joint, target)
+    found, skipped = place(joint, target, along=along, flush=flush, face=face, rotation=rot)
+    line = line_report(text, world.centre, "XYZ"[world.axis]) if world else None
+    return {"joint": joint, "target": target, "frame": frame, "note": note, "skipped": skipped, "line": line,
+            "placements": [(p, type1(color, p, part + ".dat")) for p in found]}
+
+
+def cmd_joints(part: str) -> None:
+    for j in part_joints(part):
+        print(f"{j.index:3}  {j.describe()}")
+
+
+def cmd_place(args: list[str]) -> None:
+    import argparse
+    ap = argparse.ArgumentParser(prog="ldraw_measure.py place")
+    ap.add_argument("slug")
+    ap.add_argument("part")
+    ap.add_argument("--hole", type=int)
+    ap.add_argument("--to", help="LABEL:J, a placed part as reports label it and its joint")
+    ap.add_argument("--at", nargs=3, type=float)
+    ap.add_argument("--axis", choices="XYZ")
+    ap.add_argument("--in", dest="frame", help="submodel the --at point is in (default the main model)")
+    g = ap.add_mutually_exclusive_group()
+    g.add_argument("--along", type=float, default=0.0)
+    g.add_argument("--flush", choices="+-")
+    g.add_argument("--face", choices="+-")
+    ap.add_argument("--rot")
+    ap.add_argument("--color", default="16")
+    a = ap.parse_args(args)
+    if (a.to is None) == (a.at is None) or (a.at is not None and a.axis is None):
+        ap.error("give --to LABEL:J, or --at X Y Z with --axis")
+    sign = {"+": 1, "-": -1, None: 0}
+    try:
+        r = place_report(model_text(a.slug), a.part, hole=a.hole, to=a.to, at=tuple(a.at) if a.at else None,
+                         axis=a.axis, frame=a.frame, along=a.along, flush=sign[a.flush], face=sign[a.face],
+                         rot=a.rot, color=a.color)
+    except Refusal as e:
+        sys.exit(f"refused: {e}")
+    if a.rot:
+        print(r["placements"][0][1])
+        return
+    print(f"target in {r['frame']}: {r['target'].describe()}")
+    print(f"{a.part} joint {r['joint'].index}: {r['joint'].describe()}")
+    if r["note"]:
+        print(f"note: {r['note']}")
+    for p, line in r["placements"]:
+        print(f"{p.rotation:32} {line}")
+    for s in r["skipped"]:
+        print(f"skipped  {s}")
+    if r["line"]:
+        for label, lo, hi in r["line"]["holes"]:
+            print(f"on line  hole {label} {lo:.0f}..{hi:.0f}")
+        for label, lo, hi in r["line"]["connectors"]:
+            print(f"on line  pin  {label} {lo:.0f}..{hi:.0f}")
+
+
 def cmd_axles(target: str) -> None:
     report = axle_report(model_text(target))
     for w in report:
@@ -565,7 +679,8 @@ if __name__ == "__main__":
                 "overlap": lambda a: cmd_overlap(*a), "pins": lambda a: cmd_pins(*a), "axles": lambda a: cmd_axles(*a),
                 "balance": lambda a: cmd_balance(*a), "steps": lambda a: cmd_steps(*a),
                 "assembly": lambda a: cmd_assembly(*a), "line": lambda a: cmd_line(*a),
-                "where": lambda a: cmd_where(*a), "profile": lambda a: cmd_profile(*a)}
+                "where": lambda a: cmd_where(*a), "profile": lambda a: cmd_profile(*a),
+                "joints": lambda a: cmd_joints(*a), "place": cmd_place}
     if len(sys.argv) < 3 or sys.argv[1] not in commands:
         sys.exit(__doc__)
     commands[sys.argv[1]](sys.argv[2:])
