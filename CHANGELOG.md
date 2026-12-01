@@ -7,6 +7,7 @@ All notable changes to this project are recorded here. The format follows
 ## [Unreleased]
 
 ### Added
+- 굴착기 1호 (draft, in the lab): a crawler excavator driven from a gamepad. Two large motors drive raised rear sprockets, the yellow upper body swings on an upside-down large turntable turned by a medium motor, and a third large motor lifts a bent boom with a hanging arm and a toothed bucket through 1:9 gearing. Missions: 붐 올리기, 게임패드로 운전하기 and 게임패드로 일하기.
 - 탱크 4호 carries the LMS-ESP32 board on a deck behind the hub (port D), and its third mission is now 게임패드로 운전하기. 상자 한 바퀴 stays with 탱크 1호.
 - 탱크 3호 drives from a gamepad: its missions are now 포탑 한 바퀴, 게임패드로 운전하기 (one stick per track) and 달리면서 포탑 돌리기 (left stick to drive, right stick to turn the turret). Tank 2's other two missions stay with 탱크 2호.
 - Missions can read a Bluetooth gamepad through the LMS-ESP32 board running the BluePad32 LPF2 firmware: the `gamepad` block calls a `게임패드` My Block that each mission's SPIKE App project carries, which sets Korean stick and button variables (`왼쪽위아래`, `엑스`, ...) for blocks to use as speeds (ADR 0007). Mission cards draw the My Block and the variables in the app's colours, and `lc validate` checks that the gamepad reads a port with the board.
