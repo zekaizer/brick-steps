@@ -23,8 +23,9 @@ All notable changes to this project are recorded here. The format follows
 - 탱크 1호 is published in the gallery.
 - 탱크 4호 is published in the gallery.
 - 탱크 4호: tank 1 with trapezoid tracks around a high front horn. The motors drive the rear sprockets from high up, so the hull clears the ground by 94 LDU (about 38 mm) between the tracks.
-- 탱크 3호 (draft, in the lab): tank 2 with an LMS-ESP32 board on port D for driving from a Bluetooth gamepad.
-- 탱크 2호 (draft, in the lab): tank 1 with a low, wide turret on the large turntable, turned a full circle by a medium motor, fenders over the tracks and turret missions.
+- 탱크 2호 and 탱크 3호 are published in the gallery.
+- 탱크 3호: tank 2 with an LMS-ESP32 board on port D for driving from a Bluetooth gamepad.
+- 탱크 2호: tank 1 with a low, wide turret on the large turntable, turned a full circle by a medium motor, fenders over the tracks and turret missions.
 - The screen stays on while a manual is open (where the browser supports it), so the iPad does not lock between steps.
 - `lc validate` warns when a moving sub-assembly declared with `0 !LC TURN` runs into the rest of the model within its declared range, and when a part comes within a plate of the floor set by `0 !LC GROUND` (wheels, tracks). Both are box approximations.
 - Brick Steps branding: a logo of two stacked bricks with sparkles, the tagline "AI와 함께 만들고, 한 단계씩 따라 해요", app and maskable icons, and favicons. The gallery shows the logo and tagline.
@@ -57,8 +58,8 @@ All notable changes to this project are recorded here. The format follows
 
 ### Fixed
 - 탱크 4호: the gamepad board's four axle pins go into the frame pin end first, so their axle ends pass through the board into the bushes; they were drawn upside down, with the round pin end in each bush.
-- 탱크 3호 (lab): the turret is reworked as in 탱크 2호, and the LMS-ESP32 board's four axle pins are turned round, so their pin ends hold in the frame and their axle ends carry the board and its bushes.
-- 탱크 2호 (lab): the turret no longer covers the hub's buttons. Its gun sits 60 LDU above the hub instead of 20 and the parts below stay clear of the hub at any angle. The turret and the turntable top are now pinned into one group that the motor turns, instead of the turret body riding on the gun's pin and the top turning only by friction.
+- 탱크 3호: the turret is reworked as in 탱크 2호, and the LMS-ESP32 board's four axle pins are turned round, so their pin ends hold in the frame and their axle ends carry the board and its bushes.
+- 탱크 2호: the turret no longer covers the hub's buttons. Its gun sits 60 LDU above the hub instead of 20 and the parts below stay clear of the hub at any angle. The turret and the turntable top are now pinned into one group that the motor turns, instead of the turret body riding on the gun's pin and the top turning only by friction.
 - 비행기 1호: each azure wing tip is pinned to the rest of the wing by two yellow 3L beams underneath instead of only touching it, the fan motor is turned round so the charging cable plugs into the hub's USB port without taking the tail apart, the gun motor sits rigidly on four 5L beams instead of swinging on 3L ones, and a gray H-beam behind each fin keeps it from tipping sideways.
 - 탱크 1호 to 탱크 4호: every track wheel is held on its hub between a half bush and a bush instead of sliding 8 LDU each way on its axle, and the tracks move out to x ±150 with them. The manuals gain a step where the wheels go on after their spacers.
 - Opening the finished model, or any step, the first time no longer freezes the manual. 비행기 1호 used to stand still for about 13 seconds after a tap on 완성. The 3D model is now prepared in the background, starting as the manual opens, and until it is ready the step picture shows with a "곧 돌려 볼 수 있어요" pill.

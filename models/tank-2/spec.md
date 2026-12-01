@@ -4,6 +4,8 @@
 
 Tank 1 with a real turret: a low, wide turret on a turntable that a motor turns a full circle, so children can aim it from a program. The look follows medium tanks such as the Panzer IV: hub as the front hull, turret ring flush with the hull roof, a long single gun.
 
+Published in the gallery on 2026-12-02, before a real build, at the maintainer's request. The open questions below are still open.
+
 ## Mechanism
 
 - The lower hull is tank 1's: two large motors side by side drive the front sprockets, and two upright 11 x 7 frames carry the rear idlers and the tracks.

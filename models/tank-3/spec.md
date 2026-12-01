@@ -4,6 +4,8 @@
 
 Tank 2 driven from a Bluetooth gamepad. An LMS-ESP32 v2 board on port D pairs with the gamepad and passes its sticks and buttons to the hub, so the tank drives and turns its turret by remote control while the hub keeps its stock firmware and the SPIKE App.
 
+Published in the gallery on 2026-12-02, before a real build, at the maintainer's request. The open questions below are still open.
+
 ## Mechanism
 
 - Everything from tank 2: hub at the front, two large motors on A (left) and B (right), the turret on the turntable turned by the medium motor on C, which is built with its mount as a sub-assembly and lowered between the frames. The turret is tank 2's: pinned to the turntable top as one rigid group, with the gun 60 LDU above the hub so the hub's buttons stay clear at every turret angle.
