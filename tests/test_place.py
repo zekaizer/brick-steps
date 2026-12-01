@@ -244,3 +244,9 @@ def test_a_point_in_a_submodel_has_no_model_line_report():
     report = measure.place_report(measure.model_text("tank-1"), "61332", at=(0, 0, 0), axis="Y", frame="turret.ldr")
     assert report["frame"] == "turret.ldr" and report["line"] is None
 
+
+def test_an_unknown_label_lists_the_labels_of_that_part():
+    with pytest.raises(SystemExit, match=r"no part labelled 54675#0\. 54675 in this model: 54675#6, 54675#7"):
+        placed("tank-1", "6558", to="54675#0:0")
+    with pytest.raises(SystemExit, match="no part labelled 3001#0. No 3001 in this model"):
+        placed("tank-1", "6558", to="3001#0:0")

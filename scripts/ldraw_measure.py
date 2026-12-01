@@ -539,7 +539,9 @@ def _ref_in_frame(text: str, label: str) -> tuple[str, str, Matrix, tuple[float,
     if name in blocks and name == part:
         raise Refusal(f"{label} is a submodel, not a part: name a part inside it ({label}/<part>#<n>)")
     if name is None or name.removesuffix(".dat") != part:
-        raise SystemExit(f"no part labelled {label}")
+        same = [p.label for p in placements(text) if p.part == part]
+        found = f"{part} in this model: {', '.join(same)}" if same else f"No {part} in this model"
+        raise SystemExit(f"no part labelled {label}. {found} (`where SLUG LABEL` shows where one sits)")
     v = [float(x) for x in lines[int(k)][2:14]]
     return frame, lines[int(k)][14].strip(), (tuple(v[3:6]), tuple(v[6:9]), tuple(v[9:12])), tuple(v[:3])
 
