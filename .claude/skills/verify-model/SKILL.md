@@ -89,8 +89,8 @@ uv run python $M/views.py plane-1 --out .verify/model-plane-1/views --at 0 50 -3
 | joints | `not-checked` | flexible parts, unknown parts and parts with no holes or studs are left out | look at them yourself |
 | gears | `mesh A B parallel/crossed, E LDU` | the gears are at the book distance within 1 LDU | none |
 | gears | `idle GEAR` | the gear meshes nothing | expected for a gear used as a coupler or a roller; otherwise move it onto its partner's distance |
-| gears | `jammed`, `loose` | too close (teeth cut into each other), a loop that turns a gear both ways, a gear held by the frame; or too far, so the tips only touch | real: move a gear to the book distance |
-| gears | `train PORT MOTOR -> WHEELS ratio R sense, turns about AXIS` | how a shaft turns for one turn of the motor; `same` or `opposite` to the motor when the axes are parallel, else `crossed` | compare with the model's `spec.md` and missions |
+| gears | `jammed`, `loose` | too close (teeth cut into each other), a loop that turns a gear both ways, a gear held by the frame that no `0 !LC TURN` lets it walk around; or too far, so the tips only touch | real: move a gear to the book distance. For a swing drive, put the `0 !LC TURN` pivot on the held gear's axis (within 1 LDU) and its motor in the turning submodel |
+| gears | `train PORT MOTOR -> WHEELS ratio R sense, turns about AXIS` | how a shaft turns for one turn of the motor; `same` or `opposite` to the motor when the axes are parallel, else `crossed`. `-> SUBMODEL#N` instead of wheels: a swing drive, where the motor rides in that `0 !LC TURN` submodel and its gear walks around a gear held outside it on the turn's axis; the submodel turns T_walking / T_held for each turn of the walking gear, the same way | compare with the model's `spec.md` and missions |
 
 `axles` counts a gear pinned to a neighbour through its own pin holes as held, and a rubber band as no stop.
 
