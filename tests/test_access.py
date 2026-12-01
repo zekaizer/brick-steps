@@ -129,4 +129,4 @@ def test_plane_1_buttons():
     # The right fan intake's tyre starts at z 121, 11 behind the hub's rear face (z 110), which is 17.5 behind the
     # Bluetooth button's ring (z 92.5). The spec's "12 above the rear edge, 5 behind the button" is not the drawing.
     near = dict(found["Bluetooth button"].near)
-    assert near["fan.ldr#206/2815#1"] == pytest.approx(11 + 17.5, abs=0.1)
+    assert near["fan.ldr#210/2815#1"] == pytest.approx(11 + 17.5, abs=0.1)

@@ -56,7 +56,7 @@ All notable changes to this project are recorded here. The format follows
 - The repository is now github.com/zekaizer/brick-steps, and the manuals are served at https://zekaizer.github.io/brick-steps/. The old lego-creator Pages address no longer works.
 
 ### Fixed
-- 비행기 1호: each azure wing tip is pinned to the rest of the wing by two yellow 3L beams underneath instead of only touching it, and the fan motor is turned round so the charging cable plugs into the hub's USB port without taking the tail apart.
+- 비행기 1호: each azure wing tip is pinned to the rest of the wing by two yellow 3L beams underneath instead of only touching it, the fan motor is turned round so the charging cable plugs into the hub's USB port without taking the tail apart, the gun motor sits rigidly on four 5L beams instead of swinging on 3L ones, and a gray H-beam behind each fin keeps it from tipping sideways.
 - 탱크 1호 to 탱크 4호: every track wheel is held on its hub between a half bush and a bush instead of sliding 8 LDU each way on its axle, and the tracks move out to x ±150 with them. The manuals gain a step where the wheels go on after their spacers.
 - Opening the finished model, or any step, the first time no longer freezes the manual. 비행기 1호 used to stand still for about 13 seconds after a tap on 완성. The 3D model is now prepared in the background, starting as the manual opens, and until it is ready the step picture shows with a "곧 돌려 볼 수 있어요" pill.
 - 탱크 2호 and 탱크 3호 (lab): the turret motor and its mount are built first as their own sub-assembly, because the pins beside the motor cannot be pushed in once it sits between the frames.
