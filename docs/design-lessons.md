@@ -27,6 +27,7 @@ What building models has taught us, so the next model does not relearn it. The `
 - **Draw motors without their cable when the cable is not the point.** The cabled part has a rigid coil that sticks 160 LDU out of the model. (tank-1, 2026-11-22)
 
 - **A motor's output is across its body, so decide early where the body goes.** To turn an axle that lies along the fuselage, stand the motor on end, or lay it flat and turn the drive with a pair of bevel gears. Plane 1 lays both flat: the gun motor output down, the fan motor output up, which keeps them below the cockpit and the engine pods. (plane-1, 2026-11-26, unverified)
+- **A turret beside the hub still swings over it.** Keep every part that sweeps over the hub, the gun included, 40 LDU above the hub's top, and keep the turret's lower parts inside the circle that clears the hub. Tank 2's gun ran 20 LDU over the centre button. `ldraw_measure.py access` checks only the pose as drawn, so check other turret angles in a turned copy of the model. (tank-2, 2026-12-02)
 - **Plan around the hub's buttons, USB port and used sockets.** `ldraw_measure.py access SLUG` checks the room each one needs (verify-model skill). (plane-1, 2026-11-26)
 - **Estimate the balance before placing the wheels.** Add up rough weights (hub 155 g, large motor 55 g, medium motor 38 g, beams about 0.23 g a hole) along the length. Once the parts are placed, `ldraw_measure.py balance` and `balance-motion` (with turning sub-assemblies through their ranges) do the sum (verify-model skill). Plane 1's main wheels were first 35 LDU behind the estimated centre of gravity and were moved to 55. (plane-1, 2026-11-26, unverified)
 - **Leave room behind a motor for its cable.** The cable leaves the rear end straight back. Plane 1's gun motor had 20 LDU to the hub until it was raised above the hub's top. (plane-1, 2026-11-26, unverified)
@@ -49,6 +50,7 @@ What building models has taught us, so the next model does not relearn it. The `
 
 - **Look for overlaps at 0° yourself.** The turn check skips pairs that already touch at 0°, as joints. Tank 2's turntable top cut 7 LDU into the hub from the start, and only `ldraw_measure.py overlap` showed it. (tank-2, 2026-11-22)
 - **A turntable is both bearing and drive.** Its open centre lets a motor below drive the turret straight through an axle and a 28-tooth gear, with no gear mesh to guess. (tank-2, 2026-11-22, unverified)
+- **Pin the turret to the turntable top, not only to the drive gear.** The top 18938 has pin holes only in the sides of its centre block; a 5 x 7 frame laid around the block takes them, as another holds the base. Tank 2's top was joined to nothing but its base, so the turret rode on the gear and the top turned only by friction. `ldraw_measure.py gears` lists the top on the motor's train once it is pinned. (tank-2, 2026-12-02, unverified)
 - **Expect turn warnings around round parts.** The box of a turntable's disc sweeps corners the disc never reaches; compare the radius with the distance by hand and write the result in `spec.md`. (tank-2, 2026-11-22)
 
 ## Pins and holes
