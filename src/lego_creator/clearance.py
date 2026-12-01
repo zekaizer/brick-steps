@@ -10,12 +10,13 @@ from __future__ import annotations
 
 import itertools
 import math
-from collections.abc import Iterable
+from collections.abc import Iterable, Iterator
 from dataclasses import dataclass
 
 from .cables import HUB_PARTS, HUB_PORT_POINTS
 from .geometry import IDENTITY, Matrix, Shapes, Solid, Tri, Vec, apply, compose
-from .ldraw import Document, part_id
+from .ldraw import Document, PartRef, part_id
+from .motion import parse_turns
 
 Span = tuple[float, float]
 
@@ -23,6 +24,19 @@ Span = tuple[float, float]
 @dataclass(eq=False)
 class Placed(Solid):
     ground: str | None  # label of the `0 !LC GROUND` submodel instance the part is in
+    turns: tuple[str, ...] = ()  # labels of the `0 !LC TURN` submodel instances it is in, outermost first
+
+
+@dataclass(frozen=True)
+class Turning:
+    """One placement of a `0 !LC TURN` submodel, its axis and pivot in model coordinates as drawn."""
+
+    label: str
+    role: str
+    axis: Vec
+    pivot: Vec
+    start: float
+    end: float
 
 
 @dataclass(frozen=True)
@@ -37,25 +51,42 @@ EDGE = 1e-6
 EVERYWHERE = Region((-math.inf, math.inf), (-math.inf, math.inf))
 
 
-def placed(doc: Document, shapes: Shapes) -> list[Placed]:
-    """Every part of the main model in model coordinates. Labels match `ldraw_measure.py`'s: `sub.ldr#3/32316#0`
-    is the part on the first type 1 line of `sub.ldr`, placed by the fourth type 1 line of the main model."""
+def _walk(doc: Document) -> Iterator[tuple[str, PartRef, Matrix, Vec, str | None, tuple[str, ...]]]:
+    """(label, reference, rotation, position, GROUND instance, TURN instances) of every reference under the main
+    model, in model coordinates; a submodel's label is its instance's."""
     grounds = {s.name for s in doc.models.values() if any(m.tokens == ("!LC", "GROUND") for m in s.metas)}
-    out: list[Placed] = []
+    turning = {s.name for s in doc.models.values() if any(m.tokens[:2] == ("!LC", "TURN") for m in s.metas)}
 
-    def walk(name: str, rot: Matrix, pos: Vec, path: str, ground: str | None) -> None:
+    def walk(name: str, rot: Matrix, pos: Vec, path: str, ground: str | None, turns: tuple[str, ...]):
         for k, ref in enumerate(doc.models[name].refs):
             m = (tuple(ref.matrix[0:3]), tuple(ref.matrix[3:6]), tuple(ref.matrix[6:9]))
             r, p = compose(rot, m), apply(rot, pos, ref.pos)
             if ref.name in doc.models:
                 label = f"{path}{ref.name}#{k}"
-                walk(ref.name, r, p, label + "/", ground or (label if ref.name in grounds else None))
+                yield label, ref, r, p, ground, turns
+                yield from walk(ref.name, r, p, label + "/", ground or (label if ref.name in grounds else None),
+                                turns + (label,) * (ref.name in turning))
             else:
-                pid = part_id(ref.name)
-                out.append(Placed(f"{path}{pid}#{k}", pid, ref.name, r, p, shapes, ground))
+                yield f"{path}{part_id(ref.name)}#{k}", ref, r, p, ground, turns
 
     main = doc.main.name
-    walk(main, IDENTITY, (0.0, 0.0, 0.0), "", main if main in grounds else None)
+    yield from walk(main, IDENTITY, (0.0, 0.0, 0.0), "", main if main in grounds else None, ())
+
+
+def placed(doc: Document, shapes: Shapes) -> list[Placed]:
+    """Every part of the main model in model coordinates. Labels match `ldraw_measure.py`'s: `sub.ldr#3/32316#0`
+    is the part on the first type 1 line of `sub.ldr`, placed by the fourth type 1 line of the main model."""
+    return [Placed(label, part_id(ref.name), ref.name, r, p, shapes, ground, turns)
+            for label, ref, r, p, ground, turns in _walk(doc) if ref.name not in doc.models]
+
+
+def turnings(doc: Document) -> list[Turning]:
+    """Every placement of a submodel declared with `0 !LC TURN`, outer ones before the ones inside them."""
+    declared = {t.submodel: t for t in reversed(parse_turns(doc)[0])}
+    out = []
+    for label, ref, r, p, _, _ in _walk(doc):
+        if (t := declared.get(ref.name)) is not None:
+            out.append(Turning(label, t.role, apply(r, (0.0, 0.0, 0.0), t.axis), apply(r, p, t.pivot), t.start, t.end))
     return out
 
 

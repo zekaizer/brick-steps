@@ -11,6 +11,8 @@
     uv run python scripts/ldraw_measure.py balance SLUG       rough centre of gravity against the floor contacts
     uv run python scripts/ldraw_measure.py clearance SLUG [between | X0 X1 Z0 Z1]   lowest point of each part
                                                               over the region, and its height above the floor
+    uv run python scripts/ldraw_measure.py balance-motion SLUG   balance with each 0 !LC TURN sub-assembly turned
+                                                              through its range, alone and all together
     uv run python scripts/ldraw_measure.py access SLUG        parts in the room the hub's buttons, USB port and used
                                                               port sockets need
     uv run python scripts/ldraw_measure.py steps SLUG [MAX]   parts per instruction step, steps above MAX (10)
@@ -629,13 +631,42 @@ def cmd_access(target: str) -> None:
           + (f"; port(s) {' '.join(unused)} not used, not checked" if unused else ""))
 
 
+def cmd_balance_motion(target: str) -> None:
+    from lego_creator.balance import Stance
+    from lego_creator.ldraw import parse
+
+    doc = parse(model_text(target))
+    stance = Stance(clearance.placed(doc, SHAPES), clearance.turnings(doc), _mass)
+    sweep = stance.sweep()
+
+    def told(pose) -> str:
+        where = f"centre of gravity x {round(pose.cg[0])} z {round(pose.cg[1])}"
+        if pose.margin == float("-inf"):
+            return f"{where}, no floor contacts"
+        state = "inside" if pose.margin > 0 else "OUTSIDE"
+        return f"{where}, {state} the contacts, {pose.margin:.0f} LDU from the nearest edge"
+
+    def angles(pose) -> str:
+        return ", ".join(f"{label} {a:g}°" for label, a in pose.angles.items()) or "as drawn"
+
+    print(f"mass about {stance.mass:.0f} g; as drawn: {told(sweep.rest)}")
+    for t in stance.turnings:
+        pose = sweep.alone[t.label]
+        print(f"{t.label} ({t.role}, {t.start:g}..{t.end:g}°) alone, worst at {angles(pose)}: {told(pose)}")
+    if not stance.turnings:
+        print(f"no 0 !LC TURN sub-assembly; as drawn: {told(sweep.rest)}")
+        return
+    print(f"worst of {sweep.poses} pose(s), {sweep.step:g}° apart, at {angles(sweep.worst)}: {told(sweep.worst)}")
+
+
 if __name__ == "__main__":
     commands = {"bbox": lambda a: cmd_bbox(a), "holes": lambda a: cmd_holes(*a), "slice": lambda a: cmd_slice(*a),
                 "overlap": lambda a: cmd_overlap(*a), "pins": lambda a: cmd_pins(*a), "axles": lambda a: cmd_axles(*a),
                 "balance": lambda a: cmd_balance(*a), "steps": lambda a: cmd_steps(*a),
                 "assembly": lambda a: cmd_assembly(*a), "line": lambda a: cmd_line(*a),
                 "where": lambda a: cmd_where(*a), "profile": lambda a: cmd_profile(*a),
-                "clearance": lambda a: cmd_clearance(*a), "access": lambda a: cmd_access(*a)}
+                "clearance": lambda a: cmd_clearance(*a), "access": lambda a: cmd_access(*a),
+                "balance-motion": lambda a: cmd_balance_motion(*a)}
     if len(sys.argv) < 3 or sys.argv[1] not in commands:
         sys.exit(__doc__)
     commands[sys.argv[1]](sys.argv[2:])

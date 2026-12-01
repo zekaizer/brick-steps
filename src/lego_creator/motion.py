@@ -89,7 +89,7 @@ def _rows(m: tuple[float, ...]) -> Mat:
     return ((m[0], m[1], m[2]), (m[3], m[4], m[5]), (m[6], m[7], m[8]))
 
 
-def _rotation(axis: Vec, degrees: float) -> Mat:
+def rotation(axis: Vec, degrees: float) -> Mat:
     """Right-handed rotation about a unit axis (Rodrigues)."""
     n = math.sqrt(sum(c * c for c in axis))
     x, y, z = (c / n for c in axis)
@@ -183,7 +183,7 @@ def check_turns(doc: Document, turns: list[Turn], box: Callable[[str], Box | Non
             still = [(p, _Obb(boxes[id(p)], p.rot, p.pos, tolerance)) for p in parts if key not in p.chain]
 
             def hits(angle: float) -> set[tuple[int, int]]:
-                r = _rotation(axis, angle)
+                r = rotation(axis, angle)
                 out = set()
                 for i, m in enumerate(moving):
                     obb = _Obb(boxes[id(m)], _mul(r, m.rot), _add(_apply(r, _sub(m.pos, pivot)), pivot), tolerance)

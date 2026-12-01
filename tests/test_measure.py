@@ -153,3 +153,29 @@ def test_access_command_names_blocked_features_and_unused_ports(tmp_path, capsys
     (tmp_path / "loose.mpd").write_text(model([f"0 0 -50 0 {I} 32316.dat"]))
     measure.cmd_access(str(tmp_path / "loose.mpd"))
     assert capsys.readouterr().out == "no hub in the model\n"
+
+
+@pytest.mark.parametrize("slug", ["tank-1", "tank-2", "plane-1"])
+def test_balance_motion_as_drawn_is_the_balance_check(slug):
+    from lego_creator import clearance
+    from lego_creator.balance import Stance
+    from lego_creator.ldraw import parse
+
+    text = measure.model_text(slug)
+    doc = parse(text)
+    rest = Stance(clearance.placed(doc, measure.SHAPES), clearance.turnings(doc), measure._mass).pose({})
+    b = measure.balance_report(text)
+    assert rest.cg == pytest.approx(b["cg"]) and rest.margin == pytest.approx(b["margin"])
+
+
+def test_balance_motion_command_names_the_pose_that_tips(tmp_path, capsys):
+    block = "0 FILE block.ldr\n0 !LC GROUND\n1 15 0 0 0 1 0 0 0 1 0 0 0 1 3001.dat\n0 NOFILE\n"
+    boom = ("0 FILE boom.ldr\n0 !LC TURN 1 0 0 0 0 0 0 90 boom\n"
+            "1 14 0 -600 0 1 0 0 0 1 0 0 0 1 45601c01.dat\n0 NOFILE\n")
+    corners = [f"16 {x} 0 {z} {I} block.ldr" for x in (-100, 100) for z in (-100, 100)]
+    path = tmp_path / "boom.mpd"
+    path.write_text(model(corners + [f"16 0 0 0 {I} boom.ldr"], extra=block + boom))
+    measure.cmd_balance_motion(str(path))
+    out = capsys.readouterr().out.splitlines()
+    assert out[-1].startswith("worst of 7 pose(s), 15° apart, at boom.ldr#4 90°: centre of gravity x 0 z ")
+    assert "OUTSIDE the contacts" in out[-1]

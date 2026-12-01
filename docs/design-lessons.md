@@ -28,7 +28,7 @@ What building models has taught us, so the next model does not relearn it. The `
 
 - **A motor's output is across its body, so decide early where the body goes.** To turn an axle that lies along the fuselage, stand the motor on end, or lay it flat and turn the drive with a pair of bevel gears. Plane 1 lays both flat: the gun motor output down, the fan motor output up, which keeps them below the cockpit and the engine pods. (plane-1, 2026-11-26, unverified)
 - **Plan around the hub's buttons, USB port and used sockets.** `ldraw_measure.py access SLUG` checks the room each one needs (verify-model skill). (plane-1, 2026-11-26)
-- **Estimate the balance before placing the wheels.** Add up rough weights (hub 155 g, large motor 55 g, medium motor 38 g, beams about 0.23 g a hole) along the length. Plane 1's main wheels were first 35 LDU behind the estimated centre of gravity and were moved to 55. (plane-1, 2026-11-26, unverified)
+- **Estimate the balance before placing the wheels.** Add up rough weights (hub 155 g, large motor 55 g, medium motor 38 g, beams about 0.23 g a hole) along the length. Once the parts are placed, `ldraw_measure.py balance` and `balance-motion` (with turning sub-assemblies through their ranges) do the sum (verify-model skill). Plane 1's main wheels were first 35 LDU behind the estimated centre of gravity and were moved to 55. (plane-1, 2026-11-26, unverified)
 - **Leave room behind a motor for its cable.** The cable leaves the rear end straight back. Plane 1's gun motor had 20 LDU to the hub until it was raised above the hub's top. (plane-1, 2026-11-26, unverified)
 
 ## Tracks
