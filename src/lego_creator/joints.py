@@ -727,7 +727,8 @@ def gear_report(model: Model) -> GearReport:
 
     conflicts: list[tuple[str, ...]] = []
     seen: set[int] = set()
-    for g in gs:
+    # Motors' shafts first: a gear meeting a held gear is judged against the motors that turn it.
+    for g in sorted(gs, key=lambda g: all(m in model.parts for m in s.members[s.group[g.label]])):
         group = s.group[g.label]
         if group not in seen and group not in fixed and links[group]:
             seen |= set(spread(group, (Fraction(1), g.axis), conflicts)[0])
