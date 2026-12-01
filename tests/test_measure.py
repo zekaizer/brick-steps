@@ -208,3 +208,11 @@ def test_balance_motion_command_names_the_pose_that_tips(tmp_path, capsys):
     assert out[-1].startswith("worst of 7 pose(s), 15° apart, at boom.ldr#4 90°: centre of gravity x 0 z ")
     assert "OUTSIDE the contacts" in out[-1]
 
+
+@pytest.mark.parametrize("command", ["overlap", "pins", "axles", "balance", "balance-motion", "steps", "assembly",
+                                     "clearance", "access", "joints", "gears"])
+def test_every_model_command_runs_from_the_command_line(command):
+    import subprocess
+    run = subprocess.run([sys.executable, str(ROOT / "scripts" / "ldraw_measure.py"), command, "tank-1"],
+                         capture_output=True, text=True, cwd=ROOT)
+    assert run.returncode == 0, run.stderr[-500:]
