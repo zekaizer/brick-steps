@@ -56,6 +56,7 @@ All notable changes to this project are recorded here. The format follows
 - The repository is now github.com/zekaizer/brick-steps, and the manuals are served at https://zekaizer.github.io/brick-steps/. The old lego-creator Pages address no longer works.
 
 ### Fixed
+- 탱크 3호 (lab): the turret is reworked as in 탱크 2호, and the LMS-ESP32 board's four axle pins are turned round, so their pin ends hold in the frame and their axle ends carry the board and its bushes.
 - 탱크 2호 (lab): the turret no longer covers the hub's buttons. Its gun sits 60 LDU above the hub instead of 20 and the parts below stay clear of the hub at any angle. The turret and the turntable top are now pinned into one group that the motor turns, instead of the turret body riding on the gun's pin and the top turning only by friction.
 - 탱크 1호 to 탱크 4호: every track wheel is held on its hub between a half bush and a bush instead of sliding 8 LDU each way on its axle, and the tracks move out to x ±150 with them. The manuals gain a step where the wheels go on after their spacers.
 - Opening the finished model, or any step, the first time no longer freezes the manual. 비행기 1호 used to stand still for about 13 seconds after a tap on 완성. The 3D model is now prepared in the background, starting as the manual opens, and until it is ready the step picture shows with a "곧 돌려 볼 수 있어요" pill.
