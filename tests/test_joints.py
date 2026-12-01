@@ -383,6 +383,16 @@ def test_a_gear_held_by_the_frame_without_a_turn_around_it_is_jammed(frame, main
     assert [(t.ratio, t.sense) for t in r.trains if any("32270" in w for w in t.wheels)] == [(1, "same")]
 
 
+def test_an_idler_in_a_turn_between_a_motor_outside_and_a_held_gear_is_jammed():
+    # The motor's own 12-tooth gear stands outside, 30 beside a 12-tooth idler in the sub-assembly; the idler meshes
+    # the 36-tooth gear. Listed first, the idler alone could walk; driven from outside, it cannot.
+    idler = ("arm.ldr", [ON_RING, f"1 0 20 -40 100 {FLAT} 32270.dat"])
+    motor = [f"0 20 40 130 {I} 54675.dat", f"0 20 -20 130 {UP} 4519.dat", f"0 20 -40 130 {FLAT} 32270.dat"]
+    r = swing(idler, main=(ARM, *motor))
+    assert len(r.meshes) == 2 and turned(r) == []
+    assert [j[:3] for j in r.jammed] == [("held", "arm.ldr#4/32270#0", "32498#3")]
+
+
 @pytest.mark.parametrize("outer, inner, walks", [
     ("0 !LC TURN 1 0 0 0 -40 100 -30 30 boom", ON_RING, "outer.ldr#4/arm.ldr#0"),
     (ON_RING, "0 !LC TURN 1 0 0 0 -40 100 -30 30 boom", "outer.ldr#4"),
