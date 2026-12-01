@@ -83,7 +83,7 @@ Do not use these aliases: `54696c01` (moved to 54696p01c01) and `u9393c01` (move
 
 A gear of 20 teeth meshes with the turntable's 60 at 100 LDU from its centre (module 1).
 
-Two 12-tooth double bevel gears `32270` (radius 17, 20 thick) on axles that cross at a right angle: draw each gear's centre 20 LDU from the crossing point, so the tooth rims overlap 7 x 7. Computed from the outlines for plane 1, not checked on a build. By the same sum a 20-tooth gear pairs with another at 30 each, and a 12 with a 20 at 30 and 20.
+Two 12-tooth double bevel gears `32270` (radius 17, 20 thick) on axles that cross at a right angle: draw each gear's centre 20 LDU from the crossing point, so the tooth rims overlap 7 x 7. Computed from the outlines for plane 1, not checked on a build. By the same sum a 20-tooth gear pairs with another at 30 each, and a 12 with a 20 at 30 and 20. In general each gear's centre sits 1.25 · T_other + 5 from the crossing point (T_other: the other gear's teeth); `ldraw_measure.py gears` checks crossed pairs with this rule.
 
 ## SPIKE-specific structural parts in 45678
 
