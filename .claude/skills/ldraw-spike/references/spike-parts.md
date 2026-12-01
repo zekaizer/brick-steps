@@ -20,8 +20,8 @@ The Z extents above include the cable. Bare variants without a cable (`54675`, `
 Body: X -50..50, Y -30..30, Z -30..150. The output boss is the only part that reaches Y -50; it is a disc of radius 29 around (x 0, z 0).
 
 - Output: axle hole along **Y** through (0, ·, 0), open at Y -50 and Y 30. Four pin holes on the rotating face at (±20, -50, 0) and (0, -50, ±20).
-- Through holes along Y (Y -30..30) at x ±40, z 0, 80, 120.
-- Holes along X on both side faces (x ±50) at y ±20, z -20, 20, 100, 140.
+- Through holes along Y (Y -30..30) at x ±40, z 0, 80, 120. The LDraw part draws each as two one-sided holes (`connhol3`), bores 18 deep from each face (Y -30..-12 and 12..30), so `holes` and `place` see two joints per line; whether the real motor is open between them is not in the part file.
+- Holes along X on both side faces (x ±50) at y ±20, z -20, 20, 100, 140, each a one-sided bore 18 deep (X -50..-32, 32..50).
 - Holes along Z on the end faces at (±40, 0, -30) and (±40, 0, 150).
 - Lying on its side with the output outward: Rz+90 for the right motor (output towards +X), Rz-90 for the left. Two motors placed at x ±40 leave a 20 LDU gap for a beam between them.
 

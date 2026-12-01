@@ -50,12 +50,20 @@ def test_beam_holes_are_one_joint_each_with_both_faces():
     assert {(j.kind, j.shaft, j.axis, j.span, j.faces) for j in beam} == {("pin", False, 1, (-10, 10), (True, True))}
 
 
-def test_hole_with_one_face_ring_is_assumed_one_module_deep():
-    motor = measure.part_joints("54675")
-    [ring] = [j for j in motor if j.index == hole("54675", 40, 30, 0)]  # a peghole ring on the motor's underside
-    assert (ring.kind, ring.axis, ring.span, ring.faces) == ("pin", 1, (10, 30), (False, True))
-    [axle] = [j for j in motor if j.index == hole("54675", 0, -50, 0)]  # the output: an axle hole drawn 20 deep
-    assert (axle.kind, axle.axis, axle.span, axle.faces) == ("axle", 1, (-50, -30), (True, True))
+def test_one_sided_hole_is_as_deep_as_its_bore_and_a_bare_ring_is_assumed_a_module():
+    motor = {j.index: j for j in measure.part_joints("54675")}
+    # connhol3 ("Connector Hole One-Sided"): a ring at the face and an 18 LDU bore, from each side of the body
+    under, over = motor[hole("54675", 40, 30, 0)], motor[hole("54675", 40, -30, 0)]
+    assert (under.kind, under.axis, under.span, under.faces, under.assumed) == ("pin", 1, (12, 30), (False, True), False)
+    assert (over.span, over.faces) == ((-30, -12), (True, False))
+    ring = motor[hole("54675", 0, -50, -20)]  # one pin hole of the output drawn as a face ring only
+    assert (ring.span, ring.faces, ring.assumed) == ((-50, -30), (True, False), True)
+    output = motor[hole("54675", 0, -50, 0)]  # the output: an axle hole drawn 20 deep
+    assert (output.kind, output.span, output.faces) == ("axle", (-50, -30), (True, True))
+
+
+def test_gear_axle_hole_drawn_with_axl2hole_is_found():
+    assert [(j.kind, j.centre, j.axis, j.span) for j in measure.part_joints("32270")] == [("axle", (0, 0, 0), 2, (-10, 10))]
 
 
 def test_sprocket_axle_hole_merges_its_primitives_and_pins_are_shafts():
@@ -154,7 +162,11 @@ def test_flush_against_an_assumed_end_is_refused():
     report = measure.place_report(measure.model_text("tank-1"), "54675", hole=hole("54675", 40, 30, 0),
                                   to=f"32524#0:{hole('32524', 0, 0, -60)}", flush=-1)
     assert "Rz-90" in [p.rotation for p, _ in report["placements"]]
-    assert any(s.startswith("Rz+90") and "depth assumed" in s for s in report["skipped"])
+    assert any(s.startswith("Rz+90") and s.endswith("is inside the part") for s in report["skipped"])
+    # the bare ring on the output face: its far end is only assumed
+    with pytest.raises(Refusal, match="inside the part \\(depth 20 assumed\\)"):
+        placed("tank-1", "3713", to=f"54675#7:{hole('54675', 0, -50, -20)}", flush=-1, rot="Ry+90")
+
 
 
 def test_target_not_on_an_axis_is_refused():
@@ -227,3 +239,4 @@ def test_face_and_flush_on_a_point_use_the_point():
 def test_a_point_in_a_submodel_has_no_model_line_report():
     report = measure.place_report(measure.model_text("tank-1"), "61332", at=(0, 0, 0), axis="Y", frame="turret.ldr")
     assert report["frame"] == "turret.ldr" and report["line"] is None
+

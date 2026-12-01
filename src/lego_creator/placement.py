@@ -9,11 +9,10 @@ from __future__ import annotations
 
 from dataclasses import dataclass, replace
 
-from lego_creator.geometry import AXLES, BUSHES, CONNECTORS, IDENTITY, Matrix, Shapes, Vec, apply, compose, refs
+from lego_creator.geometry import AXLES, BUSHES, CONNECTORS, Matrix, Shapes, Vec, apply
 
-# Hole primitives by what fits them. `npeghol*` is the surface between holes, not a hole.
-PIN_HOLES = ("peghole", "beamhole", "connhole")
-AXLE_HOLES = ("axlehol", "axl2hole", "axl3hole")
+# Hole primitives (geometry.HOLES) that take an axle; `npeghol*` is the surface between holes, not a hole.
+AXLE_HOLES = ("axlehol", "axl2hole", "axl3hol")
 # Axle pins: one end a pin, the other an axle.
 MIXED = frozenset({"3749", "43093", "11214", "18651"})
 MODULE = 20  # depth assumed for a hole drawn with a face ring at one end only
@@ -51,7 +50,8 @@ class Joint:
     kind: str | None  # "pin", "axle" or "mixed" (axle pin); None for a bare point
     shaft: bool  # a pin or axle itself rather than a hole
     span: tuple[float, float]  # along the axis
-    faces: tuple[bool, bool]  # whether the low / high end of the span is a real face; False: depth assumed
+    faces: tuple[bool, bool]  # whether the low / high end of the span is an opening; False: it ends inside the part
+    assumed: bool = False  # drawn as a face ring only: its depth is taken as one module
 
     def moved(self, rot: Matrix, pos: Vec) -> Joint:
         """The joint in the frame where its part is placed with `rot` at `pos`."""
@@ -71,7 +71,7 @@ class Joint:
         text = f"{what} along {a} at ({', '.join(num(v) for v in self.centre)}), {a} {num(self.span[0])}..{num(self.span[1])}"
         if not all(self.faces):
             end = self.span[0] if self.faces[0] else self.span[1]
-            text += f" (one face at {num(end)}, depth {MODULE} assumed)"
+            text += f" (open at {num(end)} only{f', depth {MODULE} assumed' if self.assumed else ''})"
         return text
 
 
@@ -94,55 +94,59 @@ def joints(shapes: Shapes, name: str) -> tuple[Joint, ...]:
         if part in AXLES:
             half = round(half / 10) * 10  # axle ends are chamfered half an LDU short of the axle's length
         return (Joint(part, 0, (mid, 0.0, 0.0), 0, kind, True, (mid - half, mid + half), (True, True)),)
-    lines: dict[tuple, list[tuple[float, float, int, str]]] = {}
-    for base, rot, at in _hole_primitives(shapes, name, IDENTITY, (0.0, 0.0, 0.0)):
+    lines: dict[tuple, list[tuple[float, float, bool, bool, str]]] = {}
+    for base, rot, at in shapes.hole_marks(name):
+        if base.startswith("npeghol"):
+            continue
         column = [rot[r][1] for r in range(3)]
         axis = max(range(3), key=lambda r: abs(column[r]))
-        if abs(column[axis]) < 1e-6 or any(abs(column[r]) > 1e-6 for r in range(3) if r != axis):
+        if any(abs(column[r]) > 1e-6 for r in range(3) if r != axis):
             continue  # a hole at an angle to the part's axes
-        pts = shapes.points(base + ".dat")
-        depth = (min(p[1] for p in pts), max(p[1] for p in pts)) if pts else (0.0, 0.0)
-        ends = sorted(at[axis] + column[axis] * y for y in depth)
+        y0, y1, open0, open1 = _primitive_ends(shapes, base)
+        a, b = at[axis] + column[axis] * y0, at[axis] + column[axis] * y1
+        if abs(b - a) < 4:  # a ring by itself opens at its low end: its local +Y points into the hole
+            open0, open1 = True, False
+        seg = (a, b, open0, open1) if a <= b else (b, a, open1, open0)
         key = (axis, *(round(at[r], 1) for r in range(3) if r != axis))
-        kind = "axle" if base.startswith(AXLE_HOLES) else "pin"
-        lines.setdefault(key, []).append((ends[0], ends[1], 1 if column[axis] > 0 else -1, kind))
+        lines.setdefault(key, []).append((*seg, "axle" if base.startswith(AXLE_HOLES) else "pin"))
     found = []
     for (axis, pj, pk), segs in lines.items():
-        groups: list[list[tuple[float, float, int, str]]] = []
+        groups: list[list[tuple[float, float, bool, bool, str]]] = []
         for seg in sorted(segs):
             if groups and seg[0] - max(s[1] for s in groups[-1]) <= JOIN_GAP:
                 groups[-1].append(seg)
             else:
                 groups.append([seg])
         for group in groups:
-            lo, hi = min(s[0] for s in group), max(s[1] for s in group)
-            faces = (True, True)
-            if hi - lo < 4:  # one face ring: the hole runs a module into the part from it
-                if group[0][2] > 0:
+            first, last = min(group), max(group, key=lambda s: s[1])
+            lo, hi, faces, assumed = first[0], last[1], (first[2], last[3]), False
+            if hi - lo < 4:  # a face ring only: the hole runs a module into the part from it
+                assumed = True
+                if faces[0]:
                     hi, faces = lo + MODULE, (True, False)
                 else:
                     lo, faces = hi - MODULE, (False, True)
-            kind = "axle" if any(s[3] == "axle" for s in group) else "pin"
+            kind = "axle" if any(s[4] == "axle" for s in group) else "pin"
             centre = [pj, pk]
             centre.insert(axis, (lo + hi) / 2)
-            found.append(((axis, tuple(centre)), kind, (lo, hi), faces))
+            found.append(((axis, tuple(centre)), kind, (lo, hi), faces, assumed))
     found.sort(key=lambda f: f[0])
-    return tuple(Joint(part, i, _clean(c), axis, kind, False, (_clean1(lo), _clean1(hi)), faces)
-                 for i, ((axis, c), kind, (lo, hi), faces) in enumerate(found))
+    return tuple(Joint(part, i, _clean(c), axis, kind, False, (_clean1(lo), _clean1(hi)), faces, assumed)
+                 for i, ((axis, c), kind, (lo, hi), faces, assumed) in enumerate(found))
 
 
-def _hole_primitives(shapes: Shapes, name: str, m: Matrix, t: Vec):
-    """(primitive base name, matrix, position) of every hole primitive in the part, in its own frame."""
-    path = shapes.find(name)
-    if path is None:
-        return
-    for pos, n, child in refs(path.read_text(encoding="utf-8", errors="replace")):
-        world, at = compose(m, n), apply(m, t, pos)
-        base = child.replace("\\", "/").lower().rsplit("/", 1)[-1].removesuffix(".dat")
-        if base.startswith(PIN_HOLES + AXLE_HOLES):
-            yield base, world, at
-        elif not base.startswith("npeghol"):
-            yield from _hole_primitives(shapes, child, world, at)
+def _primitive_ends(shapes: Shapes, base: str) -> tuple[float, float, bool, bool]:
+    """(low, high, low end open, high end open) of a hole primitive along its local Y.
+
+    An end is open where the primitive draws an entrance ring (peghole) inside it; a primitive without rings is
+    open at both ends.
+    """
+    pts = shapes.points(base)
+    y0, y1 = (min(p[1] for p in pts), max(p[1] for p in pts)) if pts else (0.0, 0.0)
+    rings = [at[1] for b, _, at in shapes.hole_marks(base) if b.startswith("peghole")]
+    if not rings:
+        return y0, y1, True, True
+    return y0, y1, any(abs(r - y0) <= 2.5 for r in rings), any(abs(r - y1) <= 2.5 for r in rings)
 
 
 def join_note(new: Joint, target: Joint) -> str | None:
@@ -198,7 +202,7 @@ def place(joint: Joint, target: Joint, *, along: float = 0.0, flush: int = 0, fa
             if not (placed.faces[ours] and target.faces[theirs]):
                 which = joint if not placed.faces[ours] else target
                 skipped.append(f"{name}: the touching end of joint {which.index} of {which.part or 'the target'} "
-                               f"is inside the part (depth assumed)")
+                               f"is inside the part{f' (depth {MODULE} assumed)' if which.assumed else ''}")
                 continue
             mid = target.span[1] + half if flush > 0 else target.span[0] - half
         elif face:
