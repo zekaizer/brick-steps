@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import functools
 import math
-from collections.abc import Container, Iterable, Iterator, Sequence
+from collections.abc import Callable, Container, Iterable, Iterator, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -19,6 +19,16 @@ IDENTITY: Matrix = ((1, 0, 0), (0, 1, 0), (0, 0, 1))
 
 # Primitives whose local Y axis is the axis of a hole or a pin.
 HOLES = ("peghole", "axlehol", "axl2hole", "axl3hol", "connhol", "beamhole", "npeghol")
+# Holes the library draws as plain cylinders: (position, axis letter) in the part's own frame. The 2 x 8 Technic
+# plate has seven pin holes along its centre line, the wedge belt wheel six at radius 20 every 60 degrees.
+PLAIN_HOLES: dict[str, tuple[tuple[Vec, str], ...]] = {
+    "3738.dat": tuple(((float(x), 4.0, 0.0), "Y") for x in range(-60, 61, 20)),
+    "4185a.dat": tuple(((x, y, 0.0), "Z") for x, y in ((0.0, -20.0), (17.3, -10.0), (17.3, 10.0), (0.0, 20.0),
+                                                      (-17.3, 10.0), (-17.3, -10.0))),
+}
+# Primitives of a stud on a part's top, pointing along their local -Y.
+STUDS = frozenset({"stud.dat", "stud2.dat", "stud2a.dat", "stud6.dat", "stud6a.dat", "stud10.dat", "stud15.dat",
+                   "stud17.dat", "stud17a.dat", "stud26.dat"})
 # Parts that are meant to sit inside other parts.
 CONNECTORS = frozenset({"61332", "6558", "3673", "3749", "43093", "11214", "18651", "32054", "4274", "3713", "32123b",
                         "32062", "4519", "3705", "32073", "3706", "44294", "3707", "60485", "3708", "87083"})
@@ -37,6 +47,35 @@ GEARS = frozenset({"32270", "32498", "46372", "18575", "6589", "32198a", "35185"
 PIN_LIKE = (CONNECTORS - BUSHES) | AXLES
 # Parts that bend: tread links are joined flat and bands are stretched on.
 FLEXIBLE = frozenset({"57518"}) | BANDS
+# What each length of a pin is, along its local X: a pin (friction or free) or an axle. Axles in AXLES are axle
+# along their whole length. Measured from the parts' radius along X; the stop bush of 32054 and the stud of 4274
+# go into nothing.
+PIN_SEGMENTS: dict[str, tuple[tuple[float, float, str], ...]] = {
+    "61332": ((-20, 20, "friction"),), "6558": ((-30, 30, "friction"),), "3673": ((-20, 20, "free"),),
+    "3749": ((-20, 0, "free"), (0, 20, "axle")), "43093": ((-20, 0, "friction"), (0, 20, "axle")),
+    "18651": ((-30, -10, "friction"), (-10, 30, "axle")), "11214": ((-30, 10, "friction"), (10, 30, "axle")),
+    "32054": ((-10, 30, "friction"),), "4274": ((-20, 0, "free"),),
+}
+
+
+@dataclass(frozen=True)
+class Toothed:
+    """A gear's teeth: count, how it meshes, its local axis (column) and the band its teeth span along it (None:
+    the part's box)."""
+
+    teeth: int
+    kind: str  # "double-bevel" meshes parallel and crossed, "turntable" (rim teeth) only parallel
+    axis: int = 2
+    band: tuple[float, float] | None = None
+
+
+# Gears of the kits that mesh, module 1 (2.5 LDU a tooth on the pitch diameter).
+TOOTHED: dict[str, Toothed] = {
+    "32270": Toothed(12, "double-bevel"), "18575": Toothed(20, "double-bevel"), "35185": Toothed(20, "double-bevel"),
+    "46372": Toothed(28, "double-bevel"), "32498": Toothed(36, "double-bevel"),
+    "18938": Toothed(60, "turntable", axis=1, band=(-5, 10)),
+}
+
 
 
 def apply(m: Matrix, t: Vec, v: Vec) -> Vec:
@@ -72,6 +111,7 @@ class Shapes:
         self.triangles = functools.lru_cache(maxsize=None)(self._triangles)
         self.holes = functools.lru_cache(maxsize=None)(self._holes)
         self.hole_marks = functools.lru_cache(maxsize=None)(self._hole_marks)
+        self.studs = functools.lru_cache(maxsize=None)(self._studs)
         self.box = functools.lru_cache(maxsize=None)(self._box)
         self.material = functools.lru_cache(maxsize=None)(self._material)
         self._faces = functools.lru_cache(maxsize=None)(self._faces_along)
@@ -144,33 +184,47 @@ class Shapes:
                         tuple(zip(js, ks))))
         return tuple(out)
 
-    def _holes(self, name: str) -> tuple[tuple[tuple[Vec, str], tuple[str, ...]], ...]:
-        """((position, axis letter), primitive names) of every hole in a part, in its own frame."""
-        found: dict[tuple, set[str]] = {}
-        for base, rot, at in self.hole_marks(name):
-            axis = [abs(rot[i][1]) for i in range(3)]
-            found.setdefault((tuple(round(c, 1) for c in at), "XYZ"[axis.index(max(axis))]), set()).add(base)
-        return tuple((k, tuple(sorted(v))) for k, v in sorted(found.items(), key=lambda kv: (kv[0][1], kv[0][0])))
+    def _primitives(self, name: str, match: Callable[[str], bool]) -> Iterator[tuple[str, Matrix, Vec]]:
+        """(file name, matrix, position) of every primitive `match` accepts, in the part's own frame; the walk
+        does not go into a primitive it accepts."""
 
-    def _hole_marks(self, name: str) -> tuple[tuple[str, Matrix, Vec], ...]:
-        """(file name, matrix, position) of every hole primitive in a part, in its own frame, in file order. The
-        primitive's local Y is the hole's axis."""
-        out: list[tuple[str, Matrix, Vec]] = []
-
-        def walk(name: str, m: Matrix, t: Vec) -> None:
+        def walk(name: str, m: Matrix, t: Vec) -> Iterator[tuple[str, Matrix, Vec]]:
             text = self._text(name)
             if text is None:
                 return
             for pos, n, child in refs(text):
                 world, at = compose(m, n), apply(m, t, pos)
                 base = child.replace("\\", "/").lower().rsplit("/", 1)[-1]
-                if base.startswith(HOLES):
-                    out.append((base, world, at))
+                if match(base):
+                    yield base, world, at
                 else:
-                    walk(child, world, at)
+                    yield from walk(child, world, at)
 
-        walk(name, IDENTITY, (0, 0, 0))
-        return tuple(out)
+        yield from walk(name, IDENTITY, (0, 0, 0))
+
+    def _holes(self, name: str) -> tuple[tuple[tuple[Vec, str], tuple[str, ...]], ...]:
+        """((position, axis letter), primitive names) of every hole in a part, in its own frame."""
+        found: dict[tuple, set[str]] = {}
+        for base, world, at in self.hole_marks(name):
+            axis = [abs(world[i][1]) for i in range(3)]
+            found.setdefault((tuple(round(c, 1) for c in at), "XYZ"[axis.index(max(axis))]), set()).add(base)
+        for at, letter in PLAIN_HOLES.get(name.replace("\\", "/").lower().rsplit("/", 1)[-1], ()):
+            found.setdefault((at, letter), set()).add("cylinder")
+        return tuple((k, tuple(sorted(v))) for k, v in sorted(found.items(), key=lambda kv: (kv[0][1], kv[0][0])))
+
+    def _hole_marks(self, name: str) -> tuple[tuple[str, Matrix, Vec], ...]:
+        """(file name, matrix, position) of every hole primitive in a part, in its own frame, in file order. The
+        primitive's local Y is the hole's axis."""
+        return tuple(self._primitives(name, lambda base: base.startswith(HOLES)))
+
+    def _studs(self, name: str) -> tuple[tuple[Vec, Vec], ...]:
+        """(base centre, unit direction it points) of every stud on a part's top, in its own frame."""
+        out = []
+        for _, world, at in self._primitives(name, STUDS.__contains__):
+            up = tuple(-world[i][1] for i in range(3))
+            n = math.sqrt(sum(c * c for c in up))
+            out.append((tuple(round(c, 1) + 0.0 for c in at), tuple(round(c / n, 6) + 0.0 for c in up)))
+        return tuple(sorted(set(out)))
 
 
 @dataclass(eq=False)

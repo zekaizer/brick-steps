@@ -18,6 +18,9 @@
                                                               type 1 lines that put joint I on joint J's line
     uv run python scripts/ldraw_measure.py assembly SLUG      parts with nothing to hold them yet, pins that
                                                               cannot be pushed in, parts that cannot slide on
+    uv run python scripts/ldraw_measure.py joints SLUG        parts joined to nothing, hinges no 0 !LC TURN declares,
+                                                              parts held by a single joint
+    uv run python scripts/ldraw_measure.py gears SLUG         meshes, idle and jammed gears, each motor's trains
 
 Parts are looked up in ldraw/ and custom/. `overlap` compares axis-aligned boxes, so it reports
 candidates to look at, not proven collisions. Use `slice` on the larger part to see whether its
@@ -30,6 +33,8 @@ they know nothing of friction, flex or fingers: they point at places to look at,
 `assembly` follows the instruction steps: a part may rest only on parts of earlier or the same
 step, and a pin or axle is pushed in along its own axis, so one of its ends needs a clear line out
 past every part placed before it. `balance` weighs parts from a rough table and is an estimate.
+`joints` and `gears` (lego_creator.joints) join parts through their holes and studs: they cannot
+tell a tight pin from a loose one, or see a part held only by being pressed between others.
 """
 from __future__ import annotations
 
@@ -39,6 +44,7 @@ import sys
 from dataclasses import dataclass
 from pathlib import Path
 
+from lego_creator import joints
 from lego_creator.geometry import (
     AXLES,
     BANDS,
@@ -678,12 +684,49 @@ def cmd_assembly(target: str) -> None:
     print(f"{len(report)} assembly finding(s)")
 
 
+def cmd_joints(target: str) -> None:
+    report = joints.joint_report(joints.load(model_text(target), SHAPES))
+    findings = [w for w in report if w[0] not in ("summary", "not-checked")]
+    for w in report:
+        if w[0] != "summary":
+            print("  ".join(w))
+    print(f"{len(findings)} joint finding(s); {report[-1][1]}")
+
+
+def cmd_gears(target: str) -> None:
+    r = joints.gear_report(joints.load(model_text(target), SHAPES))
+    for a, b, kind, error in r.meshes:
+        print(f"mesh  {a}  {b}  {kind}, {error:+.1f} LDU from the book distance")
+    for g in r.idle:
+        print(f"idle  {g}  meshes nothing")
+    for w in r.jammed:
+        print("jammed  " + "  ".join(w))
+    for w in r.loose:
+        print("loose  " + "  ".join(w))
+    for g in r.unknown:
+        print(f"unknown  {g}  not in the gear table (geometry.TOOTHED)")
+
+    def axis(v: tuple[float, float, float]) -> str:
+        i = max(range(3), key=lambda c: abs(v[c]))
+        if abs(abs(v[i]) - math.hypot(*v)) > 1e-6:
+            return "(" + " ".join(f"{c:.2f}" for c in v) + ")"
+        return ("+" if v[i] > 0 else "-") + "XYZ"[i]
+
+    for t in r.trains:
+        print(f"train  {t.port}  {t.motor} (output {axis(t.output)}) -> {' '.join(t.wheels) or 'its output'}  "
+              f"ratio {t.ratio} ({float(t.ratio):.2f})  {t.sense}, turns about {axis(t.omega)}")
+    print(f"{len(r.meshes)} mesh(es), {len(r.idle)} idle, {len(r.jammed)} jammed, {len(r.loose)} loose, "
+          f"{len(r.trains)} train(s)")
+
+
 if __name__ == "__main__":
     commands = {"bbox": lambda a: cmd_bbox(a), "holes": lambda a: cmd_holes(*a), "slice": lambda a: cmd_slice(*a),
                 "overlap": lambda a: cmd_overlap(*a), "pins": lambda a: cmd_pins(*a), "axles": lambda a: cmd_axles(*a),
                 "balance": lambda a: cmd_balance(*a), "steps": lambda a: cmd_steps(*a),
                 "assembly": lambda a: cmd_assembly(*a), "line": lambda a: cmd_line(*a),
-                "where": lambda a: cmd_where(*a), "profile": lambda a: cmd_profile(*a), "place": cmd_place}
+                "where": lambda a: cmd_where(*a), "profile": lambda a: cmd_profile(*a),
+                "joints": lambda a: cmd_joints(*a), "gears": lambda a: cmd_gears(*a),
+                "place": cmd_place}
     if len(sys.argv) < 3 or sys.argv[1] not in commands:
         sys.exit(__doc__)
     commands[sys.argv[1]](sys.argv[2:])

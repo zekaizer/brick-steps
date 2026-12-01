@@ -139,3 +139,18 @@ def test_one_sided_connector_holes_are_holes():
     assert holes[((40.0, -20.0, -20.0), "X")] == ("connhol3.dat",)  # a side hole, face at x 50
     rot = ((0, -1, 0), (1, 0, 0), (0, 0, 1))  # the primitive's Y (the hole's axis) along -X
     assert ("connhol3.dat", rot, (40, -20, -20)) in measure.SHAPES.hole_marks("54675.dat")
+
+
+def test_holes_drawn_as_plain_cylinders_are_listed():
+    plate = [h[0] for h in measure.hole_list("3738.dat")]
+    assert plate == [((float(x), 4.0, 0.0), "Y") for x in range(-60, 61, 20)]
+    wheel = {at for (at, axis), names in measure.hole_list("4185a.dat") if names == ("cylinder",)}
+    assert len(wheel) == 6 and all(round((x * x + y * y) ** 0.5) == 20 for x, y, _ in wheel)
+
+
+def test_studs_point_up_from_their_base():
+    studs = measure.SHAPES.studs("3001.dat")
+    assert len(studs) == 8 and {up for _, up in studs} == {(0.0, -1.0, 0.0)}
+    assert {at[1] for at, _ in studs} == {0.0}  # the brick's top face
+    [(at, up)] = measure.SHAPES.studs("4274.dat")  # a half pin's stud end points along its +X
+    assert at == (0.0, 0.0, 0.0) and up == (1.0, 0.0, 0.0)

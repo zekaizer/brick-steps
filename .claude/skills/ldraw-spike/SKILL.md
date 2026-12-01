@@ -115,7 +115,7 @@ Two parallel gears mesh when their axle centers are 1.25·(T1+T2) LDU apart:
 | 28+36 | 80 | 4 |
 | 36+36 | 90 | 4.5 |
 
-Half-stud distances cannot sit on a straight beam. They need diagonal placement or offset beams. Perpendicular (bevel) meshing is not tabulated: measure it.
+Half-stud distances cannot sit on a straight beam. They need diagonal placement or offset beams. Perpendicular (bevel) meshing is in [references/spike-parts.md](references/spike-parts.md) (12-tooth double bevels). `ldraw_measure.py gears SLUG` checks every pair of gears in a model against both rules (tooth counts in `geometry.TOOTHED`) and gives each motor's ratio and turning sense to every shaft it drives.
 
 ## Hub ports
 

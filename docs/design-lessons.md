@@ -61,9 +61,9 @@ What building models has taught us, so the next model does not relearn it. The `
 
 ## Frames and long bodies
 
-- **Join frames end to end with posts into the hub, not with pins alone.** Pins through two abutting frame walls all sit at one height and act as a hinge. A post pinned to the hub's end face 60 LDU higher gives the joint a lever arm. (plane-1, 2026-11-26, unverified)
+- **Join frames end to end with posts into the hub, not with pins alone.** A post pinned to the hub's end face 60 LDU higher gives the joint a lever arm. Pins that all sit on one line are a hinge: `ldraw_measure.py joints` reports it. (plane-1, 2026-11-26, unverified)
 - **Find the hole grid two parts share before choosing where a motor sits.** The 11 x 7 frame's side holes are 40 apart and a motor's are 40 and 120 apart, so only one position along the frame lines up. (plane-1, 2026-11-26)
-- **A beam that crosses another shares one hole with it.** Give a wing or a strut a second pin somewhere, with a T-beam, a bent beam or a rib, or it swings. (plane-1, 2026-11-26, unverified)
+- **A beam that crosses another shares one hole with it.** `ldraw_measure.py joints` reports it as a hinge held by a single joint; give it a second pin with a T-beam, a bent beam or a rib. (plane-1, 2026-11-26, unverified)
 - **A frame's box includes its open centre.** `overlap` lists everything standing inside the opening; that is expected. (plane-1, 2026-11-26)
 
 ## Looks

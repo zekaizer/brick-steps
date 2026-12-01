@@ -1,6 +1,6 @@
 ---
 name: verify-model
-description: Check a Brick Steps model (models/<slug>/model.mpd, or any .mpd file) the way a builder would meet it, and keep the reports and pictures as evidence. Runs lc validate and the geometry checks in scripts/ldraw_measure.py (shared pin holes, overlaps, loose axles and gears, build order and insertion, balance, step sizes), then renders fixed views and close-ups with LeoCAD. Use before showing a model draft, after every model change, before setting status ready, and when asked whether a model can really be put together.
+description: Check a Brick Steps model (models/<slug>/model.mpd, or any .mpd file) the way a builder would meet it, and keep the reports and pictures as evidence. Runs lc validate and the geometry checks in scripts/ldraw_measure.py (shared pin holes, overlaps, loose axles and gears, build order and insertion, balance, step sizes, joints and hinges, gear meshes and trains), then renders fixed views and close-ups with LeoCAD. Use before showing a model draft, after every model change, before setting status ready, and when asked whether a model can really be put together.
 ---
 
 # Verify a model
@@ -22,22 +22,24 @@ $M/check.sh path/to/variant.mpd           # any .mpd file; lc validate is skippe
 uv run python $M/views.py plane-1 --out .verify/model-plane-1/views
 ```
 
-`check.sh` runs `lc validate` and `lc insertions`, then `ldraw_measure.py` `pins`, `overlap`, `axles`, `assembly`, `balance` and `steps`. It prints one summary line per check:
+`check.sh` runs `lc validate` and `lc insertions`, then `ldraw_measure.py` `pins`, `overlap`, `axles`, `assembly`, `balance`, `steps`, `joints` and `gears`. It prints one summary line per check:
 
 ```
-validate  plane-1: 0 error(s), 3 warning(s)
+validate  plane-1: 0 error(s), 0 warning(s)
 insertions 436 reference(s): 232 from above, 204 from the side, 1 blocked, 0 set by 0 !LC INSERT
 pins      0 pin or axle pair(s) sharing a hole
-overlap   75 candidate overlap(s) deeper than 2 LDU among 148 parts
-axles     3 axle finding(s)
+overlap   65 candidate overlap(s) deeper than 2 LDU among 146 parts
+axles     0 axle finding(s)
 assembly  0 assembly finding(s)
 balance   centre of gravity is inside the contacts, 65 LDU from the nearest edge
 steps     87 steps, 0 above 10 parts
+joints    19 joint finding(s); 21 rigid group(s), 0 hinge(s) declared by 0 !LC TURN, 9 turning on purpose (gears, wheels, motor outputs)
+gears     4 mesh(es), 0 idle, 0 jammed, 0 loose, 6 train(s)
 evidence: .../.verify/model-plane-1
 ```
 
 - **Exit code:** 1 when `lc validate` reports an error, otherwise 0. A model change is done only at 0 errors (CLAUDE.md); the other checks never fail the run, and you read their reports.
-- **Time:** plane-1 (456 parts) takes about 9 s.
+- **Time:** plane-1 (456 parts) takes about 19 s.
 - **Six views:** `views.py` renders `front-left.png`, `front.png`, `side.png`, `top.png`, `rear.png` and `below.png` in about 20 s for plane-1. In `side.png` the model's front (-Z) points right; in `top.png` it points down.
 
 ## Look at a finding
@@ -72,8 +74,19 @@ uv run python $M/views.py plane-1 --out .verify/model-plane-1/views --at 0 50 -3
 | assembly | `no-slide` | a part goes onto earlier pins but earlier parts block both ways along them | reorder: fit this part before what blocks it, or put the pins in with it |
 | balance | `OUTSIDE` or a small margin | the centre of gravity is outside or near the edge of the floor contacts | move weight (the hub, motors) or widen the stance; the masses are a rough table |
 | steps | `step N: K parts` | a step above 10 parts | split it; children's steps hold 2 to 6 parts (model-design skill) |
+| joints | `floating PARTS` | these parts are joined, through holes, studs or a fit, to nothing that leads to the hub | real unless they are held only by being pressed between others (the tool cannot see that): pin them on |
+| joints | `hinge SIDE SIDE LINE JOINTS` | the two groups can turn about that line: every joint between them is on it | real when the parts should be rigid: add a pin on another line. A sub-assembly meant to turn gets `0 !LC TURN` on that line |
+| joints | `single-joint GROUP JOINT` | the group hangs on one pin, stud or bearing | a second joint, unless it is a wheel on its axle or a part meant to turn freely |
+| joints | `pin-in-axle-hole PIN PART` | a round pin end is drawn in an axle hole | real: turn the pin round or use another part |
+| joints | `not-checked` | flexible parts, unknown parts and parts with no holes or studs are left out | look at them yourself |
+| gears | `mesh A B parallel/crossed, E LDU` | the gears are at the book distance within 1 LDU | none |
+| gears | `idle GEAR` | the gear meshes nothing | expected for a gear used as a coupler or a roller; otherwise move it onto its partner's distance |
+| gears | `jammed`, `loose` | too close (teeth cut into each other), a loop that turns a gear both ways, a gear held by the frame; or too far, so the tips only touch | real: move a gear to the book distance |
+| gears | `train PORT MOTOR -> WHEELS ratio R sense, turns about AXIS` | how a shaft turns for one turn of the motor; `same` or `opposite` to the motor when the axes are parallel, else `crossed` | compare with the model's `spec.md` and missions |
 
 `axles` counts a gear pinned to a neighbour through its own pin holes as held, and a rubber band as no stop.
+
+`joints` merges parts that cannot turn against each other: an axle in an axle hole, a tyre on its rim, two parts joined on two or more lines, three parts hinged to each other in a triangle. A motor's output turns against its housing, a turntable's top against its base. A hinge is not reported when a `0 !LC TURN` on that line holds one side and none of the other, or when one side holds a gear, wheel or motor output and turns in the frame. `gears` meshes parallel gears 1.25 (T1 + T2) apart and crossed ones with each centre 1.25 T_other + 5 from where the axes meet (ldraw-spike skill); a train's ratio is the turns of the shaft for one turn of the motor about its output's outward direction. Neither knows friction (a friction pin is still a hinge), flex, a part held by being pressed between others, or whether a gear slips.
 
 `assembly` follows the instruction steps and checks only straight pushes along the axes: a pin is pushed in along its own axis, and a part slides onto pins of strictly earlier steps. It cannot tell whether fingers reach, whether a part can be tilted in, or whether a beam flexes enough to snap over a pin.
 
@@ -110,7 +123,7 @@ Open the pictures of the steps an `assembly` finding names, and of every sub-ass
 A proof that a model is ready shows these four things:
 - `validate` at 0 errors, with every warning explained.
 - `pins` at 0.
-- Every `axles` and `assembly` finding either fixed or written in `spec.md` as an open question.
+- Every `axles`, `assembly`, `joints` and `gears` finding either fixed or written in `spec.md` as an open question.
 - The six views looked at for the model's signature features.
 
 ## Cleanup

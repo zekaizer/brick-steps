@@ -256,7 +256,7 @@ def test_holes_lists_the_numbered_joints_place_takes(capsys):
     measure.cmd_holes("32524")
     lines = capsys.readouterr().out.splitlines()
     assert lines[0] == "  0  pin hole along Y at (0, 0, -60), Y -10..10" and len(lines) == 7
-    assert "ldraw_measure.py joints" not in measure.__doc__  # the name is left to a model-wide joint graph
+    assert "joints PART" not in measure.__doc__  # `joints` is the model-wide joint graph
 
 
 def test_a_one_sided_hole_is_measured_from_its_opening():
