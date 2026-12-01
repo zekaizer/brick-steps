@@ -130,3 +130,18 @@ def test_axle_holes_drawn_with_reduced_primitives_are_holes():
     # The 12-tooth gear and the brick with axle holes draw them with axl2hole and axl3hol2..9.
     assert [h[0] for h in measure.hole_list("32270.dat")] == [((0.0, 0.0, -10.0), "Z")]
     assert {h[0][0][0] for h in measure.hole_list("39789.dat") if h[0][1] == "Y"} == {-20.0, 0.0, 20.0}
+
+
+def test_holes_drawn_as_plain_cylinders_are_listed():
+    plate = [h[0] for h in measure.hole_list("3738.dat")]
+    assert plate == [((float(x), 4.0, 0.0), "Y") for x in range(-60, 61, 20)]
+    wheel = {at for (at, axis), names in measure.hole_list("4185a.dat") if names == ("cylinder",)}
+    assert len(wheel) == 6 and all(round((x * x + y * y) ** 0.5) == 20 for x, y, _ in wheel)
+
+
+def test_studs_point_up_from_their_base():
+    studs = measure.SHAPES.studs("3001.dat")
+    assert len(studs) == 8 and {up for _, up in studs} == {(0.0, -1.0, 0.0)}
+    assert {at[1] for at, _ in studs} == {0.0}  # the brick's top face
+    [(at, up)] = measure.SHAPES.studs("4274.dat")  # a half pin's stud end points along its +X
+    assert at == (0.0, 0.0, 0.0) and up == (1.0, 0.0, 0.0)

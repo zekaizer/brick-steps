@@ -19,6 +19,16 @@ IDENTITY: Matrix = ((1, 0, 0), (0, 1, 0), (0, 0, 1))
 
 # Primitives whose local Y axis is the axis of a hole or a pin.
 HOLES = ("peghole", "axlehol", "axl2hole", "axl3hol", "connhole", "beamhole", "npeghol")
+# Holes the library draws as plain cylinders: (position, axis letter) in the part's own frame. The 2 x 8 Technic
+# plate has seven pin holes along its centre line, the wedge belt wheel six at radius 20 every 60 degrees.
+PLAIN_HOLES: dict[str, tuple[tuple[Vec, str], ...]] = {
+    "3738.dat": tuple(((float(x), 4.0, 0.0), "Y") for x in range(-60, 61, 20)),
+    "4185a.dat": tuple(((x, y, 0.0), "Z") for x, y in ((0.0, -20.0), (17.3, -10.0), (17.3, 10.0), (0.0, 20.0),
+                                                      (-17.3, 10.0), (-17.3, -10.0))),
+}
+# Primitives of a stud on a part's top, pointing along their local -Y.
+STUDS = frozenset({"stud.dat", "stud2.dat", "stud2a.dat", "stud6.dat", "stud6a.dat", "stud10.dat", "stud15.dat",
+                   "stud17.dat", "stud17a.dat", "stud26.dat"})
 # Parts that are meant to sit inside other parts.
 CONNECTORS = frozenset({"61332", "6558", "3673", "3749", "43093", "11214", "18651", "32054", "4274", "3713", "32123b",
                         "32062", "4519", "3705", "32073", "3706", "44294", "3707", "60485", "3708", "87083"})
@@ -71,6 +81,7 @@ class Shapes:
         self.points = functools.lru_cache(maxsize=None)(self._points)
         self.triangles = functools.lru_cache(maxsize=None)(self._triangles)
         self.holes = functools.lru_cache(maxsize=None)(self._holes)
+        self.studs = functools.lru_cache(maxsize=None)(self._studs)
         self.box = functools.lru_cache(maxsize=None)(self._box)
         self.material = functools.lru_cache(maxsize=None)(self._material)
         self._faces = functools.lru_cache(maxsize=None)(self._faces_along)
@@ -167,7 +178,18 @@ class Shapes:
         for base, world, at in self._primitives(name, lambda base: base.startswith(HOLES)):
             axis = [abs(world[i][1]) for i in range(3)]
             found.setdefault((tuple(round(c, 1) for c in at), "XYZ"[axis.index(max(axis))]), set()).add(base)
+        for at, letter in PLAIN_HOLES.get(name.replace("\\", "/").lower().rsplit("/", 1)[-1], ()):
+            found.setdefault((at, letter), set()).add("cylinder")
         return tuple((k, tuple(sorted(v))) for k, v in sorted(found.items(), key=lambda kv: (kv[0][1], kv[0][0])))
+
+    def _studs(self, name: str) -> tuple[tuple[Vec, Vec], ...]:
+        """(base centre, unit direction it points) of every stud on a part's top, in its own frame."""
+        out = []
+        for _, world, at in self._primitives(name, STUDS.__contains__):
+            up = tuple(-world[i][1] for i in range(3))
+            n = math.sqrt(sum(c * c for c in up))
+            out.append((tuple(round(c, 1) + 0.0 for c in at), tuple(round(c / n, 6) + 0.0 for c in up)))
+        return tuple(sorted(set(out)))
 
 
 @dataclass(eq=False)
