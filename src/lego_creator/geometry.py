@@ -18,7 +18,7 @@ Box = tuple[list[float], list[float]]
 IDENTITY: Matrix = ((1, 0, 0), (0, 1, 0), (0, 0, 1))
 
 # Primitives whose local Y axis is the axis of a hole or a pin.
-HOLES = ("peghole", "axlehol", "axl2hole", "axl3hol", "connhole", "beamhole", "npeghol")
+HOLES = ("peghole", "axlehol", "axl2hole", "axl3hol", "connhol", "beamhole", "npeghol")
 # Parts that are meant to sit inside other parts.
 CONNECTORS = frozenset({"61332", "6558", "3673", "3749", "43093", "11214", "18651", "32054", "4274", "3713", "32123b",
                         "32062", "4519", "3705", "32073", "3706", "44294", "3707", "60485", "3708", "87083"})
@@ -71,6 +71,7 @@ class Shapes:
         self.points = functools.lru_cache(maxsize=None)(self._points)
         self.triangles = functools.lru_cache(maxsize=None)(self._triangles)
         self.holes = functools.lru_cache(maxsize=None)(self._holes)
+        self.hole_marks = functools.lru_cache(maxsize=None)(self._hole_marks)
         self.box = functools.lru_cache(maxsize=None)(self._box)
         self.material = functools.lru_cache(maxsize=None)(self._material)
         self._faces = functools.lru_cache(maxsize=None)(self._faces_along)
@@ -146,6 +147,15 @@ class Shapes:
     def _holes(self, name: str) -> tuple[tuple[tuple[Vec, str], tuple[str, ...]], ...]:
         """((position, axis letter), primitive names) of every hole in a part, in its own frame."""
         found: dict[tuple, set[str]] = {}
+        for base, rot, at in self.hole_marks(name):
+            axis = [abs(rot[i][1]) for i in range(3)]
+            found.setdefault((tuple(round(c, 1) for c in at), "XYZ"[axis.index(max(axis))]), set()).add(base)
+        return tuple((k, tuple(sorted(v))) for k, v in sorted(found.items(), key=lambda kv: (kv[0][1], kv[0][0])))
+
+    def _hole_marks(self, name: str) -> tuple[tuple[str, Matrix, Vec], ...]:
+        """(file name, matrix, position) of every hole primitive in a part, in its own frame, in file order. The
+        primitive's local Y is the hole's axis."""
+        out: list[tuple[str, Matrix, Vec]] = []
 
         def walk(name: str, m: Matrix, t: Vec) -> None:
             text = self._text(name)
@@ -155,13 +165,12 @@ class Shapes:
                 world, at = compose(m, n), apply(m, t, pos)
                 base = child.replace("\\", "/").lower().rsplit("/", 1)[-1]
                 if base.startswith(HOLES):
-                    axis = [abs(world[i][1]) for i in range(3)]
-                    found.setdefault((tuple(round(c, 1) for c in at), "XYZ"[axis.index(max(axis))]), set()).add(base)
+                    out.append((base, world, at))
                 else:
                     walk(child, world, at)
 
         walk(name, IDENTITY, (0, 0, 0))
-        return tuple((k, tuple(sorted(v))) for k, v in sorted(found.items(), key=lambda kv: (kv[0][1], kv[0][0])))
+        return tuple(out)
 
 
 @dataclass(eq=False)

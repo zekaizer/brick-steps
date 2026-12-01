@@ -130,3 +130,12 @@ def test_axle_holes_drawn_with_reduced_primitives_are_holes():
     # The 12-tooth gear and the brick with axle holes draw them with axl2hole and axl3hol2..9.
     assert [h[0] for h in measure.hole_list("32270.dat")] == [((0.0, 0.0, -10.0), "Z")]
     assert {h[0][0][0] for h in measure.hole_list("39789.dat") if h[0][1] == "Y"} == {-20.0, 0.0, 20.0}
+
+
+def test_one_sided_connector_holes_are_holes():
+    # The large motor draws its holes with connhol3 ("Connector Hole One-Sided"), whose origin is 10 inside the face.
+    holes = dict(measure.hole_list("54675.dat"))
+    assert holes[((40.0, -20.0, 0.0), "Y")] == ("connhol3.dat",)  # the top of a hole through the body at x 40
+    assert holes[((40.0, -20.0, -20.0), "X")] == ("connhol3.dat",)  # a side hole, face at x 50
+    rot = ((0, -1, 0), (1, 0, 0), (0, 0, 1))  # the primitive's Y (the hole's axis) along -X
+    assert ("connhol3.dat", rot, (40, -20, -20)) in measure.SHAPES.hole_marks("54675.dat")
