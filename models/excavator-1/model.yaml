@@ -1,0 +1,17 @@
+name: 굴착기 1호
+series: excavator
+number: 1
+kits:
+  45678-1: 2
+  45681-1: 1
+  tank-tracks: 1
+  lms-esp32v2: 1
+status: draft
+version: 1
+created: '2026-12-01'
+revisions:
+- version: 1
+  date: '2026-12-01'
+  note: First draft
+story:
+  intro: 굴착기 1호는 게임패드로 궤도를 몰고 붐을 들어 올려요.
