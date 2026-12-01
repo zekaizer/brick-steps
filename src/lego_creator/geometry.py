@@ -47,6 +47,35 @@ GEARS = frozenset({"32270", "32498", "46372", "18575", "6589", "32198a", "35185"
 PIN_LIKE = (CONNECTORS - BUSHES) | AXLES
 # Parts that bend: tread links are joined flat and bands are stretched on.
 FLEXIBLE = frozenset({"57518"}) | BANDS
+# What each length of a pin is, along its local X: a pin (friction or free) or an axle. Axles in AXLES are axle
+# along their whole length. Measured from the parts' radius along X; the stop bush of 32054 and the stud of 4274
+# go into nothing.
+PIN_SEGMENTS: dict[str, tuple[tuple[float, float, str], ...]] = {
+    "61332": ((-20, 20, "friction"),), "6558": ((-30, 30, "friction"),), "3673": ((-20, 20, "free"),),
+    "3749": ((-20, 0, "free"), (0, 20, "axle")), "43093": ((-20, 0, "friction"), (0, 20, "axle")),
+    "18651": ((-30, -10, "friction"), (-10, 30, "axle")), "11214": ((-30, 10, "friction"), (10, 30, "axle")),
+    "32054": ((-10, 30, "friction"),), "4274": ((-20, 0, "free"),),
+}
+
+
+@dataclass(frozen=True)
+class Toothed:
+    """A gear's teeth: count, how it meshes, its local axis (column) and the band its teeth span along it (None:
+    the part's box)."""
+
+    teeth: int
+    kind: str  # "double-bevel" meshes parallel and crossed, "turntable" (rim teeth) only parallel
+    axis: int = 2
+    band: tuple[float, float] | None = None
+
+
+# Gears of the kits that mesh, module 1 (2.5 LDU a tooth on the pitch diameter).
+TOOTHED: dict[str, Toothed] = {
+    "32270": Toothed(12, "double-bevel"), "18575": Toothed(20, "double-bevel"), "35185": Toothed(20, "double-bevel"),
+    "46372": Toothed(28, "double-bevel"), "32498": Toothed(36, "double-bevel"),
+    "18938": Toothed(60, "turntable", axis=1, band=(-5, 10)),
+}
+
 
 
 def apply(m: Matrix, t: Vec, v: Vec) -> Vec:
