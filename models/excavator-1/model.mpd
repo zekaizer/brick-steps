@@ -245,7 +245,7 @@
 0 // Turns about the pivot axle along X at y -200, z -100; +angles raise it. In the drawn pose the first
 0 // section rises 69.39 degrees, the outer plates bend down twice and the arm hangs straight down from their tip.
 0 // Boom plates (32271) at x +-20 on the pivot axle, outer plates at x +-40, arm plates at x +-20.
-0 !LC TURN -1 0 0 0 -200 -100 -58 20 boom
+0 !LC TURN -1 0 0 0 -200 -100 -53 20 boom
 1 14 20 -200 -100 0 1 0 0.352 0 -0.936 -0.936 0 -0.352 32271.dat
 1 14 -20 -200 -100 0 1 0 0.352 0 -0.936 -0.936 0 -0.352 32271.dat
 1 1 0 -256.16 -121.12 1 0 0 0 1 0 0 0 1 6558.dat
@@ -286,8 +286,9 @@
 0 Name: bucket.ldr
 0 Author: Brick Steps
 0 // Bucket frame: the lip (lower rail of the 7x3 curved panel) at the origin, panel along X, its bulge to -Z.
-0 // T-beams at x +-80 hold both rails; L-beams at x +-100 carry the teeth axle (y 20) and, on their short
-0 // arm at y -40, the arm's two axles (z -20 and -40).
+0 // T-beams at x +-80 hold both rails; L-beams at x +-100 carry, on their short arm at y -40, the arm's two
+0 // axles (z -20 and -40). The teeth axle (y 20, z 20) sits in the axle holes of two cross blocks that hang
+0 // on pins in the lip's holes at x +-40, so the teeth cannot swing.
 1 0 0 0 0 0 0 1 0 1 0 -1 0 0 24119.dat
 1 0 70 -40 20 1 0 0 0 1 0 0 0 1 61332.dat
 1 0 -70 -40 20 1 0 0 0 1 0 0 0 1 61332.dat
@@ -304,15 +305,15 @@
 0 STEP
 1 15 -100 40 0 0 1 0 0 0 -1 -1 0 0 32526.dat
 0 STEP
-1 14 0 20 0 1 0 0 0 1 0 0 0 1 23948.dat
-1 15 -30 20 0 0 1 0 0 0 -1 -1 0 0 48267.dat
-1 15 -10 20 0 0 1 0 0 0 -1 -1 0 0 48267.dat
-1 15 10 20 0 0 1 0 0 0 -1 -1 0 0 48267.dat
-1 15 30 20 0 0 1 0 0 0 -1 -1 0 0 48267.dat
-1 15 60 20 0 0 0 1 0 1 0 -1 0 0 59443.dat
-1 14 85 20 0 0 0 1 0 1 0 -1 0 0 32123b.dat
-1 15 -60 20 0 0 0 1 0 1 0 -1 0 0 59443.dat
-1 14 -85 20 0 0 0 1 0 1 0 -1 0 0 32123b.dat
+1 0 -40 10 0 0 -1 0 1 0 0 0 0 1 61332.dat
+1 0 40 10 0 0 -1 0 1 0 0 0 0 1 61332.dat
+1 0 -40 20 20 1 0 0 0 0 1 0 -1 0 6536.dat
+1 0 40 20 20 1 0 0 0 0 1 0 -1 0 6536.dat
+0 STEP
+1 15 -20 20 20 0 1 0 0 0 -1 -1 0 0 48267.dat
+1 15 0 20 20 0 1 0 0 0 -1 -1 0 0 48267.dat
+1 15 20 20 20 0 1 0 0 0 -1 -1 0 0 48267.dat
+1 71 0 20 20 1 0 0 0 1 0 0 0 1 32073.dat
 0 STEP
 1 15 100 40 0 0 1 0 0 0 -1 -1 0 0 32526.dat
 0 STEP
