@@ -10,6 +10,12 @@
     uv run python scripts/ldraw_measure.py pins SLUG          pins and axles that share a hole
     uv run python scripts/ldraw_measure.py axles SLUG         axles that stop at a face; gears that can come off or have play
     uv run python scripts/ldraw_measure.py balance SLUG       rough centre of gravity against the floor contacts
+    uv run python scripts/ldraw_measure.py clearance SLUG [between | X0 X1 Z0 Z1]   lowest point of each part
+                                                              over the region, and its height above the floor
+    uv run python scripts/ldraw_measure.py balance-motion SLUG   balance with each 0 !LC TURN sub-assembly turned
+                                                              through its range, alone and all together
+    uv run python scripts/ldraw_measure.py access SLUG        parts in the room the hub's buttons, USB port and used
+                                                              port sockets need
     uv run python scripts/ldraw_measure.py steps SLUG [MAX]   parts per instruction step, steps above MAX (10)
     uv run python scripts/ldraw_measure.py line SLUG X Y Z AXIS   holes on that line as LABEL:J with their spans, pins on it
     uv run python scripts/ldraw_measure.py where SLUG LABEL...    model position and box of parts a report named
@@ -45,6 +51,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from lego_creator import joints
+from lego_creator import clearance
 from lego_creator.geometry import (
     AXLES,
     BANDS,
@@ -62,7 +69,8 @@ from lego_creator.geometry import (
     first_blocker,
     refs,
 )
-from lego_creator.placement import Joint, Refusal, join_note, joints, off_grid, place, type1
+from lego_creator import placement
+from lego_creator.placement import Joint, Refusal, join_note, off_grid, place, type1
 
 ROOT = Path(__file__).resolve().parents[1]
 ROOTS = (ROOT / "ldraw", ROOT / "custom")
@@ -527,7 +535,7 @@ def line_report(text: str, point: tuple[float, float, float], axis: str) -> dict
 
 @functools.cache
 def _joints(name: str) -> tuple[Joint, ...]:
-    return joints(SHAPES, name)
+    return placement.joints(SHAPES, name)
 
 
 def part_joints(part: str) -> tuple[Joint, ...]:
@@ -717,6 +725,96 @@ def cmd_gears(target: str) -> None:
               f"ratio {t.ratio} ({float(t.ratio):.2f})  {t.sense}, turns about {axis(t.omega)}")
     print(f"{len(r.meshes)} mesh(es), {len(r.idle)} idle, {len(r.jammed)} jammed, {len(r.loose)} loose, "
           f"{len(r.trains)} train(s)")
+def cmd_clearance(target: str, *region: str) -> None:
+    from lego_creator.ldraw import parse
+
+    parts = clearance.placed(parse(model_text(target)), SHAPES)
+    at = clearance.floor(parts)
+    if at is None:
+        print("no 0 !LC GROUND submodel, so no floor")
+        return
+    try:
+        if not region:
+            where = clearance.EVERYWHERE
+        elif region == ("between",):
+            where = clearance.between_ground(parts)
+        elif len(region) == 4:
+            x0, x1, z0, z1 = map(float, region)
+            where = clearance.Region((min(x0, x1), max(x0, x1)), (min(z0, z1), max(z0, z1)))
+        else:
+            raise ValueError("region is 'between' or X0 X1 Z0 Z1")
+    except ValueError as e:
+        raise SystemExit(f"clearance: {e}") from e
+    found = clearance.clearance(parts, where)
+    for p, y in found:
+        print(f"{p.label}  y {y:.1f}  {at - y:.1f} LDU above the floor")
+    for label, h in clearance.ground_heights(parts, at).items():
+        if h > 0.5:
+            print(f"ground {label} stands {h:.1f} LDU above the floor")
+    if unknown := [p.label for p in parts if not p.shaped]:
+        print(f"{len(unknown)} part(s) without geometry, not checked: {' '.join(unknown)}")
+    span = ("the model" if where == clearance.EVERYWHERE
+            else f"x {where.x[0]:.0f}..{where.x[1]:.0f} z {where.z[0]:.0f}..{where.z[1]:.0f}")
+    if not found:
+        print(f"no part over {span}, floor y {at:.1f}")
+        return
+    p, y = found[0]
+    print(f"lowest over {span}: {p.label} {at - y:.1f} LDU above the floor at y {at:.1f}, {len(found)} part(s)")
+
+
+def cmd_access(target: str) -> None:
+    from lego_creator.ldraw import parse
+    from lego_creator.ports import parse_ports
+
+    doc = parse(model_text(target))
+    parts = clearance.placed(doc, SHAPES)
+    used = {a.port for a in parse_ports(doc)[0]}
+    report = clearance.access(parts, used)
+    if not report:
+        print("no hub in the model")
+        return
+    for r in report:
+        where = f"{r.hub} {r.feature.name}"
+        if r.blocked:
+            print(f"{where}  BLOCKED by " + ", ".join(f"{label} {depth:.1f} deep" for label, depth in r.blocked))
+        else:
+            near = (", ".join(f"{label} {gap:.1f}" for label, gap in r.near[:3])
+                    or f"nothing within {clearance.NEAR} LDU")
+            print(f"{where}  clear, nearest {near}")
+    if unknown := [p.label for p in parts if not p.shaped]:
+        print(f"{len(unknown)} part(s) without geometry, not checked: {' '.join(unknown)}")
+    blocked = [r.feature.name for r in report if r.blocked]
+    unused = sorted(set("ABCDEF") - used)
+    print(f"{len(blocked)} of {len(report)} hub feature(s) blocked" + (f" ({', '.join(blocked)})" if blocked else "")
+          + (f"; port(s) {' '.join(unused)} not used, not checked" if unused else ""))
+
+
+def cmd_balance_motion(target: str) -> None:
+    from lego_creator.balance import Stance
+    from lego_creator.ldraw import parse
+
+    doc = parse(model_text(target))
+    stance = Stance(clearance.placed(doc, SHAPES), clearance.turnings(doc), _mass)
+    sweep = stance.sweep()
+
+    def told(pose) -> str:
+        where = f"centre of gravity x {round(pose.cg[0])} z {round(pose.cg[1])}"
+        if pose.margin == float("-inf"):
+            return f"{where}, no floor contacts"
+        state = "inside" if pose.margin > 0 else "OUTSIDE"
+        return f"{where}, {state} the contacts, {pose.margin:.0f} LDU from the nearest edge"
+
+    def angles(pose) -> str:
+        return ", ".join(f"{label} {a:g}°" for label, a in pose.angles.items()) or "as drawn"
+
+    print(f"mass about {stance.mass:.0f} g; as drawn: {told(sweep.rest)}")
+    for t in stance.turnings:
+        pose = sweep.alone[t.label]
+        print(f"{t.label} ({t.role}, {t.start:g}..{t.end:g}°) alone, worst at {angles(pose)}: {told(pose)}")
+    if not stance.turnings:
+        print(f"no 0 !LC TURN sub-assembly; as drawn: {told(sweep.rest)}")
+        return
+    print(f"worst of {sweep.poses} pose(s), {sweep.step:g}° apart, at {angles(sweep.worst)}: {told(sweep.worst)}")
 
 
 if __name__ == "__main__":
@@ -726,7 +824,9 @@ if __name__ == "__main__":
                 "assembly": lambda a: cmd_assembly(*a), "line": lambda a: cmd_line(*a),
                 "where": lambda a: cmd_where(*a), "profile": lambda a: cmd_profile(*a),
                 "joints": lambda a: cmd_joints(*a), "gears": lambda a: cmd_gears(*a),
-                "place": cmd_place}
+                "place": cmd_place,
+                "clearance": lambda a: cmd_clearance(*a), "access": lambda a: cmd_access(*a),
+                "balance-motion": lambda a: cmd_balance_motion(*a)}
     if len(sys.argv) < 3 or sys.argv[1] not in commands:
         sys.exit(__doc__)
     commands[sys.argv[1]](sys.argv[2:])

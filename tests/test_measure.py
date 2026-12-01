@@ -154,3 +154,57 @@ def test_studs_point_up_from_their_base():
     assert {at[1] for at, _ in studs} == {0.0}  # the brick's top face
     [(at, up)] = measure.SHAPES.studs("4274.dat")  # a half pin's stud end points along its +X
     assert at == (0.0, 0.0, 0.0) and up == (1.0, 0.0, 0.0)
+def test_clearance_command_reads_a_region_or_says_why_not(tmp_path, capsys):
+    block = "0 FILE block.ldr\n0 !LC GROUND\n1 15 0 0 0 1 0 0 0 1 0 0 0 1 3001.dat\n0 NOFILE\n"
+    path = tmp_path / "one-side.mpd"
+    path.write_text(model([f"16 100 0 0 {I} block.ldr", f"0 0 -50 0 {I} 32316.dat"], extra=block))
+    measure.cmd_clearance(str(path))
+    assert capsys.readouterr().out.splitlines()[-1] == (
+        "lowest over the model: 32316#1 64.0 LDU above the floor at y 24.0, 1 part(s)")
+    with pytest.raises(SystemExit, match="both sides"):
+        measure.cmd_clearance(str(path), "between")
+    with pytest.raises(SystemExit, match="X0 X1 Z0 Z1"):
+        measure.cmd_clearance(str(path), "1", "2")
+    (tmp_path / "loose.mpd").write_text(model([f"0 0 -50 0 {I} 32316.dat"]))
+    measure.cmd_clearance(str(tmp_path / "loose.mpd"))
+    assert capsys.readouterr().out == "no 0 !LC GROUND submodel, so no floor\n"
+
+
+def test_access_command_names_blocked_features_and_unused_ports(tmp_path, capsys):
+    path = tmp_path / "hub.mpd"
+    over = f"0 40 -120 90 {I} 32316.dat"  # 30 LDU above the Bluetooth button, inside its 40 LDU of room
+    path.write_text(model([f"14 0 0 0 {I} 45601c01.dat", over]).replace("0 test\n", "0 test\n0 !LC PORT A 54675 x\n"))
+    measure.cmd_access(str(path))
+    out = capsys.readouterr().out.splitlines()
+    assert "45601c01#0 Bluetooth button  BLOCKED by 32316#1 10.0 deep" in out
+    assert out[-1] == "1 of 6 hub feature(s) blocked (Bluetooth button); port(s) B C D E F not used, not checked"
+    (tmp_path / "loose.mpd").write_text(model([f"0 0 -50 0 {I} 32316.dat"]))
+    measure.cmd_access(str(tmp_path / "loose.mpd"))
+    assert capsys.readouterr().out == "no hub in the model\n"
+
+
+@pytest.mark.parametrize("slug", ["tank-1", "tank-2", "plane-1"])
+def test_balance_motion_as_drawn_is_the_balance_check(slug):
+    from lego_creator import clearance
+    from lego_creator.balance import Stance
+    from lego_creator.ldraw import parse
+
+    text = measure.model_text(slug)
+    doc = parse(text)
+    rest = Stance(clearance.placed(doc, measure.SHAPES), clearance.turnings(doc), measure._mass).pose({})
+    b = measure.balance_report(text)
+    assert rest.cg == pytest.approx(b["cg"]) and rest.margin == pytest.approx(b["margin"])
+
+
+def test_balance_motion_command_names_the_pose_that_tips(tmp_path, capsys):
+    block = "0 FILE block.ldr\n0 !LC GROUND\n1 15 0 0 0 1 0 0 0 1 0 0 0 1 3001.dat\n0 NOFILE\n"
+    boom = ("0 FILE boom.ldr\n0 !LC TURN 1 0 0 0 0 0 0 90 boom\n"
+            "1 14 0 -600 0 1 0 0 0 1 0 0 0 1 45601c01.dat\n0 NOFILE\n")
+    corners = [f"16 {x} 0 {z} {I} block.ldr" for x in (-100, 100) for z in (-100, 100)]
+    path = tmp_path / "boom.mpd"
+    path.write_text(model(corners + [f"16 0 0 0 {I} boom.ldr"], extra=block + boom))
+    measure.cmd_balance_motion(str(path))
+    out = capsys.readouterr().out.splitlines()
+    assert out[-1].startswith("worst of 7 pose(s), 15° apart, at boom.ldr#4 90°: centre of gravity x 0 z ")
+    assert "OUTSIDE the contacts" in out[-1]
+
