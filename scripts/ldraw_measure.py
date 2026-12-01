@@ -519,7 +519,7 @@ def line_report(text: str, point: tuple[float, float, float], axis: str) -> dict
     return {"holes": sorted(holes, key=lambda h: h[1]), "connectors": sorted(connectors, key=lambda c: c[1])}
 
 
-@functools.lru_cache(maxsize=None)
+@functools.cache
 def _joints(name: str) -> tuple[Joint, ...]:
     return joints(SHAPES, name)
 
