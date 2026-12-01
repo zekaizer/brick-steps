@@ -556,8 +556,9 @@ class Gear:
 
 @dataclass(frozen=True)
 class Train:
-    """A shaft driven by a motor: `ratio` turns for each turn of the motor, `omega` how it turns (right-handed,
-    in model axes) when the motor turns once about its output's outward direction."""
+    """A shaft, or a `0 !LC TURN` sub-assembly, driven by a motor: `ratio` turns for each turn of the motor, `omega`
+    how it turns (right-handed, in model axes) when the motor turns once about its output's outward direction.
+    `wheels` are the shaft's gears and wheels, or the sub-assembly's label."""
 
     port: str
     motor: str
@@ -676,9 +677,28 @@ def gear_report(model: Model) -> GearReport:
     report.idle = [g.label for g in gs if g.label not in meshing]
     fixed = {s.group[m] for m, p in model.parts.items() if m in s.group and (is_motor(p.part) or p.part in HUBS)}
 
-    def spread(start: int, omega: Omega, conflicts: list[tuple[str, ...]]) -> dict[int, Omega]:
-        """How each group turns when `start` turns as `omega`, following meshes; contradictions into `conflicts`."""
-        turns = {start: omega}
+    def carrier(a: Gear, b: Gear, frame: list[str]) -> int | None:
+        """The `0 !LC TURN` (index in model.turns) that gear a walks around held gear b: it carries a and the motors
+        in `frame`, holds none of b's group, and turns about b's axis. The innermost when several do."""
+        held = Line(b.centre, b.axis)
+        outside = [m for m in _body(model, s.members[s.group[b.label]]) if m in model.parts]
+        found = [n for n, t in enumerate(model.turns) if t.axis.same(held)
+                 and all(t.instance in model.within[m] for m in (a.label, *frame))
+                 and not any(t.instance in model.within[m] for m in outside)]
+        return max(found, key=lambda n: model.within[a.label].index(model.turns[n].instance), default=None)
+
+    def agrees(known: Omega, turned: Omega) -> bool:
+        s0, u0 = known
+        return abs(abs(_dot(u0, turned[1])) - 1) <= 1e-3 and s0 * Fraction(round(_dot(u0, turned[1]))) == turned[0]
+
+    def spread(start: int, omega: Omega, conflicts: list[tuple[str, ...]]) -> tuple[dict[int, Omega], dict[int, Omega]]:
+        """How each group, and each `0 !LC TURN` sub-assembly by index in model.turns, turns when `start` turns as
+        `omega` against the motors whose outputs are in it, following meshes; contradictions into `conflicts`.
+
+        Turning a gear that meshes a held gear turns the sub-assembly that carries it the other way about the held
+        gear's axis, as far as the held gear would have turned in it."""
+        frame = [m.removesuffix(":output") for m in s.members[start] if m not in model.parts]
+        turns, carried = {start: omega}, {}
         todo = [start]
         while todo:
             g = todo.pop()
@@ -691,22 +711,26 @@ def gear_report(model: Model) -> GearReport:
                 turned = (-sg * Fraction(round(along)) * Fraction(a.teeth, b.teeth), ub)
                 h = s.group[b.label]
                 if h in fixed:
-                    conflicts.append(("held", a.label, b.label, f"{b.label} is held by the frame"))
+                    n = carrier(a, b, frame)
+                    if n is None:
+                        conflicts.append(("held", a.label, b.label, f"{b.label} is held by the frame"))
+                    elif n not in carried:
+                        carried[n] = (-turned[0], ub)
+                    elif not agrees(carried[n], (-turned[0], ub)):
+                        conflicts.append(("cycle", a.label, b.label, "gears around a loop turn this pair both ways"))
                 elif h not in turns:
                     turns[h] = turned
                     todo.append(h)
-                else:
-                    sh, uh = turns[h]
-                    if abs(abs(_dot(uh, ub)) - 1) > 1e-3 or sh * Fraction(round(_dot(uh, ub))) != turned[0]:
-                        conflicts.append(("cycle", a.label, b.label, "gears around a loop turn this pair both ways"))
-        return turns
+                elif not agrees(turns[h], turned):
+                    conflicts.append(("cycle", a.label, b.label, "gears around a loop turn this pair both ways"))
+        return turns, carried
 
     conflicts: list[tuple[str, ...]] = []
     seen: set[int] = set()
     for g in gs:
         group = s.group[g.label]
         if group not in seen and group not in fixed and links[group]:
-            seen |= set(spread(group, (Fraction(1), g.axis), conflicts))
+            seen |= set(spread(group, (Fraction(1), g.axis), conflicts)[0])
     for c in conflicts:
         if not any({c[1], c[2]} == {j[1], j[2]} for j in report.jammed):
             report.jammed.append(c)
@@ -718,12 +742,19 @@ def gear_report(model: Model) -> GearReport:
         if start == s.group[label]:
             report.jammed.append(("held", label, output(label), "the motor's output is held by its own housing"))
             continue
-        for g, omega in spread(start, (Fraction(1), out), []).items():
+        turns, carried = spread(start, (Fraction(1), out), [])
+        driven = []
+        for g, omega in turns.items():
             wheels = tuple(m for m in s.members[g] if m in model.parts and (model.parts[m].part in GEARS
                                                                           or model.parts[m].part in TOOTHED))
-            if g != start and not wheels:
-                continue
+            if g == start or wheels:
+                driven.append((frozenset(s.members[g]), wheels, omega))
+        for n, omega in carried.items():
+            t = model.turns[n]
+            inside = frozenset(m for m in model.parts if t.instance in model.within[m])
+            driven.append((inside, (model.instances[t.instance][3].removesuffix("/"),), omega))
+        for members, wheels, omega in driven:
             vec = tuple(float(omega[0]) * c for c in omega[1])
-            report.trains.append(Train(model.ports.get(label, "?"), label, out, frozenset(s.members[g]), wheels,
-                                       abs(omega[0]), vec, _sense(omega, out)))  # type: ignore[arg-type]
+            report.trains.append(Train(model.ports.get(label, "?"), label, out, members, wheels, abs(omega[0]),
+                                       vec, _sense(omega, out)))  # type: ignore[arg-type]
     return report
