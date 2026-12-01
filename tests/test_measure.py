@@ -124,3 +124,19 @@ def test_profile_lists_the_width_ring_by_ring():
     assert rings[0][0] < measure.HUB_RADIUS and rings[0][2:] == (-10, 10)  # no geometry right on the axis
     assert any(r0 >= 30 and r1 <= 40 and (lo, hi) == (-18, 18) for r0, r1, lo, hi in rings)  # the rim the links ride on
     assert rings[-1][3] - rings[-1][2] < 20  # the teeth are thinner than the hub
+
+
+def test_clearance_command_reads_a_region_or_says_why_not(tmp_path, capsys):
+    block = "0 FILE block.ldr\n0 !LC GROUND\n1 15 0 0 0 1 0 0 0 1 0 0 0 1 3001.dat\n0 NOFILE\n"
+    path = tmp_path / "one-side.mpd"
+    path.write_text(model([f"16 100 0 0 {I} block.ldr", f"0 0 -50 0 {I} 32316.dat"], extra=block))
+    measure.cmd_clearance(str(path))
+    assert capsys.readouterr().out.splitlines()[-1] == (
+        "lowest over the model: 32316#1 64.0 LDU above the floor at y 24.0, 1 part(s)")
+    with pytest.raises(SystemExit, match="both sides"):
+        measure.cmd_clearance(str(path), "between")
+    with pytest.raises(SystemExit, match="X0 X1 Z0 Z1"):
+        measure.cmd_clearance(str(path), "1", "2")
+    (tmp_path / "loose.mpd").write_text(model([f"0 0 -50 0 {I} 32316.dat"]))
+    measure.cmd_clearance(str(tmp_path / "loose.mpd"))
+    assert capsys.readouterr().out == "no 0 !LC GROUND submodel, so no floor\n"

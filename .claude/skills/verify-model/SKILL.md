@@ -1,6 +1,6 @@
 ---
 name: verify-model
-description: Check a Brick Steps model (models/<slug>/model.mpd, or any .mpd file) the way a builder would meet it, and keep the reports and pictures as evidence. Runs lc validate and the geometry checks in scripts/ldraw_measure.py (shared pin holes, overlaps, loose axles and gears, build order and insertion, balance, step sizes), then renders fixed views and close-ups with LeoCAD. Use before showing a model draft, after every model change, before setting status ready, and when asked whether a model can really be put together.
+description: Check a Brick Steps model (models/<slug>/model.mpd, or any .mpd file) the way a builder would meet it, and keep the reports and pictures as evidence. Runs lc validate and the geometry checks in scripts/ldraw_measure.py (shared pin holes, overlaps, loose axles and gears, build order and insertion, balance, step sizes, ground clearance), then renders fixed views and close-ups with LeoCAD. Use before showing a model draft, after every model change, before setting status ready, and when asked whether a model can really be put together.
 ---
 
 # Verify a model
@@ -22,7 +22,7 @@ $M/check.sh path/to/variant.mpd           # any .mpd file; lc validate is skippe
 uv run python $M/views.py plane-1 --out .verify/model-plane-1/views
 ```
 
-`check.sh` runs `lc validate` and `lc insertions`, then `ldraw_measure.py` `pins`, `overlap`, `axles`, `assembly`, `balance` and `steps`. It prints one summary line per check:
+`check.sh` runs `lc validate` and `lc insertions`, then `ldraw_measure.py` `pins`, `overlap`, `axles`, `assembly`, `balance`, `steps` and `clearance`. It prints one summary line per check:
 
 ```
 validate  plane-1: 0 error(s), 3 warning(s)
@@ -33,6 +33,7 @@ axles     3 axle finding(s)
 assembly  0 assembly finding(s)
 balance   centre of gravity is inside the contacts, 65 LDU from the nearest edge
 steps     87 steps, 0 above 10 parts
+clearance lowest over the model: 60484#25 20.6 LDU above the floor at y 119.6, 453 part(s)
 evidence: .../.verify/model-plane-1
 ```
 
@@ -71,6 +72,7 @@ uv run python $M/views.py plane-1 --out .verify/model-plane-1/views --at 0 50 -3
 | assembly | `pin-blocked` | earlier parts cover both ends of a pin, so it cannot be pushed in | put the pin in an earlier step, before the parts that close it in |
 | assembly | `no-slide` | a part goes onto earlier pins but earlier parts block both ways along them | reorder: fit this part before what blocks it, or put the pins in with it |
 | balance | `OUTSIDE` or a small margin | the centre of gravity is outside or near the edge of the floor contacts | move weight (the hub, motors) or widen the stance; the masses are a rough table |
+| clearance | `lowest over the model: PART H LDU above the floor` | the lowest part that is not in a `0 !LC GROUND` submodel, from its real triangles; every part is listed above the summary, lowest first, and a GROUND submodel that does not reach the floor is named | for a region, run `ldraw_measure.py clearance SLUG between` (between the GROUND submodels left and right of x 0) or `clearance SLUG X0 X1 Z0 Z1`, and quote that report in `spec.md` instead of a hand-added height |
 | steps | `step N: K parts` | a step above 10 parts | split it; children's steps hold 2 to 6 parts (model-design skill) |
 
 `axles` counts a gear pinned to a neighbour through its own pin holes as held, and a rubber band as no stop.

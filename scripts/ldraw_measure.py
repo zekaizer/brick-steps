@@ -9,6 +9,8 @@
     uv run python scripts/ldraw_measure.py pins SLUG          pins and axles that share a hole
     uv run python scripts/ldraw_measure.py axles SLUG         axles that stop at a face; gears that can come off or have play
     uv run python scripts/ldraw_measure.py balance SLUG       rough centre of gravity against the floor contacts
+    uv run python scripts/ldraw_measure.py clearance SLUG [between | X0 X1 Z0 Z1]   lowest point of each part
+                                                              over the region, and its height above the floor
     uv run python scripts/ldraw_measure.py steps SLUG [MAX]   parts per instruction step, steps above MAX (10)
     uv run python scripts/ldraw_measure.py line SLUG X Y Z AXIS   parts with holes on that line, pins already on it
     uv run python scripts/ldraw_measure.py where SLUG LABEL...    model position and box of parts a report named
@@ -34,6 +36,7 @@ import sys
 from dataclasses import dataclass
 from pathlib import Path
 
+from lego_creator import clearance
 from lego_creator.geometry import (
     AXLES,
     BANDS,
@@ -560,12 +563,50 @@ def cmd_assembly(target: str) -> None:
     print(f"{len(report)} assembly finding(s)")
 
 
+def cmd_clearance(target: str, *region: str) -> None:
+    from lego_creator.ldraw import parse
+
+    parts = clearance.placed(parse(model_text(target)), SHAPES)
+    at = clearance.floor(parts)
+    if at is None:
+        print("no 0 !LC GROUND submodel, so no floor")
+        return
+    try:
+        if not region:
+            where = clearance.EVERYWHERE
+        elif region == ("between",):
+            where = clearance.between_ground(parts)
+        elif len(region) == 4:
+            x0, x1, z0, z1 = map(float, region)
+            where = clearance.Region((min(x0, x1), max(x0, x1)), (min(z0, z1), max(z0, z1)))
+        else:
+            raise ValueError("region is 'between' or X0 X1 Z0 Z1")
+    except ValueError as e:
+        raise SystemExit(f"clearance: {e}") from e
+    found = clearance.clearance(parts, where)
+    for p, y in found:
+        print(f"{p.label}  y {y:.1f}  {at - y:.1f} LDU above the floor")
+    for label, h in clearance.ground_heights(parts, at).items():
+        if h > 0.5:
+            print(f"ground {label} stands {h:.1f} LDU above the floor")
+    if unknown := [p.label for p in parts if not p.shaped]:
+        print(f"{len(unknown)} part(s) without geometry, not checked: {' '.join(unknown)}")
+    span = ("the model" if where == clearance.EVERYWHERE
+            else f"x {where.x[0]:.0f}..{where.x[1]:.0f} z {where.z[0]:.0f}..{where.z[1]:.0f}")
+    if not found:
+        print(f"no part over {span}, floor y {at:.1f}")
+        return
+    p, y = found[0]
+    print(f"lowest over {span}: {p.label} {at - y:.1f} LDU above the floor at y {at:.1f}, {len(found)} part(s)")
+
+
 if __name__ == "__main__":
     commands = {"bbox": lambda a: cmd_bbox(a), "holes": lambda a: cmd_holes(*a), "slice": lambda a: cmd_slice(*a),
                 "overlap": lambda a: cmd_overlap(*a), "pins": lambda a: cmd_pins(*a), "axles": lambda a: cmd_axles(*a),
                 "balance": lambda a: cmd_balance(*a), "steps": lambda a: cmd_steps(*a),
                 "assembly": lambda a: cmd_assembly(*a), "line": lambda a: cmd_line(*a),
-                "where": lambda a: cmd_where(*a), "profile": lambda a: cmd_profile(*a)}
+                "where": lambda a: cmd_where(*a), "profile": lambda a: cmd_profile(*a),
+                "clearance": lambda a: cmd_clearance(*a)}
     if len(sys.argv) < 3 or sys.argv[1] not in commands:
         sys.exit(__doc__)
     commands[sys.argv[1]](sys.argv[2:])

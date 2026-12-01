@@ -120,7 +120,7 @@ A part group that turns (a turret, an arm, a gate) is its own submodel, and that
 
 Axis (x y z), pivot (x y z) in the submodel's own coordinates, the range in degrees (from to), then a snake_case role. Declare only the range it should really turn: `-30 90` for an arm that stops against a beam. `lc validate` turns the submodel through the range in 15° steps and warns `turn-interference` for each part it newly runs into, with the first angle. Parts already touching at 0° (an axle in its hole) are joints and are skipped. Tracks and chains moving with a wheel are not modelled, so do not declare drive wheels.
 
-Submodels whose parts touch the floor (tracks, wheels) declare `0 !LC GROUND`. Every other part must stay a plate (8 LDU) above the lowest of them, or `lc validate` warns `ground-clearance`.
+Submodels whose parts touch the floor (tracks, wheels) declare `0 !LC GROUND`. Every other part must stay a plate (8 LDU) above the lowest of them, or `lc validate` warns `ground-clearance`. `ldraw_measure.py clearance SLUG [between | X0 X1 Z0 Z1]` gives every other part's height above that floor from its triangles, over the whole model or a region.
 
 Both checks compare oriented bounding boxes, so they over-report around round parts. Treat a warning as a place to look in a viewer, not as proof.
 
