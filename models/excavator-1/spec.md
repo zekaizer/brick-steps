@@ -6,6 +6,8 @@ A crawler excavator driven from a Bluetooth gamepad (ADR 0007). Two tracks drive
 
 It is meant to cross uneven ground (a rug edge, a sandbox, a book on the floor), so the belly between the tracks stays clear of the ground. It does not need tank 4's height.
 
+Published in the gallery on 2026-12-02, before a real build, at the maintainer's request. The open questions below are still open.
+
 ## What makes it recognisable
 
 1. Two long, low crawler tracks, wider apart than the upper body is long from the swing centre to the cab.
