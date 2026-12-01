@@ -8,7 +8,7 @@ kits:
   tank-tracks: 1
   lms-esp32v2: 1
 status: ready
-version: 5
+version: 6
 created: '2026-11-22'
 revisions:
 - version: 1
@@ -30,5 +30,9 @@ revisions:
   date: '2026-11-29'
   note: Track wheels sit on their hubs between a half bush and a bush, with the tracks
     at x ±150
+- version: 6
+  date: '2026-12-02'
+  note: The board's axle pins go pin end first into the frame, axle end through the
+    board into the bushes
 story:
   intro: 탱크 4호는 옛날 탱크처럼 사다리꼴 궤도로 턱을 넘어요.
