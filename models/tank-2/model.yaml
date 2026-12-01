@@ -6,8 +6,8 @@ kits:
   45678-1: 2
   45681-1: 1
   tank-tracks: 1
-status: draft
-version: 4
+status: ready
+version: 5
 created: '2026-11-22'
 revisions:
 - version: 1
@@ -23,5 +23,9 @@ revisions:
   date: '2026-11-29'
   note: Track wheels sit on their hubs between a half bush and a bush, with the tracks
     at x ±150
+- version: 5
+  date: '2026-12-02'
+  note: Turret is one rigid group pinned to the turntable top, and its gun clears
+    the hub's buttons
 story:
   intro: 탱크 2호는 포탑이 빙글빙글 한 바퀴 돌아요.

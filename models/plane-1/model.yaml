@@ -5,7 +5,7 @@ kits:
   45678-1: 2
   45681-1: 1
 status: ready
-version: 3
+version: 6
 created: '2026-11-26'
 revisions:
 - version: 1
@@ -17,5 +17,16 @@ revisions:
 - version: 3
   date: '2026-11-27'
   note: Bushes hold the gun barrels and fan intakes on the ends of their axles
+- version: 4
+  date: '2026-12-02'
+  note: Two splice beams join each azure wing tip to the black wing
+- version: 5
+  date: '2026-12-02'
+  note: The fan motor turns round so its output is at the rear and the USB port is
+    free
+- version: 6
+  date: '2026-12-02'
+  note: 5L beams hold the gun motor rigidly and a rudder H-beam keeps each fin from
+    tipping
 story:
   intro: 비행기 1호는 기관포와 엔진 팬이 빙글빙글 돌아요.

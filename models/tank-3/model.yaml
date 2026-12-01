@@ -7,8 +7,8 @@ kits:
   45681-1: 1
   tank-tracks: 1
   lms-esp32v2: 1
-status: draft
-version: 5
+status: ready
+version: 6
 created: '2026-11-22'
 revisions:
 - version: 1
@@ -28,5 +28,9 @@ revisions:
   date: '2026-11-29'
   note: Track wheels sit on their hubs between a half bush and a bush, with the tracks
     at x ±150
+- version: 6
+  date: '2026-12-02'
+  note: Turret as in tank 2 version 5; the board's axle pins have their pin ends in
+    the frame
 story:
   intro: 탱크 3호는 게임패드로 조종해요.

@@ -13,6 +13,19 @@ Checked against `ldraw/parts` (official library, 2026-11-21) and Rebrickable inv
 | `37316c01` | Distance Sensor with Coiled Cable | 37316 | distance_sensor | -70..70 / -65..29 / -129..115 |
 | `37312c01` | Force Sensor with Coiled Cable | 37312 | force_sensor | -30..65 / -79..30 / -70..216 |
 
+### Cable lengths
+
+LEGO Education's technical specification sheets, linked from education.lego.com/en-us/product-resources/spike-prime/downloads/technical-specifications, read 2026-12-02. `src/lego_creator/cable_reach.py` holds these numbers, and `ldraw_measure.py cables SLUG` compares them with the way from each device to its port.
+
+| kind | wire length | sheet |
+|---|---|---|
+| large_motor | 250 mm (625 LDU) | Technic Large Angular Motor, `le_spike-prime_tech-fact-sheet_45602_1hy19.pdf` |
+| medium_motor | 250 mm | Technic Medium Angular Motor, `techspecs_technicmediumangularmotor.pdf` |
+| color_sensor | 250 mm | Technic Color Sensor, `techspecs_techniccolorsensor.pdf` |
+| distance_sensor | 250 mm, fixed to the sensor | Technic Distance Sensor, `techspecs_technicdistancesensor.pdf` |
+| force_sensor | 250 mm, fixed to the sensor | Technic Force Sensor, `techspecs_technicforcesensor.pdf` |
+| lms_esp32 | unknown | the vendor's LMS-ESP32 v2.0 page (SKU CM0047B) and its LPUP Cable page give no length (read 2026-12-02) |
+
 The Z extents above include the cable. Bare variants without a cable (`54675`, `54696p01`, `37308`, ...) also work as port devices; use them when the fixed cable shape would mislead in a picture.
 
 ### Large motor `54675` holes (measured)
@@ -20,8 +33,8 @@ The Z extents above include the cable. Bare variants without a cable (`54675`, `
 Body: X -50..50, Y -30..30, Z -30..150. The output boss is the only part that reaches Y -50; it is a disc of radius 29 around (x 0, z 0).
 
 - Output: axle hole along **Y** through (0, ·, 0), open at Y -50 and Y 30. Four pin holes on the rotating face at (±20, -50, 0) and (0, -50, ±20).
-- Through holes along Y (Y -30..30) at x ±40, z 0, 80, 120.
-- Holes along X on both side faces (x ±50) at y ±20, z -20, 20, 100, 140.
+- Through holes along Y (Y -30..30) at x ±40, z 0, 80, 120. The LDraw part draws each as two one-sided holes (`connhol3`), bores 18 deep from each face (Y -30..-12 and 12..30), so `holes` and `place` see two joints per line; whether the real motor is open between them is not in the part file.
+- Holes along X on both side faces (x ±50) at y ±20, z -20, 20, 100, 140, each a one-sided bore 18 deep (X -50..-32, 32..50).
 - Holes along Z on the end faces at (±40, 0, -30) and (±40, 0, 150).
 - Lying on its side with the output outward: Rz+90 for the right motor (output towards +X), Rz-90 for the left. Two motors placed at x ±40 leave a 20 LDU gap for a beam between them.
 
@@ -41,7 +54,7 @@ USB and the Bluetooth button are at +Z, the Bluetooth button on +X. The six port
 
 Bottom center origin. Vertical holes on the bottom face (y 0) at (±60, ±100), (±20, ±100) and (±60, ±60); on the top face at (±60, -80, ±100). Holes along Z on both ends at x ±40, y -10, -30, -50. Holes along X on the sides at (±70, -50, ±80).
 
-Buttons on the top face (y -80), read from a render to about ±5: the centre button, with the left and right buttons beside it, is round (0, -75) with radius about 22; the Bluetooth button is round (40, 80) with radius about 12. Keep both uncovered.
+Buttons on the top face (y -80), measured from the hub's subparts: the centre button's ring (`u9395`) is round (x 0, z -80) with radius 19.2, the left and right arrow buttons (`u9397`) span x ±17..±48.8, z -88.8..-71.2, and the Bluetooth button's ring (`u9394`) is round (40, 80) with radius 12.5. The micro-USB connector (`u9401`) opens in the +Z end face at x ±9.5, y -73.5..-66.5. `ldraw_measure.py access SLUG` keeps a room in front of each of these and of every used port socket (`clearance.ACCESS`).
 
 ### Frame `39794` (11 x 7) holes (measured)
 
@@ -55,15 +68,16 @@ Do not use these aliases: `54696c01` (moved to 54696p01c01) and `u9393c01` (move
 
 | part | frame and holes |
 |---|---|
-| turntable top `18938` (60 teeth) | centre origin. Y -30..10, radius 77. Teeth: pitch radius 75, band y -5..10. Side holes along X at (±50, -20, z -20/0/20). Open centre, radius 30 |
-| turntable base `18939` | same origin as the top. Y -5..30, flange radius 67 down to y 12, block x ±50, z ±30 below it. Side holes along X at (±50, 20, z -20/0/20). Open centre, radius 30 |
+| turntable top `18938` (60 teeth) | centre origin. Y -30..10: block x ±50, z ±30 from y -30 to -10, then a ring of radius 77 from -10 to 10. Teeth: pitch radius 75, band y -5..10. Side holes along X at (±50, -20, z -20/0/20). Open centre, radius 30 |
+| turntable base `18939` | same origin as the top. Y -5..30: flange radius 67 from y -5 to 10, inside the top's ring, then a block x ±50, z ±30 from 10 to 30. Side holes along X at (±50, 20, z -20/0/20). Open centre, radius 30 |
+| large turntable upside down (both halves Rx180, centre (0, c, 0)) | the toothed top is below and can be fixed: its block y c+10..c+30, side holes at (±50, c+20, z -20/0/20), teeth y c-10..c+5. The base is above and turns: its block y c-30..c-10, side holes at (±50, c-20, z -20/0/20). A 5 x 7 frame turned Ry+90 around each block lies flush with the ring (c+10 and c-10). A 20-tooth gear `18575` 100 from the centre at y c-20..c meshes 10 LDU of the band; on a vertical axle with a stop (`87083`, stop radius 8 at its +X end, 2 thick) below and a half bush above it. Checked in excavator-1 |
 | 5 x 7 frame `64179` turned Ry+90 | its opening is x ±50, z ±30, the turntable base's block. The in-plane holes at (x ±50..±70, z -20/0/20) meet the base's side holes |
 | 28-tooth gear `46372` | axle hole at the centre and four pin holes at (±20, 0), (0, ±20); turned Rx+90 it lies flat and couples a vertical axle to a 3 x 3 square of pins |
 | 36-tooth gear `32498` | radius 47; an axle hole at the centre and pin holes at (±20, 0); hub 20 wide (z ±10), so bushes centred 20 from its centre hold it |
 | curved panel `11954` (11 x 3) | X -30..10, Y -49..10, long side on Z (±110). Lower rail around (0, 0), 20 square: pin holes along Y from below at z 0/±40/±80 and along X at z ±20/±60. Upper rail around (-20, -40): holes along X at z ±40/±60/±80. The wall between bulges to x 7, so +X is the outside. Against a motor's side, the lower rail stands one beam away and the upper rail touches. The 7 x 3 panel `24119` has the same section but only vertical holes below (z 0, ±20, ±40) and X holes at z ±40 above. Both rails of both panels have holes along Z at their ends |
 | curved panel `11954` as a leading edge | with `0 0 -1 -1 0 0 0 1 0` it lies along X: the lower rail at (y0, z0) is the rear edge, the upper rail at (y0 + 20, z0 - 40) the front, and the skin curves down and forward between them to a nose at z0 - 49. Its rear rail has vertical holes at x ±20, ±60 from the centre. With y0 10 the rear rail sits level with beams at y 0..20 and the nose reaches y 40 |
 | two `24119` and a 7L beam as a pod | the inner panel turned Ry180 and the outer one unturned, lower rails 80 apart; the upper rails then stand 20 apart and a 7L beam with X holes fills the gap, held by one 3L pin through all three at each end. A 13L beam with Z holes across the rail ends carries an axle on the pod's centre line |
-| windscreen `41751`, curved slopes `41749` / `41750` | origin at the top of the rear, X ±60 / -50..10 / -10..50, Z -140..20, a thin shell that curves down to the front. Two rows of studs on top at the rear. Underneath, the rear block sits 24 below the top and the front lip 48 below. Facing each other at the rear, `41751` forward and the two slopes turned Ry180 side by side, they make a hump 320 long on a deck 48 below its top, with a 2 x 4 brick under the joint |
+| windscreen `41751`, curved slopes `41749` / `41750` | origin at the top of the rear, X ±60 / -50..10 / -10..50, Z -140..20, a thin shell that curves down to the front. Two rows of studs on top at the rear. Underneath, the rear block (z -20..20) sits 24 below the top; the underside drops to 37 at z -85 and to the front lip, 48 below, from z -95 to -140. `41751` has three pin holes along Z into its rear face at (x -20/0/20, y 10), 20 deep. On a 2 x 8 Technic plate `3738` its rear block takes the plate's studs: of the four studs under one rear corner (x ±50 and ±30, z ±10 in its frame), three meet walls and tubes 6.0 to 6.9 from the stud's centre, as under a 2 x 4 brick, and the one at (±30, -10) stands in an open pocket, 10 from the nearest wall. Facing each other at the rear, `41751` forward and the two slopes turned Ry180 side by side, they make a hump 320 long on a deck 48 below its top, with a 2 x 4 brick under the joint |
 | dish `44375b` (6 x 6, inverted) | studs on top at the origin; Y -4..16, the rim 16 below the top. On a 2 x 2 round plate on a flat top its rim is level with that top |
 | Technic plate `3738` (2 x 8) | X ±80, holes along Y at x -60..60, every 20, on the centre line |
 | half pin `4274` | along X: pin from -20 to 0, then a 4 LDU stud end. Through a Technic plate into a hole below, it ends flush with the plate's top |
@@ -74,8 +88,13 @@ Do not use these aliases: `54696c01` (moved to 54696p01c01) and `u9393c01` (move
 | wedge belt wheel `4185a` with tyre `2815` | same origin; the tyre is a ring of radius 38, 8 thick |
 | panel `15458` (3 x 11) | X ±110, Z ±30, 20 thick. Pin holes along Z into both long edges at x -60..60, every 20; through holes along Y at (±80, ±20); holes along X into the ends at z 0/±20. On its long edge with `0 1 0 0 0 1 1 0 0` it stands on an 11 x 7 frame's side wall, pinned at the frame's ±20 and ±60 holes |
 | rubber belt `85543` (15 mm) | a ring of radius 21 in the XY plane |
-| T-beam `60484` (3 x 3) | holes along Y. Stem end at the origin, then (0, 0, 20); the bar is at z 40 with holes at x -20, 0, 20 |
+| T-beam `60484` (3 x 3) | holes along Y. Stem end at the origin, then (0, 0, 20); the bar is at z 40 with holes at x -20, 0, 20. The stem end and a bar end are 44.7 apart, the distance between the two rails of a curved panel `24119` / `11954`, so a T-beam pins both rails |
 | bent beam `32526` (3 x 5) | holes along Y. The 5-hole arm runs from the origin to (0, 0, 80); the 3-hole arm turns to +X at z 80, with holes at x 20 and 40 |
+| bent beams 53.13° `32271` (7 + 3), `32348` (4 + 4), `6629` (6 + 4) | holes along Y; the long arm along +Z from the origin, every 20, to the corner (z 120, 60, 100), then two holes towards +X at (16, corner + 12) and (32, corner + 24): the short arm leaves at 53.13° (3-4-5 triangle). Both end holes are axle holes. Chained so the next beam's first three holes lie on the short arm, every direction stays rational: 53.13° then 0° then -53.13° (0.6/0.8, 0.96/0.28 steps) |
+| connector block `39793` (3 x 3) standing, Rz+90 | its five through holes run along X in a cross: (y, z), (y ± 20, z), (y, z ± 20); the two holes on each 60-wide face run along Y at (y ± 30, z ± 20), so it stands on a frame on two pins and carries axles 50 above the frame's top |
+| cross block `6536` (1 x 2, axle and pin) | axle hole along X at the origin, pin hole along Z at (0, 20, 0). Turned Rx-90 under a vertical pin it holds an axle along X 20 beside the pin; excavator 1's bucket teeth hang this way from the lip holes of a `24119` |
+| tooth `48267` | axle hole along Y at the origin (20 long, radius 9), blade along -Z to -48, 18 wide |
+| axle pin `3749` | along X: pin end from -20 to 0, axle end from 0 to 19.5. Only the axle end fits an axle hole; `ldraw_measure.py joints` reports a pin end drawn in one as `pin-in-axle-hole` |
 | wedge belt wheel `4185a` | axis Z, radius 30, 10 thick. Axle hole at the centre and six pin holes at radius 20, every 60° from (0, ±20); the web around them is 6 thick |
 | 3L axle pin `18651` | along X. Pin from x -30 to -10, collar at -10, 2L axle from -10 to 30 |
 | small wheel `56903` with tyre `61254` | axis Z, both at the same origin. Rim radius 21, 20 wide; tyre radius 30, 18 wide |
@@ -83,7 +102,9 @@ Do not use these aliases: `54696c01` (moved to 54696p01c01) and `u9393c01` (move
 
 A gear of 20 teeth meshes with the turntable's 60 at 100 LDU from its centre (module 1).
 
-Two 12-tooth double bevel gears `32270` (radius 17, 20 thick) on axles that cross at a right angle: draw each gear's centre 20 LDU from the crossing point, so the tooth rims overlap 7 x 7. Computed from the outlines for plane 1, not checked on a build. By the same sum a 20-tooth gear pairs with another at 30 each, and a 12 with a 20 at 30 and 20.
+Large motor `54675` lying on its side (`0 ±1 0 ±1 0 0 0 0 -1`, output along X at (y, z)): its side-face holes become vertical holes in the top and bottom faces at x ± 20 from the motor's middle and z + 20, z - 20, z - 100, z - 140, so it pins straight down into a frame. Medium motor `54696p01` standing output up: its back face (local y 30) has pin holes at (0, -20), (±20, 0), (0, 140) and the axle hole; the drive hub runs through the whole motor (local y -50..30), so an axle pushed into the back face turns with the output.
+
+Two 12-tooth double bevel gears `32270` (radius 17, 20 thick) on axles that cross at a right angle: draw each gear's centre 20 LDU from the crossing point, so the tooth rims overlap 7 x 7. Computed from the outlines for plane 1, not checked on a build. By the same sum a 20-tooth gear pairs with another at 30 each, and a 12 with a 20 at 30 and 20. In general each gear's centre sits 1.25 · T_other + 5 from the crossing point (T_other: the other gear's teeth); `ldraw_measure.py gears` checks crossed pairs with this rule.
 
 ## SPIKE-specific structural parts in 45678
 
@@ -117,7 +138,7 @@ Pybricks has no separate large or medium motor class: both use `pybricks.pupdevi
 
 Source: product page (SKU CM0047B), read 2026-11-22. The board has no LDraw part.
 
-- Connects through the included LPUP cable to a hub port, so it uses one of ports A–F. With Pybricks the hub talks to it over UART (PUPRemote / uRemote). Plan for UART, not hub-side I2C.
+- Connects through the included LPUP cable to a hub port, so it uses one of ports A–F. The vendor gives no length for that cable; measure it on the real cable before relying on its reach. With Pybricks the hub talks to it over UART (PUPRemote / uRemote). Plan for UART, not hub-side I2C.
 - The board measures 39.8 × 55.8 mm, which the vendor calls "the exact footprint of a LEGO Technic 5×7 frame". That matches LDraw `64179` (Technic Beam 7 x 5 with Open Center 5 x 3), whose bounding box is 100 × 140 LDU on X × Z and 20 LDU thick.
 - The four mounting holes sit on the corner vertical holes of `64179`, at (±40, ±60) LDU, which is 32 × 48 mm center to center. This comes from a vendor photo of the board pinned to that frame.
 - The board can power servos and LEDs at up to 1000 mA from the LEGO battery. It has a 28-pin 2.54 mm header, STEMMA QT/Qwiic, Grove I2C, a 10-pin JST-SH display connector and USB-C.

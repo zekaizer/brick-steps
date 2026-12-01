@@ -87,12 +87,12 @@ def test_pin_shut_in_on_both_sides_cannot_be_inserted():
 def test_line_lists_holes_and_pins_on_it():
     text = model([f"0 0 0 0 {I} 32316.dat", f"0 0 0 0 {UP} 61332.dat", f"14 10 20 0 {ALONG_X} 32523.dat"])
     on_hole = measure.line_report(text, (0, 0, 0), "Y")
-    assert [h[0] for h in on_hole["holes"]] == ["32316#0"]
+    assert on_hole["holes"] == [("32316#0:2", -10, 10)]  # each hole as LABEL:J, the target `place --to` takes
     assert [c[0] for c in on_hole["connectors"]] == ["61332#1"]
     beside = measure.line_report(text, (0, 0, 20), "Y")
-    assert [h[0] for h in beside["holes"]] == ["32316#0"] and beside["connectors"] == []
+    assert [h[0] for h in beside["holes"]] == ["32316#0:3"] and beside["connectors"] == []
     across = measure.line_report(text, (10, 0, 0), "Y")
-    assert [h[0] for h in across["holes"]] == ["32523#2"]
+    assert across["holes"] == [("32523#2:1", 10, 30)]
 
 
 def test_where_gives_model_coordinates_of_a_part_inside_a_submodel():
@@ -124,3 +124,95 @@ def test_profile_lists_the_width_ring_by_ring():
     assert rings[0][0] < measure.HUB_RADIUS and rings[0][2:] == (-10, 10)  # no geometry right on the axis
     assert any(r0 >= 30 and r1 <= 40 and (lo, hi) == (-18, 18) for r0, r1, lo, hi in rings)  # the rim the links ride on
     assert rings[-1][3] - rings[-1][2] < 20  # the teeth are thinner than the hub
+
+
+def test_axle_holes_drawn_with_reduced_primitives_are_holes():
+    # The 12-tooth gear and the brick with axle holes draw them with axl2hole and axl3hol2..9.
+    assert [h[0] for h in measure.hole_list("32270.dat")] == [((0.0, 0.0, -10.0), "Z")]
+    assert {h[0][0][0] for h in measure.hole_list("39789.dat") if h[0][1] == "Y"} == {-20.0, 0.0, 20.0}
+
+
+def test_one_sided_connector_holes_are_holes():
+    # The large motor draws its holes with connhol3 ("Connector Hole One-Sided"), whose origin is 10 inside the face.
+    holes = dict(measure.hole_list("54675.dat"))
+    assert holes[((40.0, -20.0, 0.0), "Y")] == ("connhol3.dat",)  # the top of a hole through the body at x 40
+    assert holes[((40.0, -20.0, -20.0), "X")] == ("connhol3.dat",)  # a side hole, face at x 50
+    rot = ((0, -1, 0), (1, 0, 0), (0, 0, 1))  # the primitive's Y (the hole's axis) along -X
+    assert ("connhol3.dat", rot, (40, -20, -20)) in measure.SHAPES.hole_marks("54675.dat")
+
+
+def test_holes_drawn_as_plain_cylinders_are_listed():
+    plate = [h[0] for h in measure.hole_list("3738.dat")]
+    assert plate == [((float(x), 4.0, 0.0), "Y") for x in range(-60, 61, 20)]
+    wheel = {at for (at, axis), names in measure.hole_list("4185a.dat") if names == ("cylinder",)}
+    assert len(wheel) == 6 and all(round((x * x + y * y) ** 0.5) == 20 for x, y, _ in wheel)
+
+
+def test_studs_point_up_from_their_base():
+    studs = measure.SHAPES.studs("3001.dat")
+    assert len(studs) == 8 and {up for _, up in studs} == {(0.0, -1.0, 0.0)}
+    assert {at[1] for at, _ in studs} == {0.0}  # the brick's top face
+    [(at, up)] = measure.SHAPES.studs("4274.dat")  # a half pin's stud end points along its +X
+    assert at == (0.0, 0.0, 0.0) and up == (1.0, 0.0, 0.0)
+def test_clearance_command_reads_a_region_or_says_why_not(tmp_path, capsys):
+    block = "0 FILE block.ldr\n0 !LC GROUND\n1 15 0 0 0 1 0 0 0 1 0 0 0 1 3001.dat\n0 NOFILE\n"
+    path = tmp_path / "one-side.mpd"
+    path.write_text(model([f"16 100 0 0 {I} block.ldr", f"0 0 -50 0 {I} 32316.dat"], extra=block))
+    measure.cmd_clearance(str(path))
+    assert capsys.readouterr().out.splitlines()[-1] == (
+        "lowest over the model: 32316#1 64.0 LDU above the floor at y 24.0, 1 part(s)")
+    with pytest.raises(SystemExit, match="both sides"):
+        measure.cmd_clearance(str(path), "between")
+    with pytest.raises(SystemExit, match="X0 X1 Z0 Z1"):
+        measure.cmd_clearance(str(path), "1", "2")
+    (tmp_path / "loose.mpd").write_text(model([f"0 0 -50 0 {I} 32316.dat"]))
+    measure.cmd_clearance(str(tmp_path / "loose.mpd"))
+    assert capsys.readouterr().out == "no 0 !LC GROUND submodel, so no floor\n"
+
+
+def test_access_command_names_blocked_features_and_unused_ports(tmp_path, capsys):
+    path = tmp_path / "hub.mpd"
+    over = f"0 40 -120 90 {I} 32316.dat"  # 30 LDU above the Bluetooth button, inside its 40 LDU of room
+    path.write_text(model([f"14 0 0 0 {I} 45601c01.dat", over]).replace("0 test\n", "0 test\n0 !LC PORT A 54675 x\n"))
+    measure.cmd_access(str(path))
+    out = capsys.readouterr().out.splitlines()
+    assert "45601c01#0 Bluetooth button  BLOCKED by 32316#1 10.0 deep" in out
+    assert out[-1] == "1 of 6 hub feature(s) blocked (Bluetooth button); port(s) B C D E F not used, not checked"
+    (tmp_path / "loose.mpd").write_text(model([f"0 0 -50 0 {I} 32316.dat"]))
+    measure.cmd_access(str(tmp_path / "loose.mpd"))
+    assert capsys.readouterr().out == "no hub in the model\n"
+
+
+@pytest.mark.parametrize("slug", ["tank-1", "tank-2", "plane-1"])
+def test_balance_motion_as_drawn_is_the_balance_check(slug):
+    from lego_creator import clearance
+    from lego_creator.balance import Stance
+    from lego_creator.ldraw import parse
+
+    text = measure.model_text(slug)
+    doc = parse(text)
+    rest = Stance(clearance.placed(doc, measure.SHAPES), clearance.turnings(doc), measure._mass).pose({})
+    b = measure.balance_report(text)
+    assert rest.cg == pytest.approx(b["cg"]) and rest.margin == pytest.approx(b["margin"])
+
+
+def test_balance_motion_command_names_the_pose_that_tips(tmp_path, capsys):
+    block = "0 FILE block.ldr\n0 !LC GROUND\n1 15 0 0 0 1 0 0 0 1 0 0 0 1 3001.dat\n0 NOFILE\n"
+    boom = ("0 FILE boom.ldr\n0 !LC TURN 1 0 0 0 0 0 0 90 boom\n"
+            "1 14 0 -600 0 1 0 0 0 1 0 0 0 1 45601c01.dat\n0 NOFILE\n")
+    corners = [f"16 {x} 0 {z} {I} block.ldr" for x in (-100, 100) for z in (-100, 100)]
+    path = tmp_path / "boom.mpd"
+    path.write_text(model(corners + [f"16 0 0 0 {I} boom.ldr"], extra=block + boom))
+    measure.cmd_balance_motion(str(path))
+    out = capsys.readouterr().out.splitlines()
+    assert out[-1].startswith("worst of 7 pose(s), 15° apart, at boom.ldr#4 90°: centre of gravity x 0 z ")
+    assert "OUTSIDE the contacts" in out[-1]
+
+
+@pytest.mark.parametrize("command", ["overlap", "pins", "axles", "balance", "balance-motion", "steps", "assembly",
+                                     "clearance", "access", "joints", "gears", "tracks", "cables"])
+def test_every_model_command_runs_from_the_command_line(command):
+    import subprocess
+    run = subprocess.run([sys.executable, str(ROOT / "scripts" / "ldraw_measure.py"), command, "tank-1"],
+                         capture_output=True, text=True, cwd=ROOT)
+    assert run.returncode == 0, run.stderr[-500:]

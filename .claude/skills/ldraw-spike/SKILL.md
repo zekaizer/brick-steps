@@ -22,9 +22,28 @@ Every number below was measured from the official library in `ldraw/` (fetched 2
 - Type 1 line: `1 <color> x y z a b c d e f g h i <file>`. A local point (u,v,w) lands at `x + a·u + b·v + c·w`, `y + d·u + e·v + f·w`, `z + g·u + h·v + i·w`. Read each column of the matrix as "where this local axis points".
 - Color `16` inherits the parent's color. Use it for submodel contents and electronics.
 
+## Placing a part: computed, never by hand
+
+Every type 1 line that joins a part to another is printed by `scripts/ldraw_measure.py place` (or by a generator script for repetitive geometry such as tread loops). Do not work out a position or a matrix by reasoning: name the connection and let the command compute it.
+
+```bash
+uv run python scripts/ldraw_measure.py holes 54675           # numbered joints: holes, or the shaft of a pin or axle
+uv run python scripts/ldraw_measure.py place tank-1 54675 --hole 31 --to 32524#0:0 --flush - --color 322
+uv run python scripts/ldraw_measure.py place tank-1 54675 --hole 31 --to 32524#0:0 --flush - --rot Rz-90 --color 322
+uv run python scripts/ldraw_measure.py place plane-1 61332 --at 60 20 -20 --axis Y --rot Rz+90
+```
+
+- A joint is one hole (its hole primitives from `lego_creator.geometry` on one line merged, `npeghol` left out) or the shaft of a pin or axle along its local X. `holes PART` lists them with index, kind (pin or axle), centre, axis and span. A one-sided hole (`connhol3`, the large motor's) is as deep as its bore and says where it is open; a hole drawn as a bare face ring is assumed 20 deep and says so. The centre of a hole open at one end, the reference for `--along`, is half a module in from the opening, so a joint centred on it seats flush at the face. `line SLUG X Y Z AXIS` lists the same joints as `LABEL:J`, ready for `--to`.
+- `--to LABEL:J` names joint J of a placed part, labelled as the other reports label it (`54675#7`, `turret.ldr#55/32524#0`; the number counts type 1 lines in its submodel, and an unknown label lists the labels that part has in the model). A pin or axle has one joint, so `:J` may be left out, and so may `--hole`. The line comes out in the coordinates of the submodel the target sits in; write it into that submodel. `--at X Y Z --axis A [--in SUB]` targets a point instead.
+- Along the line: `--along D` puts the joint's centre D past the target's centre (default 0), `--face +|-` puts it on the target's high or low end (a pin half in a frame), `--flush +|-` puts the joint's span right after the target's on that side (a beam or a bush against a face). Signs follow the submodel's axis.
+- Without `--rot` it lists every rotation of the tables below that lays the joint on the target's axis, with its line, the rotations it skipped and why, and what is already on that line in the model. Pick by what else the part must meet (its other holes, which way its body points), then print the one line with `--rot NAME`.
+- It warns on stderr when a position comes out off the 10 LDU grid along the joint's axis. A half bush or a part with a half-module origin sits there on purpose; anything else points at a wrong joint or offset.
+- It refuses, with the reason: a joint index that does not exist, a pin into an axle hole, two shafts end to end, a rotation that does not line the axes up, a flush end that is only assumed, a target not along an axis of its frame, and a label that names a submodel instead of a part. An axle in a round hole, an axle pin (only its axle end fits an axle hole) and two coaxial holes of different kinds are allowed with a note.
+- It does not know studs, gear meshing (use the gear table, then `place` each gear on its axle), turns outside the tables, which end of an axle pin goes where, or parts that collide elsewhere: check every result with the `verify-model` skill.
+
 ## Rotation table
 
-Copy matrices from this table instead of composing them by hand. Every entry has determinant 1. `lc validate` rejects any other kind of matrix with `bad-matrix`, whether it is mirrored (det -1), scaled or sheared, or singular.
+These are the only turns `place` uses (`ROTATIONS` in `src/lego_creator/placement.py`; `tests/test_place.py` fails when the two disagree). A turn missing here goes into both in the same change. Every entry has determinant 1. `lc validate` rejects any other kind of matrix with `bad-matrix`, whether it is mirrored (det -1), scaled or sheared, or singular.
 
 | name | a b c d e f g h i | local X → | local Y → | local Z → |
 |---|---|---|---|---|
@@ -66,7 +85,7 @@ Parts turned onto a side as well as around need two turns at once. These were ch
 
 A beam on identity has vertical holes, so a pin needs Rz+90 to go through it. A pin on identity goes through a beam placed with Rz+90.
 
-Measure before placing anything that is not in these tables:
+Measure parts with these commands, and place them with `place` (above):
 
 ```bash
 uv run python scripts/ldraw_measure.py bbox 39794 54675
@@ -75,6 +94,7 @@ uv run python scripts/ldraw_measure.py slice 54675 Z 60 150
 uv run python scripts/ldraw_measure.py profile 57519        # width ring by ring and the hub a bush meets
 uv run python scripts/ldraw_measure.py overlap <slug>
 uv run python scripts/ldraw_measure.py pins <slug>
+uv run python scripts/ldraw_measure.py tracks <slug>             # loop, links and slack of each track, wheels and parts in its way
 ```
 
 Hub, motor, frame and track holes are in [references/spike-parts.md](references/spike-parts.md).
@@ -96,7 +116,7 @@ Two parallel gears mesh when their axle centers are 1.25·(T1+T2) LDU apart:
 | 28+36 | 80 | 4 |
 | 36+36 | 90 | 4.5 |
 
-Half-stud distances cannot sit on a straight beam. They need diagonal placement or offset beams. Perpendicular (bevel) meshing is not tabulated: measure it.
+Half-stud distances cannot sit on a straight beam. They need diagonal placement or offset beams. Perpendicular (bevel) meshing is in [references/spike-parts.md](references/spike-parts.md) (12-tooth double bevels). `ldraw_measure.py gears SLUG` checks every pair of gears in a model against both rules (tooth counts in `geometry.TOOTHED`) and gives each motor's ratio and turning sense to every shaft it drives.
 
 ## Hub ports
 
@@ -120,9 +140,9 @@ A part group that turns (a turret, an arm, a gate) is its own submodel, and that
 
 Axis (x y z), pivot (x y z) in the submodel's own coordinates, the range in degrees (from to), then a snake_case role. Declare only the range it should really turn: `-30 90` for an arm that stops against a beam. `lc validate` turns the submodel through the range in 15° steps and warns `turn-interference` for each part it newly runs into, with the first angle. Parts already touching at 0° (an axle in its hole) are joints and are skipped. Tracks and chains moving with a wheel are not modelled, so do not declare drive wheels.
 
-Submodels whose parts touch the floor (tracks, wheels) declare `0 !LC GROUND`. Every other part must stay a plate (8 LDU) above the lowest of them, or `lc validate` warns `ground-clearance`.
+Submodels whose parts touch the floor (tracks, wheels) declare `0 !LC GROUND`. Every other part must stay a plate (8 LDU) above the lowest of them, or `lc validate` warns `ground-clearance`. `ldraw_measure.py clearance SLUG [between | X0 X1 Z0 Z1]` gives every other part's height above that floor from its triangles, over the whole model or a region.
 
-Both checks compare oriented bounding boxes, so they over-report around round parts. Treat a warning as a place to look in a viewer, not as proof.
+`ldraw_measure.py balance-motion SLUG` turns each declared submodel through its range and reports where the centre of gravity comes closest to the edge of the floor contacts. Both `lc validate` checks compare oriented bounding boxes, so they over-report around round parts. Treat a warning as a place to look in a viewer, not as proof.
 
 ## How a part comes in
 
