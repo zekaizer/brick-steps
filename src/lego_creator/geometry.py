@@ -18,7 +18,7 @@ Box = tuple[list[float], list[float]]
 IDENTITY: Matrix = ((1, 0, 0), (0, 1, 0), (0, 0, 1))
 
 # Primitives whose local Y axis is the axis of a hole or a pin.
-HOLES = ("peghole", "axlehol", "axl3hole", "connhole", "beamhole", "npeghol")
+HOLES = ("peghole", "axlehol", "axl2hole", "axl3hol", "connhole", "beamhole", "npeghol")
 # Parts that are meant to sit inside other parts.
 CONNECTORS = frozenset({"61332", "6558", "3673", "3749", "43093", "11214", "18651", "32054", "4274", "3713", "32123b",
                         "32062", "4519", "3705", "32073", "3706", "44294", "3707", "60485", "3708", "87083"})

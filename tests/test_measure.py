@@ -124,3 +124,9 @@ def test_profile_lists_the_width_ring_by_ring():
     assert rings[0][0] < measure.HUB_RADIUS and rings[0][2:] == (-10, 10)  # no geometry right on the axis
     assert any(r0 >= 30 and r1 <= 40 and (lo, hi) == (-18, 18) for r0, r1, lo, hi in rings)  # the rim the links ride on
     assert rings[-1][3] - rings[-1][2] < 20  # the teeth are thinner than the hub
+
+
+def test_axle_holes_drawn_with_reduced_primitives_are_holes():
+    # The 12-tooth gear and the brick with axle holes draw them with axl2hole and axl3hol2..9.
+    assert [h[0] for h in measure.hole_list("32270.dat")] == [((0.0, 0.0, -10.0), "Z")]
+    assert {h[0][0][0] for h in measure.hole_list("39789.dat") if h[0][1] == "Y"} == {-20.0, 0.0, 20.0}
