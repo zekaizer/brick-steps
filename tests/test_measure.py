@@ -87,12 +87,12 @@ def test_pin_shut_in_on_both_sides_cannot_be_inserted():
 def test_line_lists_holes_and_pins_on_it():
     text = model([f"0 0 0 0 {I} 32316.dat", f"0 0 0 0 {UP} 61332.dat", f"14 10 20 0 {ALONG_X} 32523.dat"])
     on_hole = measure.line_report(text, (0, 0, 0), "Y")
-    assert [h[0] for h in on_hole["holes"]] == ["32316#0"]
+    assert on_hole["holes"] == [("32316#0:2", -10, 10)]  # each hole as LABEL:J, the target `place --to` takes
     assert [c[0] for c in on_hole["connectors"]] == ["61332#1"]
     beside = measure.line_report(text, (0, 0, 20), "Y")
-    assert [h[0] for h in beside["holes"]] == ["32316#0"] and beside["connectors"] == []
+    assert [h[0] for h in beside["holes"]] == ["32316#0:3"] and beside["connectors"] == []
     across = measure.line_report(text, (10, 0, 0), "Y")
-    assert [h[0] for h in across["holes"]] == ["32523#2"]
+    assert across["holes"] == [("32523#2:1", 10, 30)]
 
 
 def test_where_gives_model_coordinates_of_a_part_inside_a_submodel():
@@ -124,3 +124,18 @@ def test_profile_lists_the_width_ring_by_ring():
     assert rings[0][0] < measure.HUB_RADIUS and rings[0][2:] == (-10, 10)  # no geometry right on the axis
     assert any(r0 >= 30 and r1 <= 40 and (lo, hi) == (-18, 18) for r0, r1, lo, hi in rings)  # the rim the links ride on
     assert rings[-1][3] - rings[-1][2] < 20  # the teeth are thinner than the hub
+
+
+def test_axle_holes_drawn_with_reduced_primitives_are_holes():
+    # The 12-tooth gear and the brick with axle holes draw them with axl2hole and axl3hol2..9.
+    assert [h[0] for h in measure.hole_list("32270.dat")] == [((0.0, 0.0, -10.0), "Z")]
+    assert {h[0][0][0] for h in measure.hole_list("39789.dat") if h[0][1] == "Y"} == {-20.0, 0.0, 20.0}
+
+
+def test_one_sided_connector_holes_are_holes():
+    # The large motor draws its holes with connhol3 ("Connector Hole One-Sided"), whose origin is 10 inside the face.
+    holes = dict(measure.hole_list("54675.dat"))
+    assert holes[((40.0, -20.0, 0.0), "Y")] == ("connhol3.dat",)  # the top of a hole through the body at x 40
+    assert holes[((40.0, -20.0, -20.0), "X")] == ("connhol3.dat",)  # a side hole, face at x 50
+    rot = ((0, -1, 0), (1, 0, 0), (0, 0, 1))  # the primitive's Y (the hole's axis) along -X
+    assert ("connhol3.dat", rot, (40, -20, -20)) in measure.SHAPES.hole_marks("54675.dat")
