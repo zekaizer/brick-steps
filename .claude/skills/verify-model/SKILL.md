@@ -1,6 +1,6 @@
 ---
 name: verify-model
-description: Check a Brick Steps model (models/<slug>/model.mpd, or any .mpd file) the way a builder would meet it, and keep the reports and pictures as evidence. Runs lc validate and the geometry checks in scripts/ldraw_measure.py (shared pin holes, overlaps, loose axles and gears, build order and insertion, balance, step sizes), then renders fixed views and close-ups with LeoCAD. Use before showing a model draft, after every model change, before setting status ready, and when asked whether a model can really be put together.
+description: Check a Brick Steps model (models/<slug>/model.mpd, or any .mpd file) the way a builder would meet it, and keep the reports and pictures as evidence. Runs lc validate and the geometry checks in scripts/ldraw_measure.py (shared pin holes, overlaps, loose axles and gears, build order and insertion, balance, step sizes, track loops), then renders fixed views and close-ups with LeoCAD. Use before showing a model draft, after every model change, before setting status ready, and when asked whether a model can really be put together.
 ---
 
 # Verify a model
@@ -22,7 +22,7 @@ $M/check.sh path/to/variant.mpd           # any .mpd file; lc validate is skippe
 uv run python $M/views.py plane-1 --out .verify/model-plane-1/views
 ```
 
-`check.sh` runs `lc validate` and `lc insertions`, then `ldraw_measure.py` `pins`, `overlap`, `axles`, `assembly`, `balance` and `steps`. It prints one summary line per check:
+`check.sh` runs `lc validate` and `lc insertions`, then `ldraw_measure.py` `pins`, `overlap`, `axles`, `assembly`, `balance`, `steps` and `tracks`. It prints one summary line per check:
 
 ```
 validate  plane-1: 0 error(s), 3 warning(s)
@@ -33,6 +33,7 @@ axles     3 axle finding(s)
 assembly  0 assembly finding(s)
 balance   centre of gravity is inside the contacts, 65 LDU from the nearest edge
 steps     87 steps, 0 above 10 parts
+tracks    no track: the model has no tread links (57518, 88323)
 evidence: .../.verify/model-plane-1
 ```
 
@@ -72,8 +73,15 @@ uv run python $M/views.py plane-1 --out .verify/model-plane-1/views --at 0 50 -3
 | assembly | `no-slide` | a part goes onto earlier pins but earlier parts block both ways along them | reorder: fit this part before what blocks it, or put the pins in with it |
 | balance | `OUTSIDE` or a small margin | the centre of gravity is outside or near the edge of the floor contacts | move weight (the hub, motors) or widen the stance; the masses are a rough table |
 | steps | `step N: K parts` | a step above 10 parts | split it; children's steps hold 2 to 6 parts (model-design skill) |
+| tracks | `slack S LDU: SHORT` | the links placed are shorter than the loop around the wheels' hinge circles | add a link, or move a wheel in; the loop is `2 x wheelbase + 10 links` for two sprockets |
+| tracks | `loose by more than a link` | one link fewer would still close the loop | take a link out, or let a sprung wheel take up the slack |
+| tracks | `OPEN between A and B` | two neighbouring links are further apart than one link reaches | regenerate the track (`scripts/gen_tank_*track.py`) for the wheels as they are now |
+| tracks | `INTERFERE A x B` (`close` when under 20 LDU apart) | two wheels of one track overlap at their rims | move one wheel; regenerate the track for the new place |
+| tracks | `IN BAND PART` | a part that is not a wheel of the track has vertices inside a link | move it out of the tread's width, or drive the sprocket's own axle instead of a gear beside it |
 
 `axles` counts a gear pinned to a neighbour through its own pin holes as held, and a rubber band as no stop.
+
+`tracks` groups the tread links by the submodel that places them. A wheel of a track is a gear, sprocket or wheel whose axis is parallel to the hinges, whose centre is inside the loop within 20 LDU of the links' middle plane, and whose rim reaches the links. The loop runs around each wheel at the link hinges' radius: 48.5 for the sprocket 57519 and, as tank 4 assumes, the 36-tooth gear 32498; any other wheel takes the distance to its nearest hinge (`links`). The pitch is 30 LDU, inferred and not checked on real links. A round part further than 20 LDU from the middle plane that reaches the links is in the band, as is any other part with a vertex inside a link's own box; faces that cross a link with no vertex inside it are missed.
 
 `assembly` follows the instruction steps and checks only straight pushes along the axes: a pin is pushed in along its own axis, and a part slides onto pins of strictly earlier steps. It cannot tell whether fingers reach, whether a part can be tilted in, or whether a beam flexes enough to snap over a pin.
 

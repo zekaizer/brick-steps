@@ -14,6 +14,8 @@
     uv run python scripts/ldraw_measure.py where SLUG LABEL...    model position and box of parts a report named
     uv run python scripts/ldraw_measure.py assembly SLUG      parts with nothing to hold them yet, pins that
                                                               cannot be pushed in, parts that cannot slide on
+    uv run python scripts/ldraw_measure.py tracks SLUG        per tread loop: wheels, loop, links, slack, wheels
+                                                              that run into each other, parts in the tread band
 
 Parts are looked up in ldraw/ and custom/. `overlap` compares axis-aligned boxes, so it reports
 candidates to look at, not proven collisions. Use `slice` on the larger part to see whether its
@@ -34,6 +36,7 @@ import sys
 from dataclasses import dataclass
 from pathlib import Path
 
+from lego_creator.tracks import tracks
 from lego_creator.geometry import (
     AXLES,
     BANDS,
@@ -560,12 +563,42 @@ def cmd_assembly(target: str) -> None:
     print(f"{len(report)} assembly finding(s)")
 
 
+def cmd_tracks(target: str) -> None:
+    found = tracks([(p.levels[-1][0], p) for p in placements(model_text(target))])
+    for t in found:
+        print(f"{t.name}: {t.links} links at ({t.centre[0]:.0f}, {t.centre[1]:.0f}, {t.centre[2]:.0f}), "
+              f"pitch {t.pitch:g}, placed {t.spacing:.2f} apart")
+        for w in t.wheels:
+            print(f"  wheel {'+'.join(w.labels)} at ({w.at[0]:.0f}, {w.at[1]:.0f}, {w.at[2]:.0f}): rim {w.rim:.1f}, "
+                  f"links at {w.wrap:.1f} ({w.wrap_from}){'' if w.on_loop else ', inside the loop'}")
+        if t.loop is None:
+            print(f"  loop unknown: {len(t.wheels)} wheel(s) found inside the links")
+        else:
+            state = "SHORT" if t.slack < 0 else "loose by more than a link" if t.slack >= t.pitch else "closes"
+            print(f"  loop {t.loop:.1f} LDU needs {t.loop / t.pitch:.2f} links; {t.links} x {t.pitch:g} = "
+                  f"{t.links * t.pitch:g}, slack {t.slack:.1f} LDU: {state}")
+        for a, b, d in t.gaps:
+            print(f"  OPEN between {a} and {b}: {d:.1f} LDU apart")
+        for c in t.clashes:
+            print(f"  {'INTERFERE' if c.gap < 0 else 'close'} {c.a} x {c.b}: rims {c.gap:.1f} LDU apart")
+        for i in t.intruders:
+            print(f"  IN BAND {i.label}: {i.vertices} vertices inside the links, {i.depth:.1f} LDU deep")
+    if not found:
+        print("no track: the model has no tread links (57518, 88323)")
+        return
+    slack = ", ".join("unknown" if t.slack is None else f"{t.slack:.1f}" for t in found)
+    print(f"{len(found)} track(s), slack {slack} LDU; {sum(len(t.gaps) for t in found)} gap(s), "
+          f"{sum(c.gap < 0 for t in found for c in t.clashes)} wheel interference(s), "
+          f"{sum(len(t.intruders) for t in found)} part(s) in a tread band")
+
+
 if __name__ == "__main__":
     commands = {"bbox": lambda a: cmd_bbox(a), "holes": lambda a: cmd_holes(*a), "slice": lambda a: cmd_slice(*a),
                 "overlap": lambda a: cmd_overlap(*a), "pins": lambda a: cmd_pins(*a), "axles": lambda a: cmd_axles(*a),
                 "balance": lambda a: cmd_balance(*a), "steps": lambda a: cmd_steps(*a),
                 "assembly": lambda a: cmd_assembly(*a), "line": lambda a: cmd_line(*a),
-                "where": lambda a: cmd_where(*a), "profile": lambda a: cmd_profile(*a)}
+                "where": lambda a: cmd_where(*a), "profile": lambda a: cmd_profile(*a),
+                "tracks": lambda a: cmd_tracks(*a)}
     if len(sys.argv) < 3 or sys.argv[1] not in commands:
         sys.exit(__doc__)
     commands[sys.argv[1]](sys.argv[2:])

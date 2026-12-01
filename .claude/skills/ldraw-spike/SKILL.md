@@ -75,6 +75,7 @@ uv run python scripts/ldraw_measure.py slice 54675 Z 60 150
 uv run python scripts/ldraw_measure.py profile 57519        # width ring by ring and the hub a bush meets
 uv run python scripts/ldraw_measure.py overlap <slug>
 uv run python scripts/ldraw_measure.py pins <slug>
+uv run python scripts/ldraw_measure.py tracks <slug>             # loop, links and slack of each track, wheels and parts in its way
 ```
 
 Hub, motor, frame and track holes are in [references/spike-parts.md](references/spike-parts.md).
