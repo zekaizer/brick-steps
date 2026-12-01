@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import functools
 import math
-from collections.abc import Container, Iterable, Iterator, Sequence
+from collections.abc import Callable, Container, Iterable, Iterator, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -143,24 +143,30 @@ class Shapes:
                         tuple(zip(js, ks))))
         return tuple(out)
 
-    def _holes(self, name: str) -> tuple[tuple[tuple[Vec, str], tuple[str, ...]], ...]:
-        """((position, axis letter), primitive names) of every hole in a part, in its own frame."""
-        found: dict[tuple, set[str]] = {}
+    def _primitives(self, name: str, match: Callable[[str], bool]) -> Iterator[tuple[str, Matrix, Vec]]:
+        """(file name, matrix, position) of every primitive `match` accepts, in the part's own frame; the walk
+        does not go into a primitive it accepts."""
 
-        def walk(name: str, m: Matrix, t: Vec) -> None:
+        def walk(name: str, m: Matrix, t: Vec) -> Iterator[tuple[str, Matrix, Vec]]:
             text = self._text(name)
             if text is None:
                 return
             for pos, n, child in refs(text):
                 world, at = compose(m, n), apply(m, t, pos)
                 base = child.replace("\\", "/").lower().rsplit("/", 1)[-1]
-                if base.startswith(HOLES):
-                    axis = [abs(world[i][1]) for i in range(3)]
-                    found.setdefault((tuple(round(c, 1) for c in at), "XYZ"[axis.index(max(axis))]), set()).add(base)
+                if match(base):
+                    yield base, world, at
                 else:
-                    walk(child, world, at)
+                    yield from walk(child, world, at)
 
-        walk(name, IDENTITY, (0, 0, 0))
+        yield from walk(name, IDENTITY, (0, 0, 0))
+
+    def _holes(self, name: str) -> tuple[tuple[tuple[Vec, str], tuple[str, ...]], ...]:
+        """((position, axis letter), primitive names) of every hole in a part, in its own frame."""
+        found: dict[tuple, set[str]] = {}
+        for base, world, at in self._primitives(name, lambda base: base.startswith(HOLES)):
+            axis = [abs(world[i][1]) for i in range(3)]
+            found.setdefault((tuple(round(c, 1) for c in at), "XYZ"[axis.index(max(axis))]), set()).add(base)
         return tuple((k, tuple(sorted(v))) for k, v in sorted(found.items(), key=lambda kv: (kv[0][1], kv[0][0])))
 
 
