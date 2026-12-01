@@ -93,7 +93,7 @@ Do not use these aliases: `54696c01` (moved to 54696p01c01) and `u9393c01` (move
 | bent beams 53.13° `32271` (7 + 3), `32348` (4 + 4), `6629` (6 + 4) | holes along Y; the long arm along +Z from the origin, every 20, to the corner (z 120, 60, 100), then two holes towards +X at (16, corner + 12) and (32, corner + 24): the short arm leaves at 53.13° (3-4-5 triangle). Both end holes are axle holes. Chained so the next beam's first three holes lie on the short arm, every direction stays rational: 53.13° then 0° then -53.13° (0.6/0.8, 0.96/0.28 steps) |
 | connector block `39793` (3 x 3) standing, Rz+90 | its five through holes run along X in a cross: (y, z), (y ± 20, z), (y, z ± 20); the two holes on each 60-wide face run along Y at (y ± 30, z ± 20), so it stands on a frame on two pins and carries axles 50 above the frame's top |
 | tooth `48267` | axle hole along Y at the origin (20 long, radius 9), blade along -Z to -48, 18 wide |
-| axle pin `3749` | along X: axle end from -20 to 0, pin end from 0 to 20 |
+| axle pin `3749` | along X: pin end from -20 to 0, axle end from 0 to 19.5. Only the axle end fits an axle hole; `ldraw_measure.py joints` reports a pin end drawn in one as `pin-in-axle-hole` |
 | wedge belt wheel `4185a` | axis Z, radius 30, 10 thick. Axle hole at the centre and six pin holes at radius 20, every 60° from (0, ±20); the web around them is 6 thick |
 | 3L axle pin `18651` | along X. Pin from x -30 to -10, collar at -10, 2L axle from -10 to 30 |
 | small wheel `56903` with tyre `61254` | axis Z, both at the same origin. Rim radius 21, 20 wide; tyre radius 30, 18 wide |
