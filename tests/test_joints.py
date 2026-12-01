@@ -308,3 +308,47 @@ def test_three_gears_meshing_in_a_ring_are_jammed():
     text = model(f"0 0 -30 0 {FLAT} 32270.dat", f"0 30 -30 0 {FLAT} 32270.dat", f"0 15 -30 {h} {FLAT} 32270.dat")
     r = joints.gear_report(joints.load(text, SHAPES))
     assert len(r.meshes) == 3 and [j[0] for j in r.jammed] == ["cycle"]
+
+
+# A gear in a `0 !LC TURN` sub-assembly meshing a gear held outside it: a swing drive.
+
+def test_excavator_swing_motor_walks_the_upper_body_around_the_fixed_ring():
+    # spec (excavator-1): the swing motor's 20-tooth gear meshes the 60-tooth turntable ring fixed to the
+    # undercarriage, so the motor turns the whole upper body, a third of a turn for each motor turn.
+    if not (ROOT / "models" / "excavator-1" / "model.mpd").exists():
+        pytest.skip("excavator-1 is not on this branch")
+    r = joints.gear_report(joints.load(real("excavator-1"), SHAPES))
+    assert r.jammed == []
+    [swing] = [t for t in r.trains if t.port == "C" and t.wheels == ("upper.ldr#62",)]
+    assert swing.ratio == Fraction(1, 3) and swing.sense == "same"
+
+
+# The frame: a large motor with a 36-tooth gear pinned on its top through two pin holes, axis Y at x -40 z 100.
+FRAME = [f"0 0 0 0 {I} 54675.dat", f"0 -40 -30 80 {UP} 61332.dat", f"0 -40 -30 120 {UP} 61332.dat",
+         "0 -40 -40 100 0 1 0 0 0 1 1 0 0 32498.dat"]
+# A second large motor whose 12-tooth output gear meshes the 36-tooth one, 1.25 * (12 + 36) = 60 away at x 20.
+SWING = [f"0 20 40 100 {I} 54675.dat", f"0 20 -20 100 {UP} 4519.dat", f"0 20 -40 100 {FLAT} 32270.dat"]
+ON_RING = "0 !LC TURN 0 1 0 -40 0 100 -180 180 arm"  # about the 36-tooth gear's axis
+
+
+def swing(*subs, main=("16 0 0 0 " + I + " arm.ldr",)):
+    """FRAME in the main model, then `subs` as (name, lines) submodels; arm.ldr holds SWING by default."""
+    extra = "".join(f"0 FILE {name}\n" + "".join(x + "\n" for x in lines) + "0 NOFILE\n" for name, lines in subs)
+    return joints.gear_report(joints.load(model(*FRAME, *main, extra=extra), SHAPES))
+
+
+def arm(turn=ON_RING):
+    return ("arm.ldr", [turn, *(f"1 {line}" for line in SWING)])
+
+
+def test_a_motor_in_a_turn_walks_its_gear_around_a_held_gear_on_the_turn_axis():
+    r = swing(arm())
+    assert r.jammed == []
+    [walk] = [t for t in r.trains if t.wheels == ("arm.ldr#4",)]
+    # The held gear stays still, so the arm turns as the 12-tooth gear walks around 36 teeth: 12/36 of a turn,
+    # the same way as the motor turns its gear.
+    assert walk.ratio == Fraction(1, 3) and walk.sense == "same"
+    assert abs(walk.omega[1] + 1 / 3) < 1e-9 and walk.omega[0] == walk.omega[2] == 0
+    assert "arm.ldr#4/54675#0" in walk.members and not any(m.startswith("54675") for m in walk.members)
+    [gear] = [t for t in r.trains if t.wheels == ("arm.ldr#4/32270#2",)]
+    assert gear.ratio == 1 and gear.sense == "same"
