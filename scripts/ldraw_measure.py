@@ -56,7 +56,7 @@ from lego_creator.geometry import (
     first_blocker,
     refs,
 )
-from lego_creator.placement import Joint, Refusal, join_note, joints, place, type1
+from lego_creator.placement import Joint, Refusal, join_note, joints, off_grid, place, type1
 
 ROOT = Path(__file__).resolve().parents[1]
 ROOTS = (ROOT / "ldraw", ROOT / "custom")
@@ -583,6 +583,7 @@ def place_report(text: str, part: str, *, hole: int | None = None, to: str | Non
     found, skipped = place(joint, target, along=along, flush=flush, face=face, rotation=rot)
     line = line_report(text, world.centre, "XYZ"[world.axis]) if world else None
     return {"joint": joint, "target": target, "frame": frame, "note": note, "skipped": skipped, "line": line,
+            "warnings": [w for p in found if (w := off_grid(p, target.axis))],
             "placements": [(p, type1(color, p, part + ".dat")) for p in found]}
 
 
@@ -612,6 +613,8 @@ def cmd_place(args: list[str]) -> None:
                          rot=a.rot, color=a.color)
     except Refusal as e:
         sys.exit(f"refused: {e}")
+    for w in r["warnings"]:
+        print(f"warning: {w}", file=sys.stderr)
     if a.rot:
         print(r["placements"][0][1])
         return

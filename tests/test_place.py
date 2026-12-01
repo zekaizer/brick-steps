@@ -257,3 +257,26 @@ def test_holes_lists_the_numbered_joints_place_takes(capsys):
     lines = capsys.readouterr().out.splitlines()
     assert lines[0] == "  0  pin hole along Y at (0, 0, -60), Y -10..10" and len(lines) == 7
     assert "ldraw_measure.py joints" not in measure.__doc__  # the name is left to a model-wide joint graph
+
+
+def test_a_one_sided_hole_is_measured_from_its_opening():
+    # the motor's side hole is a bore 18 deep open at y 50 (world); a beam centred on it sits on the grid at y 40,
+    # half a module in from the opening, where a pin seated flush at the face has its middle
+    report = measure.place_report(measure.model_text("tank-1"), "32524", hole=0, to="54675#6:0", rot="identity")
+    assert report["target"].span == (32, 50) and report["target"].centre[1] == 40
+    assert [line for _, line in report["placements"]] == ["1 16 -60 40 40 1 0 0 0 1 0 0 0 1 32524.dat"]
+    assert report["warnings"] == []
+    under = {j.index: j for j in measure.part_joints("54675")}[hole("54675", 40, 30, 0)]
+    assert (under.span, under.centre) == ((12, 30), (40, 20, 0))
+
+
+def test_a_position_off_the_grid_along_the_axis_is_warned():
+    # tank-1's half bushes sit half a module off the grid on purpose: reproduced, with the warning
+    want = file_line("tank-1", "1 14 135 0 0 0 0 1 0 1 0 -1 0 0 32123b.dat")
+    report = measure.place_report(measure.model_text("tank-1"), "32123b", to="3713#18", flush=1, rot="Ry+90",
+                                  color="14")
+    assert [line for _, line in report["placements"]] == [want]
+    assert report["warnings"] == ["Ry+90: X 135 is 5 LDU off the 10 LDU grid along the joint's axis"]
+    on_grid = measure.place_report(measure.model_text("tank-1"), "3713", hole=0, to=f"54675#7:{hole('54675', 0, -50, 0)}",
+                                   flush=1)
+    assert on_grid["warnings"] == []

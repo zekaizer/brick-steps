@@ -16,6 +16,7 @@ AXLE_HOLES = ("axlehol", "axl2hole", "axl3hol")
 # Axle pins: one end a pin, the other an axle.
 MIXED = frozenset({"3749", "43093", "11214", "18651"})
 MODULE = 20  # depth assumed for a hole drawn with a face ring at one end only
+GRID = 10  # half a module: where a part's origin usually sits along a joint's axis
 JOIN_GAP = 18  # face rings this close on one line are the two ends of one hole
 
 # Both tables of the ldraw-spike skill, in its order; tests/test_place.py keeps them equal.
@@ -45,7 +46,7 @@ class Refusal(ValueError):
 class Joint:
     part: str
     index: int
-    centre: Vec
+    centre: Vec  # the along-axis reference: mid-span, or half a module in from the opening of a hole open at one end
     axis: int  # 0, 1 or 2: the frame axis the joint runs along
     kind: str | None  # "pin", "axle" or "mixed" (axle pin); None for a bare point
     shaft: bool  # a pin or axle itself rather than a hole
@@ -128,7 +129,9 @@ def joints(shapes: Shapes, name: str) -> tuple[Joint, ...]:
                     lo, faces = hi - MODULE, (False, True)
             kind = "axle" if any(s[4] == "axle" for s in group) else "pin"
             centre = [pj, pk]
-            centre.insert(axis, (lo + hi) / 2)
+            # Open at one end: the reference is where the middle of a module seated flush at the opening sits.
+            seat = lo + MODULE / 2 if faces == (True, False) else hi - MODULE / 2 if faces == (False, True) else None
+            centre.insert(axis, (lo + hi) / 2 if seat is None else seat)
             found.append(((axis, tuple(centre)), kind, (lo, hi), faces, assumed))
     found.sort(key=lambda f: f[0])
     return tuple(Joint(part, i, _clean(c), axis, kind, False, (_clean1(lo), _clean1(hi)), faces, assumed)
@@ -196,7 +199,8 @@ def place(joint: Joint, target: Joint, *, along: float = 0.0, flush: int = 0, fa
                               f"{'XYZ'[[abs(c) for c in column].index(1)]}, not {'XYZ'[a]}")
             continue
         placed = joint.moved(rot, (0.0, 0.0, 0.0))  # spans relative to the part's origin
-        half = (placed.span[1] - placed.span[0]) / 2
+        c = placed.centre[a]
+        rel = (placed.span[0] - c, placed.span[1] - c)  # the joint's span around its reference
         if flush:
             ours, theirs = (0, 1) if flush > 0 else (1, 0)
             if not (placed.faces[ours] and target.faces[theirs]):
@@ -204,7 +208,7 @@ def place(joint: Joint, target: Joint, *, along: float = 0.0, flush: int = 0, fa
                 skipped.append(f"{name}: the touching end of joint {which.index} of {which.part or 'the target'} "
                                f"is inside the part{f' (depth {MODULE} assumed)' if which.assumed else ''}")
                 continue
-            mid = target.span[1] + half if flush > 0 else target.span[0] - half
+            mid = target.span[1] - rel[0] if flush > 0 else target.span[0] - rel[1]
         elif face:
             mid = target.span[1] if face > 0 else target.span[0]
         else:
@@ -212,12 +216,21 @@ def place(joint: Joint, target: Joint, *, along: float = 0.0, flush: int = 0, fa
         goal = list(target.centre)
         goal[a] = mid
         position = _clean([goal[r] - placed.centre[r] for r in range(3)])
-        out.append(Placement(name, rot, position, (_clean1(mid - half), _clean1(mid + half))))
+        out.append(Placement(name, rot, position, (_clean1(mid + rel[0]), _clean1(mid + rel[1]))))
     if not out and rotation is not None:
         raise Refusal(skipped[0])
     if not out and not skipped:
         raise Refusal(f"no table rotation turns local {'XYZ'[joint.axis]} of {joint.part} onto {'XYZ'[a]}")
     return out, skipped
+
+
+def off_grid(p: Placement, axis: int) -> str | None:
+    """Why the placement's position along `axis` is off the 10 LDU grid, if it is."""
+    v = p.position[axis]
+    off = abs(v - round(v / GRID) * GRID)
+    if off < 1e-6:
+        return None
+    return f"{p.rotation}: {'XYZ'[axis]} {num(v)} is {num(off)} LDU off the {GRID} LDU grid along the joint's axis"
 
 
 def num(v: float) -> str:
