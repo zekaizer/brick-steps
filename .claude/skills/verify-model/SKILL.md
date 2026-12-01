@@ -1,6 +1,6 @@
 ---
 name: verify-model
-description: Check a Brick Steps model (models/<slug>/model.mpd, or any .mpd file) the way a builder would meet it, and keep the reports and pictures as evidence. Runs lc validate and the geometry checks in scripts/ldraw_measure.py (shared pin holes, overlaps, loose axles and gears, build order and insertion, balance, step sizes, track loops), then renders fixed views and close-ups with LeoCAD. Use before showing a model draft, after every model change, before setting status ready, and when asked whether a model can really be put together.
+description: Check a Brick Steps model (models/<slug>/model.mpd, or any .mpd file) the way a builder would meet it, and keep the reports and pictures as evidence. Runs lc validate and the geometry checks in scripts/ldraw_measure.py (shared pin holes, overlaps, loose axles and gears, build order and insertion, balance, step sizes, track loops, cable reach), then renders fixed views and close-ups with LeoCAD. Use before showing a model draft, after every model change, before setting status ready, and when asked whether a model can really be put together.
 ---
 
 # Verify a model
@@ -22,7 +22,7 @@ $M/check.sh path/to/variant.mpd           # any .mpd file; lc validate is skippe
 uv run python $M/views.py plane-1 --out .verify/model-plane-1/views
 ```
 
-`check.sh` runs `lc validate` and `lc insertions`, then `ldraw_measure.py` `pins`, `overlap`, `axles`, `assembly`, `balance`, `steps` and `tracks`. It prints one summary line per check:
+`check.sh` runs `lc validate` and `lc insertions`, then `ldraw_measure.py` `pins`, `overlap`, `axles`, `assembly`, `balance`, `steps`, `tracks` and `cables`. It prints one summary line per check:
 
 ```
 validate  plane-1: 0 error(s), 3 warning(s)
@@ -34,6 +34,7 @@ assembly  0 assembly finding(s)
 balance   centre of gravity is inside the contacts, 65 LDU from the nearest edge
 steps     87 steps, 0 above 10 parts
 tracks    no track: the model has no tread links (57518, 88323)
+cables    2 port(s): 0 short, 0 of unknown cable length
 evidence: .../.verify/model-plane-1
 ```
 
@@ -78,10 +79,16 @@ uv run python $M/views.py plane-1 --out .verify/model-plane-1/views --at 0 50 -3
 | tracks | `OPEN between A and B` | two neighbouring links are further apart than one link reaches | regenerate the track (`scripts/gen_tank_*track.py`) for the wheels as they are now |
 | tracks | `INTERFERE A x B` (`close` when under 20 LDU apart) | two wheels of one track overlap at their rims | move one wheel; regenerate the track for the new place |
 | tracks | `IN BAND PART` | a part that is not a wheel of the track has vertices inside a link | move it out of the tread's width, or drive the sprocket's own axle instead of a gear beside it |
+| cables | `SHORT by N LDU` | the way from the device's cable exit to its port, around the hub, is longer than the cable | move the device or the hub closer, or choose another port on the device's side |
+| cables | `cable length unknown: needs at least N LDU` | no published length for this cable (the LMS-ESP32's LPUP cable) | measure the real cable; write the result in the model's `spec.md` |
+| cables | `cable from the part's origin` | `cables.py` has no exit point for this part | the distance is measured from the part's centre; find where its cable leaves before trusting a small margin |
+| cables | `turns with SUB, so the cable twists` | the device turns with a `0 !LC TURN` submodel that the hub does not | limit the turn, or give the cable slack for the whole range |
 
 `axles` counts a gear pinned to a neighbour through its own pin holes as held, and a rubber band as no stop.
 
 `tracks` groups the tread links by the submodel that places them. A wheel of a track is a gear, sprocket or wheel whose axis is parallel to the hinges, whose centre is inside the loop within 20 LDU of the links' middle plane, and whose rim reaches the links. The loop runs around each wheel at the link hinges' radius: 48.5 for the sprocket 57519 and, as tank 4 assumes, the 36-tooth gear 32498; any other wheel takes the distance to its nearest hinge (`links`). The pitch is 30 LDU, inferred and not checked on real links. A round part further than 20 LDU from the middle plane that reaches the links is in the band, as is any other part with a vertex inside a link's own box; faces that cross a link with no vertex inside it are missed.
+
+`cables` pairs each `0 !LC PORT` line with its device as `lc validate` does, in any submodel at any depth, and the first hub holds the sockets. The path is the shortest way from the device's cable exit to the socket that stays outside the hub's bounding box; every other part (motor bodies, frames, the turret) is ignored, so a real cable needs more. The plug counts as cable. Cable lengths come from LEGO Education's specification sheets (ldraw-spike skill, `references/spike-parts.md`).
 
 `assembly` follows the instruction steps and checks only straight pushes along the axes: a pin is pushed in along its own axis, and a part slides onto pins of strictly earlier steps. It cannot tell whether fingers reach, whether a part can be tilted in, or whether a beam flexes enough to snap over a pin.
 
