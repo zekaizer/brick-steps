@@ -10,7 +10,7 @@
     uv run python scripts/ldraw_measure.py axles SLUG         axles that stop at a face; gears that can come off or have play
     uv run python scripts/ldraw_measure.py balance SLUG       rough centre of gravity against the floor contacts
     uv run python scripts/ldraw_measure.py steps SLUG [MAX]   parts per instruction step, steps above MAX (10)
-    uv run python scripts/ldraw_measure.py line SLUG X Y Z AXIS   parts with holes on that line, pins already on it
+    uv run python scripts/ldraw_measure.py line SLUG X Y Z AXIS   holes on that line as LABEL:J with their spans, pins on it
     uv run python scripts/ldraw_measure.py where SLUG LABEL...    model position and box of parts a report named
     uv run python scripts/ldraw_measure.py joints PART        numbered holes (or the shaft of a pin or axle) for `place`
     uv run python scripts/ldraw_measure.py place SLUG PART [--hole I] (--to LABEL:J | --at X Y Z --axis A [--in SUB])
@@ -33,6 +33,7 @@ past every part placed before it. `balance` weighs parts from a rough table and 
 """
 from __future__ import annotations
 
+import functools
 import math
 import sys
 from dataclasses import dataclass
@@ -498,7 +499,8 @@ def where_report(text: str, labels: list[str]) -> list[tuple[str, tuple, tuple, 
 
 
 def line_report(text: str, point: tuple[float, float, float], axis: str) -> dict:
-    """Parts with holes on the line through `point` along `axis`, and the pins or axles already on it."""
+    """Holes on the line through `point` along `axis`, as (LABEL:J, low, high) the way `place --to` names them,
+    and the pins or axles already on it."""
     ps = placements(text)
     i = "XYZ".index(axis.upper())
     j, k = [x for x in range(3) if x != i]
@@ -508,20 +510,22 @@ def line_report(text: str, point: tuple[float, float, float], axis: str) -> dict
             if p.axis(0) == i and abs(p.pos[j] - point[j]) < 1 and abs(p.pos[k] - point[k]) < 1:
                 connectors.append((p.label, *p.ends(i)))
             continue
-        along = []
-        for (pos, letter), _ in hole_list(p.name):
-            if abs(p.rot[i]["XYZ".index(letter)]) < 0.999:
-                continue
-            w = apply(p.rot, p.pos, pos)
-            if abs(w[j] - point[j]) < 1 and abs(w[k] - point[k]) < 1:
-                along.append(w[i])
-        if along:
-            holes.append((p.label, min(along), max(along)))
+        for joint in _joints(p.name):
+            if abs(abs(p.rot[i][joint.axis]) - 1) > 1e-6:
+                continue  # not along this axis, or tilted off it (a tread link around a sprocket)
+            w = joint.moved(p.rot, p.pos)
+            if abs(w.centre[j] - point[j]) < 1 and abs(w.centre[k] - point[k]) < 1:
+                holes.append((f"{p.label}:{joint.index}", *w.span))
     return {"holes": sorted(holes, key=lambda h: h[1]), "connectors": sorted(connectors, key=lambda c: c[1])}
 
 
+@functools.lru_cache(maxsize=None)
+def _joints(name: str) -> tuple[Joint, ...]:
+    return joints(SHAPES, name)
+
+
 def part_joints(part: str) -> tuple[Joint, ...]:
-    return joints(SHAPES, part + ".dat")
+    return _joints(part + ".dat")
 
 
 def _ref_in_frame(text: str, label: str) -> tuple[str, str, Matrix, tuple[float, float, float]]:
@@ -624,7 +628,7 @@ def cmd_place(args: list[str]) -> None:
         print(f"skipped  {s}")
     if r["line"]:
         for label, lo, hi in r["line"]["holes"]:
-            print(f"on line  hole {label} {lo:.0f}..{hi:.0f}")
+            print(f"on line  hole {label}  {lo:.0f}..{hi:.0f}")
         for label, lo, hi in r["line"]["connectors"]:
             print(f"on line  pin  {label} {lo:.0f}..{hi:.0f}")
 
@@ -655,10 +659,10 @@ def cmd_steps(target: str, most: str = "10") -> None:
 def cmd_line(target: str, x: str, y: str, z: str, axis: str) -> None:
     report = line_report(model_text(target), (float(x), float(y), float(z)), axis)
     for label, lo, hi in report["holes"]:
-        print(f"hole  {label}  {axis.upper()} {lo:.0f}" + (f"..{hi:.0f}" if hi != lo else ""))
+        print(f"hole  {label}  {axis.upper()} {lo:.0f}..{hi:.0f}")
     for label, lo, hi in report["connectors"]:
         print(f"pin   {label}  {axis.upper()} {lo:.0f}..{hi:.0f}")
-    print(f"{len(report['holes'])} part(s) with holes on the line, {len(report['connectors'])} pin(s) or axle(s) on it")
+    print(f"{len(report['holes'])} hole(s) on the line, {len(report['connectors'])} pin(s) or axle(s) on it")
 
 
 def cmd_where(target: str, *labels: str) -> None:

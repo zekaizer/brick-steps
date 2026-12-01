@@ -136,7 +136,11 @@ def test_candidates_list_every_table_rotation_that_lines_the_axes_up():
     assert names == ["identity", "Ry180", "Rx+90", "Rx-90", "Rx180"]
     assert all(p.position == (0, -40, 0) for p, _ in report["placements"])
     # what is already on that line in the model, as the `line` command reports it
-    assert {"54675#6", "32524#0", "54675#7"} <= {h[0] for h in report["line"]["holes"]}
+    on_line = {h[0]: h[1:] for h in report["line"]["holes"]}
+    # the same joints and spans `place` works with: the motors' one-sided bores, the beam's hole
+    assert on_line[f"32524#0:{hole('32524', 0, 0, -60)}"] == (-10, 10)
+    assert on_line[f"54675#6:{hole('54675', 40, 30, 0)}"] == (-28, -10)
+    assert on_line[f"54675#7:{hole('54675', -40, 30, 0)}"] == (10, 28)
     assert [c[0] for c in report["line"]["connectors"]] == ["6558#1"]
 
 

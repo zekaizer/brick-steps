@@ -87,12 +87,12 @@ def test_pin_shut_in_on_both_sides_cannot_be_inserted():
 def test_line_lists_holes_and_pins_on_it():
     text = model([f"0 0 0 0 {I} 32316.dat", f"0 0 0 0 {UP} 61332.dat", f"14 10 20 0 {ALONG_X} 32523.dat"])
     on_hole = measure.line_report(text, (0, 0, 0), "Y")
-    assert [h[0] for h in on_hole["holes"]] == ["32316#0"]
+    assert on_hole["holes"] == [("32316#0:2", -10, 10)]  # each hole as LABEL:J, the target `place --to` takes
     assert [c[0] for c in on_hole["connectors"]] == ["61332#1"]
     beside = measure.line_report(text, (0, 0, 20), "Y")
-    assert [h[0] for h in beside["holes"]] == ["32316#0"] and beside["connectors"] == []
+    assert [h[0] for h in beside["holes"]] == ["32316#0:3"] and beside["connectors"] == []
     across = measure.line_report(text, (10, 0, 0), "Y")
-    assert [h[0] for h in across["holes"]] == ["32523#2"]
+    assert across["holes"] == [("32523#2:1", 10, 30)]
 
 
 def test_where_gives_model_coordinates_of_a_part_inside_a_submodel():
