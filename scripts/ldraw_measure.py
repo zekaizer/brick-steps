@@ -1,7 +1,8 @@
 """Measure LDraw parts and models before placing or reviewing them. Part geometry is lego_creator.geometry.
 
     uv run python scripts/ldraw_measure.py bbox PART...       bounding box of each part
-    uv run python scripts/ldraw_measure.py holes PART         pin/axle hole positions and axes
+    uv run python scripts/ldraw_measure.py holes PART         numbered holes (or the shaft of a pin or axle): kind, axis,
+                                                              centre and span, the joints `place` takes
     uv run python scripts/ldraw_measure.py slice PART AXIS LO HI   bounding box of the geometry between LO and HI
     uv run python scripts/ldraw_measure.py profile PART [AXIS]     width along a wheel's axis (Z) ring by ring, and
                                                                    its hub, where a bush on the axle stops it
@@ -12,7 +13,6 @@
     uv run python scripts/ldraw_measure.py steps SLUG [MAX]   parts per instruction step, steps above MAX (10)
     uv run python scripts/ldraw_measure.py line SLUG X Y Z AXIS   holes on that line as LABEL:J with their spans, pins on it
     uv run python scripts/ldraw_measure.py where SLUG LABEL...    model position and box of parts a report named
-    uv run python scripts/ldraw_measure.py joints PART        numbered holes (or the shaft of a pin or axle) for `place`
     uv run python scripts/ldraw_measure.py place SLUG PART [--hole I] (--to LABEL:J | --at X Y Z --axis A [--in SUB])
             [--along D | --flush +|- | --face +|-] [--rot NAME] [--color C]
                                                               type 1 lines that put joint I on joint J's line
@@ -131,8 +131,8 @@ def cmd_profile(part: str, axis: str = "Z") -> None:
 
 
 def cmd_holes(part: str) -> None:
-    for (at, axis), names in hole_list(part + ".dat"):
-        print(f"axis {axis}  at {at}  {', '.join(names)}")
+    for j in part_joints(part):
+        print(f"{j.index:3}  {j.describe()}")
 
 
 def model_text(target: str) -> str:
@@ -551,9 +551,9 @@ def _joint(part: str, index: int | None) -> Joint:
     if index is None:
         if len(found) == 1:
             return found[0]
-        raise Refusal(f"give --hole: {part} has {len(found)} joints (see `joints {part}`)")
+        raise Refusal(f"give --hole: {part} has {len(found)} joints (see `holes {part}`)")
     if not 0 <= index < len(found):
-        raise Refusal(f"no joint {index} on {part}: it has {len(found)} (see `joints {part}`)")
+        raise Refusal(f"no joint {index} on {part}: it has {len(found)} (see `holes {part}`)")
     return found[index]
 
 
@@ -584,11 +584,6 @@ def place_report(text: str, part: str, *, hole: int | None = None, to: str | Non
     line = line_report(text, world.centre, "XYZ"[world.axis]) if world else None
     return {"joint": joint, "target": target, "frame": frame, "note": note, "skipped": skipped, "line": line,
             "placements": [(p, type1(color, p, part + ".dat")) for p in found]}
-
-
-def cmd_joints(part: str) -> None:
-    for j in part_joints(part):
-        print(f"{j.index:3}  {j.describe()}")
 
 
 def cmd_place(args: list[str]) -> None:
@@ -685,8 +680,7 @@ if __name__ == "__main__":
                 "overlap": lambda a: cmd_overlap(*a), "pins": lambda a: cmd_pins(*a), "axles": lambda a: cmd_axles(*a),
                 "balance": lambda a: cmd_balance(*a), "steps": lambda a: cmd_steps(*a),
                 "assembly": lambda a: cmd_assembly(*a), "line": lambda a: cmd_line(*a),
-                "where": lambda a: cmd_where(*a), "profile": lambda a: cmd_profile(*a),
-                "joints": lambda a: cmd_joints(*a), "place": cmd_place}
+                "where": lambda a: cmd_where(*a), "profile": lambda a: cmd_profile(*a), "place": cmd_place}
     if len(sys.argv) < 3 or sys.argv[1] not in commands:
         sys.exit(__doc__)
     commands[sys.argv[1]](sys.argv[2:])

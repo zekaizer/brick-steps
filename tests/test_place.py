@@ -250,3 +250,10 @@ def test_an_unknown_label_lists_the_labels_of_that_part():
         placed("tank-1", "6558", to="54675#0:0")
     with pytest.raises(SystemExit, match="no part labelled 3001#0. No 3001 in this model"):
         placed("tank-1", "6558", to="3001#0:0")
+
+
+def test_holes_lists_the_numbered_joints_place_takes(capsys):
+    measure.cmd_holes("32524")
+    lines = capsys.readouterr().out.splitlines()
+    assert lines[0] == "  0  pin hole along Y at (0, 0, -60), Y -10..10" and len(lines) == 7
+    assert "ldraw_measure.py joints" not in measure.__doc__  # the name is left to a model-wide joint graph
