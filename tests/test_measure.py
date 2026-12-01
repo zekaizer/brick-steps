@@ -210,7 +210,7 @@ def test_balance_motion_command_names_the_pose_that_tips(tmp_path, capsys):
 
 
 @pytest.mark.parametrize("command", ["overlap", "pins", "axles", "balance", "balance-motion", "steps", "assembly",
-                                     "clearance", "access", "joints", "gears"])
+                                     "clearance", "access", "joints", "gears", "tracks", "cables"])
 def test_every_model_command_runs_from_the_command_line(command):
     import subprocess
     run = subprocess.run([sys.executable, str(ROOT / "scripts" / "ldraw_measure.py"), command, "tank-1"],

@@ -43,7 +43,7 @@ else
   echo "validate  skipped: $name is a file, not a slug"
   echo "insertions skipped: $name is a file, not a slug"
 fi
-for check in pins overlap axles assembly balance balance-motion steps clearance access joints gears; do
+for check in pins overlap axles assembly balance balance-motion steps clearance access joints gears tracks cables; do
   run "$check" uv run python scripts/ldraw_measure.py "$check" "$target"
 done
 echo "evidence: $out"

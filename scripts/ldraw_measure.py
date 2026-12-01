@@ -27,6 +27,10 @@
     uv run python scripts/ldraw_measure.py joints SLUG        parts joined to nothing, hinges no 0 !LC TURN declares,
                                                               parts held by a single joint
     uv run python scripts/ldraw_measure.py gears SLUG         meshes, idle and jammed gears, each motor's trains
+    uv run python scripts/ldraw_measure.py tracks SLUG        per tread loop: wheels, loop, links, slack, wheels
+                                                              that run into each other, parts in the tread band
+    uv run python scripts/ldraw_measure.py cables SLUG        per hub port: device, distance to the socket, path
+                                                              around the hub, cable length, margin
 
 Parts are looked up in ldraw/ and custom/. `overlap` compares axis-aligned boxes, so it reports
 candidates to look at, not proven collisions. Use `slice` on the larger part to see whether its
@@ -52,6 +56,8 @@ from pathlib import Path
 
 from lego_creator import joints
 from lego_creator import clearance
+from lego_creator.cable_reach import LDU_PER_MM, cable_reach
+from lego_creator.tracks import tracks
 from lego_creator.geometry import (
     AXLES,
     BANDS,
@@ -815,6 +821,63 @@ def cmd_balance_motion(target: str) -> None:
         print(f"no 0 !LC TURN sub-assembly; as drawn: {told(sweep.rest)}")
         return
     print(f"worst of {sweep.poses} pose(s), {sweep.step:g}° apart, at {angles(sweep.worst)}: {told(sweep.worst)}")
+def cmd_tracks(target: str) -> None:
+    found = tracks([(p.levels[-1][0], p) for p in placements(model_text(target))])
+    for t in found:
+        print(f"{t.name}: {t.links} links at ({t.centre[0]:.0f}, {t.centre[1]:.0f}, {t.centre[2]:.0f}), "
+              f"pitch {t.pitch:g}, placed {t.spacing:.2f} apart")
+        for w in t.wheels:
+            print(f"  wheel {'+'.join(w.labels)} at ({w.at[0]:.0f}, {w.at[1]:.0f}, {w.at[2]:.0f}): rim {w.rim:.1f}, "
+                  f"links at {w.wrap:.1f} ({w.wrap_from}){'' if w.on_loop else ', inside the loop'}")
+        if t.loop is None:
+            print(f"  loop unknown: {len(t.wheels)} wheel(s) found inside the links")
+        else:
+            state = "SHORT" if t.slack < 0 else "loose by more than a link" if t.slack >= t.pitch else "closes"
+            print(f"  loop {t.loop:.1f} LDU needs {t.loop / t.pitch:.2f} links; {t.links} x {t.pitch:g} = "
+                  f"{t.links * t.pitch:g}, slack {t.slack:.1f} LDU: {state}")
+        for a, b, d in t.gaps:
+            print(f"  OPEN between {a} and {b}: {d:.1f} LDU apart")
+        for c in t.clashes:
+            print(f"  {'INTERFERE' if c.gap < 0 else 'close'} {c.a} x {c.b}: rims {c.gap:.1f} LDU apart")
+        for i in t.intruders:
+            print(f"  IN BAND {i.label}: {i.vertices} vertices inside the links, {i.depth:.1f} LDU deep")
+    if not found:
+        print("no track: the model has no tread links (57518, 88323)")
+        return
+    slack = ", ".join("unknown" if t.slack is None else f"{t.slack:.1f}" for t in found)
+    print(f"{len(found)} track(s), slack {slack} LDU; {sum(len(t.gaps) for t in found)} gap(s), "
+          f"{sum(c.gap < 0 for t in found for c in t.clashes)} wheel interference(s), "
+          f"{sum(len(t.intruders) for t in found)} part(s) in a tread band")
+
+
+def cmd_cables(target: str) -> None:
+    text = model_text(target)
+    cables = cable_reach(text, [(p.levels[-1][0], p) for p in placements(text)])
+    print(f"hub {cables.hub}" if cables.hub else "no hub: no socket to reach")
+    short = unknown = 0
+    for r in cables.reaches:
+        head = f"{r.port} {r.part} ({r.kind or 'not a hub device'}, {r.role})"
+        if r.device is None:
+            print(f"{head}: the model has no such device for this line")
+            continue
+        exit = "" if r.exit_known else ", cable from the part's origin"
+        if r.path is None:
+            print(f"{head} {r.device}{exit}: no socket to measure to")
+            continue
+        need = f"straight {r.straight:.0f} LDU, around the hub {r.path:.0f} LDU ({r.path / LDU_PER_MM:.0f} mm)"
+        if r.margin is None:
+            unknown += 1
+            state = f"cable length unknown: needs at least {r.path:.0f} LDU ({r.path / LDU_PER_MM:.0f} mm)"
+        else:
+            short += r.margin < 0
+            state = (f"cable {r.length:.0f} LDU ({r.length / LDU_PER_MM:.0f} mm), "
+                     f"{'SHORT by' if r.margin < 0 else 'margin'} {abs(r.margin):.0f} LDU")
+        turns = f"; turns with {', '.join(r.turns)}, so the cable twists" if r.turns else ""
+        print(f"{head} {r.device}{exit}: {need}; {state}{turns}")
+    if not cables.reaches:
+        print("no ports: the model has no 0 !LC PORT lines")
+        return
+    print(f"{len(cables.reaches)} port(s): {short} short, {unknown} of unknown cable length")
 
 
 if __name__ == "__main__":
@@ -826,7 +889,8 @@ if __name__ == "__main__":
                 "joints": lambda a: cmd_joints(*a), "gears": lambda a: cmd_gears(*a),
                 "place": cmd_place,
                 "clearance": lambda a: cmd_clearance(*a), "access": lambda a: cmd_access(*a),
-                "balance-motion": lambda a: cmd_balance_motion(*a)}
+                "balance-motion": lambda a: cmd_balance_motion(*a),
+                "tracks": lambda a: cmd_tracks(*a), "cables": lambda a: cmd_cables(*a)}
     if len(sys.argv) < 3 or sys.argv[1] not in commands:
         sys.exit(__doc__)
     commands[sys.argv[1]](sys.argv[2:])

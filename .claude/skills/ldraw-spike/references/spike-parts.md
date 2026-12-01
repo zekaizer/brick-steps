@@ -13,6 +13,19 @@ Checked against `ldraw/parts` (official library, 2026-11-21) and Rebrickable inv
 | `37316c01` | Distance Sensor with Coiled Cable | 37316 | distance_sensor | -70..70 / -65..29 / -129..115 |
 | `37312c01` | Force Sensor with Coiled Cable | 37312 | force_sensor | -30..65 / -79..30 / -70..216 |
 
+### Cable lengths
+
+LEGO Education's technical specification sheets, linked from education.lego.com/en-us/product-resources/spike-prime/downloads/technical-specifications, read 2026-12-02. `src/lego_creator/cable_reach.py` holds these numbers, and `ldraw_measure.py cables SLUG` compares them with the way from each device to its port.
+
+| kind | wire length | sheet |
+|---|---|---|
+| large_motor | 250 mm (625 LDU) | Technic Large Angular Motor, `le_spike-prime_tech-fact-sheet_45602_1hy19.pdf` |
+| medium_motor | 250 mm | Technic Medium Angular Motor, `techspecs_technicmediumangularmotor.pdf` |
+| color_sensor | 250 mm | Technic Color Sensor, `techspecs_techniccolorsensor.pdf` |
+| distance_sensor | 250 mm, fixed to the sensor | Technic Distance Sensor, `techspecs_technicdistancesensor.pdf` |
+| force_sensor | 250 mm, fixed to the sensor | Technic Force Sensor, `techspecs_technicforcesensor.pdf` |
+| lms_esp32 | unknown | the vendor's LMS-ESP32 v2.0 page (SKU CM0047B) and its LPUP Cable page give no length (read 2026-12-02) |
+
 The Z extents above include the cable. Bare variants without a cable (`54675`, `54696p01`, `37308`, ...) also work as port devices; use them when the fixed cable shape would mislead in a picture.
 
 ### Large motor `54675` holes (measured)
@@ -117,7 +130,7 @@ Pybricks has no separate large or medium motor class: both use `pybricks.pupdevi
 
 Source: product page (SKU CM0047B), read 2026-11-22. The board has no LDraw part.
 
-- Connects through the included LPUP cable to a hub port, so it uses one of ports A–F. With Pybricks the hub talks to it over UART (PUPRemote / uRemote). Plan for UART, not hub-side I2C.
+- Connects through the included LPUP cable to a hub port, so it uses one of ports A–F. The vendor gives no length for that cable; measure it on the real cable before relying on its reach. With Pybricks the hub talks to it over UART (PUPRemote / uRemote). Plan for UART, not hub-side I2C.
 - The board measures 39.8 × 55.8 mm, which the vendor calls "the exact footprint of a LEGO Technic 5×7 frame". That matches LDraw `64179` (Technic Beam 7 x 5 with Open Center 5 x 3), whose bounding box is 100 × 140 LDU on X × Z and 20 LDU thick.
 - The four mounting holes sit on the corner vertical holes of `64179`, at (±40, ±60) LDU, which is 32 × 48 mm center to center. This comes from a vendor photo of the board pinned to that frame.
 - The board can power servos and LEDs at up to 1000 mA from the LEGO battery. It has a 28-pin 2.54 mm header, STEMMA QT/Qwiic, Grove I2C, a 10-pin JST-SH display connector and USB-C.
