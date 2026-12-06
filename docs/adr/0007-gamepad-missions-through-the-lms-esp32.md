@@ -23,7 +23,7 @@ A My Block exists only in the project that defines it. Every mission is already 
 ## Decision
 
 - **A gamepad My Block in every gamepad mission.** A mission that reads the gamepad calls the My Block `게임패드 (포트)`. Its project file carries the definition with it, so no template is needed.
-- **Child-sized values in Korean variables.** The My Block sets `왼쪽위아래`, `왼쪽좌우`, `오른쪽위아래` and `오른쪽좌우` from -100 to 100, pushing up or right being positive, with a dead zone of ±5 so that a stick at rest gives 0 (how far a real controller drifts at rest is to be checked on the build); and `엑스`, `동그라미`, `네모`, `세모`, `L1` and `R1` as 0 or 1. The high byte is taken with `버림` (floor), not with rounding. Missions use the variables directly as speeds.
+- **Child-sized values in Korean variables.** The My Block sets `왼쪽위아래`, `왼쪽좌우`, `오른쪽위아래` and `오른쪽좌우` from -100 to 100, pushing up or right being positive, with a dead zone of ±5 so that a stick at rest gives 0 (how far a real controller drifts at rest is to be checked on the build); and `엑스`, `동그라미`, `네모`, `세모`, `L1`, `R1`, `L2` and `R2` as 0 or 1. The high byte is taken with `버림` (floor), not with rounding. Missions use the variables directly as speeds.
 - **Validation.** `lc validate` checks that a mission's `게임패드` block reads a port declared with the board, and that a mission using the gamepad variables calls the My Block.
 - **Firmware is the adult's job.** Flashing the board and pairing the gamepad are written in the model's `spec.md`, not in the missions.
 

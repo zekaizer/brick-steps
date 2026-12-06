@@ -146,7 +146,7 @@ def test_parse_reads_a_variable_argument():
 
 def test_the_gamepad_variables_are_korean_sticks_and_buttons():
     assert GAMEPAD_VARIABLES == ("왼쪽위아래", "왼쪽좌우", "오른쪽위아래", "오른쪽좌우",
-                                 "엑스", "동그라미", "네모", "세모", "L1", "R1")
+                                 "엑스", "동그라미", "네모", "세모", "L1", "R1", "L2", "R2")
 
 
 def test_check_accepts_a_gamepad_mission_on_a_board_port():

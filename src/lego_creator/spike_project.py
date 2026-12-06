@@ -26,7 +26,8 @@ GAMEPAD_PROCCODE = "게임패드 %s"
 GAMEPAD_ARG = "포트"
 GAMEPAD_RAW = "게임패드값"  # holds one raw colour while the My Block unpacks it
 GAMEPAD_STICKS = ((1, "왼쪽위아래", "왼쪽좌우"), (2, "오른쪽위아래", "오른쪽좌우"))  # colour, then y and x variables
-GAMEPAD_BUTTONS = (("엑스", 1), ("동그라미", 2), ("네모", 4), ("세모", 8), ("L1", 16), ("R1", 32))  # Bluepad32 bits
+GAMEPAD_BUTTONS = (("엑스", 1), ("동그라미", 2), ("네모", 4), ("세모", 8), ("L1", 16), ("R1", 32),
+                   ("L2", 64), ("R2", 128))  # Bluepad32 bits
 DEAD_ZONE = 5  # a stick at rest reads a few steps off 128
 
 

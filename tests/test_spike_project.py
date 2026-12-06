@@ -306,9 +306,11 @@ def test_the_my_block_reads_the_high_byte_with_floor_not_round():
     (0, set()),
     (1 | 8 | 32, {"엑스", "세모", "R1"}),
     (2 | 4 | 16, {"동그라미", "네모", "L1"}),
-    (4 * 256 + 128 + 1, {"엑스"}),  # the d-pad (high byte) and R2 (128) are not buttons here
+    (64 | 128, {"L2", "R2"}),
+    (4 * 256 + 128 + 1, {"엑스", "R2"}),  # the d-pad is the high byte, not a button here
 ])
 def test_the_my_block_sets_each_button_to_0_or_1(red, pressed):
     values = run_definition(red=red)
-    assert {n for n in ("엑스", "동그라미", "네모", "세모", "L1", "R1") if values[n] == 1} == pressed
-    assert all(values[n] in (0, 1) for n in ("엑스", "동그라미", "네모", "세모", "L1", "R1"))
+    buttons = ("엑스", "동그라미", "네모", "세모", "L1", "R1", "L2", "R2")
+    assert {n for n in buttons if values.get(n) == 1} == pressed
+    assert all(values.get(n) in (0, 1) for n in buttons)
