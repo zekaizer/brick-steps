@@ -85,8 +85,9 @@
   findings:
     cables/length-unknown upper.ldr/board.ldr/lms-esp32v2: 1
 - reason: >-
-    Not shown to be fine: an open question for the real build. Each front idler sprocket turns on a 5L axle held
-    in one 9L beam's hole only, its centre 40 LDU beyond the beam's outer face (lever 1 + 2 x 40 / 19.5 = 5.1 c);
+    Not shown to be fine: an open question for the real build. Each front idler sprocket turns on a 5L axle with
+    a stop held in one 9L beam's hole only, its centre 40 LDU beyond the beam's outer face (lever 1 + 2 x 40 / 20 =
+    5.0 c);
     how far it tilts under the track's pull is spec.md's open question "Road wheel and idler".
   findings:
     play/lever 57519 40490: 2

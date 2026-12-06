@@ -7,11 +7,15 @@ kits:
   tank-tracks: 1
   lms-esp32v2: 1
 status: ready
-version: 1
+version: 2
 created: '2026-12-01'
 revisions:
 - version: 1
   date: '2026-12-01'
   note: First draft
+- version: 2
+  date: '2026-12-07'
+  note: Front idlers on 5L axles with a stop put in from the inside, and a bush between
+    the boom motor and its gearbox block, so these axles cannot slide out
 story:
   intro: 굴착기 1호는 게임패드로 궤도를 몰고 붐을 들어 올려요.
