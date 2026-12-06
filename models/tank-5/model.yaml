@@ -7,7 +7,7 @@ kits:
   45681-1: 1
   tank-tracks: 1
   lms-esp32v2: 1
-status: draft
+status: ready
 version: 7
 created: '2026-12-06'
 revisions:

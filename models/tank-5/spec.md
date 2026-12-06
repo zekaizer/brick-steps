@@ -2,7 +2,9 @@
 
 ## Purpose
 
-Tank 4 made to hold together and stay down. Tank 4's tracks came off when one track ran backwards and its rear lifted when it pulled away (maintainer's build, 2026-12-06). Tank 5 holds every wheel axle at both ends, ties the frames together in front, runs on four sprockets around a longer ground run and takes up the track's slack with a sprung roller.
+Tank 4 made to hold together and stay down. Tank 4's tracks came off when one track ran backwards and its rear lifted when it pulled away (maintainer's build, 2026-12-06). Tank 5 holds every wheel axle at both ends, ties the frames together in front, runs on four sprockets around a longer ground run and takes up the track's slack by sliding its rear wheels back on a rubber band.
+
+Published in the gallery on 2026-12-07, before a real build, at the maintainer's request. The open questions below are still open.
 
 ## Mechanism
 
