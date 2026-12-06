@@ -188,9 +188,20 @@ def test_raw_point_target():
 
 def test_rotations_match_the_ldraw_spike_tables():
     skill = (ROOT / ".claude" / "skills" / "ldraw-spike" / "SKILL.md").read_text(encoding="utf-8")
-    rows = re.findall(r"^\| ([^|]+?) \| `([-\d ]+)` \|", skill, re.MULTILINE)
-    table = {name: tuple(tuple(int(v) for v in m.split()[r * 3:r * 3 + 3]) for r in range(3)) for name, m in rows}
+    rows = re.findall(r"^\| ([^|]+?) \| `([-\d. ]+)` \|", skill, re.MULTILINE)
+    table = {name: tuple(tuple(float(v) for v in m.split()[r * 3:r * 3 + 3]) for r in range(3)) for name, m in rows}
     assert table == ROTATIONS
+
+
+def test_a_3_4_5_slope_puts_a_beam_hole_five_along_on_the_grid():
+    # A brace from a hole to another 60 back and 80 down: holes 0 and 5 of a 7L beam, 100 apart.
+    assert "beam 4 down 3 back" in ROTATIONS
+    [line] = placed("tank-5", "32524", hole=hole("32524", 0, 0, -60), at=(100, -120, -60), axis="X",
+                    rot="beam 4 down 3 back", color="322")
+    assert line == "1 322 100 -72 -24 0 -1 0 0.6 0 0.8 -0.8 0 0.6 32524.dat"
+    fifth = measure.place_report(measure.model_text("tank-5"), "32524", hole=hole("32524", 0, 0, 40),
+                                 at=(100, -40, 0), axis="X", rot="beam 4 down 3 back", color="322")
+    assert [line for _, line in fifth["placements"]] == [line]
 
 
 def test_a_part_with_several_joints_needs_a_hole_index():

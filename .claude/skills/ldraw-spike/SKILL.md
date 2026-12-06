@@ -57,7 +57,7 @@ These are the only turns `place` uses (`ROTATIONS` in `src/lego_creator/placemen
 | Rz+90 | `0 -1 0 1 0 0 0 0 1` | +Y (down) | -X | +Z |
 | Rz-90 | `0 1 0 -1 0 0 0 0 1` | -Y (up) | +X | +Z |
 
-Parts turned onto a side as well as around need two turns at once. These were checked by script (determinant 1, axes as listed) and placed in plane-1:
+Parts turned onto a side as well as around, or sloped, need two turns at once. These were checked by script (determinant 1, axes as listed) and placed in plane-1, the last in tank-5:
 
 | name | a b c d e f g h i | local X → | local Y → | local Z → | use |
 |---|---|---|---|---|---|
@@ -66,6 +66,7 @@ Parts turned onto a side as well as around need two turns at once. These were ch
 | frame on edge | `0 1 0 0 0 1 1 0 0` | +Z | +X | +Y (down) | a frame or Technic plate (64179, 14720, 15458) standing as a side wall: thickness along X, local Z vertical |
 | T or L beam on edge | `0 -1 0 0 0 -1 1 0 0` | +Z | -X | -Y (up) | 60484 or 32526 in the side (YZ) plane, holes along X, local Z arm pointing up |
 | curved panel as a leading edge | `0 0 -1 -1 0 0 0 1 0` | -Y (up) | +Z | -X | 11954 lengthwise along X, rounded edge forward and down (plane-1's wings) |
+| beam 4 down 3 back | `0 -1 0 0.6 0 0.8 -0.8 0 0.6` | (0, 0.6, -0.8) | -X | (0, 0.8, 0.6): 4 down, 3 back | a diagonal brace in the side (YZ) plane, holes along X. A beam's holes 5 apart land 80 down and 60 back of each other, both on the 20 LDU grid (a 3-4-5 triangle); its other holes fall between grid points. Tank 5's horn braces |
 
 ## Part frames (measured bounding boxes)
 
