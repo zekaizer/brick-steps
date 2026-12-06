@@ -54,11 +54,15 @@
 1 322 100 0 120 0 -1 0 1 0 0 0 0 1 41239.dat
 1 322 -100 0 120 0 -1 0 1 0 0 0 0 1 41239.dat
 0 STEP
-0 // Front idler axles turn in the outer beam, with a half bush inside it.
-1 71 130 0 0 1 0 0 0 1 0 0 0 1 32073.dat
-1 14 85 0 0 0 0 1 0 1 0 -1 0 0 32123b.dat
-1 71 -130 0 0 1 0 0 0 1 0 0 0 1 32073.dat
-1 14 -85 0 0 0 0 1 0 1 0 -1 0 0 32123b.dat
+0 // Front posts: an upright 7L beam inside each outer beam at z 0, from the front idler (y 0) up to the horn
+0 // beam (y -120), closes the frame, horn beam and outer beam into a rectangle. The front idler axle turns in
+0 // the outer beam and the post, with a half bush inside the post.
+1 322 80 -60 0 0 1 0 0 0 -1 -1 0 0 32524.dat
+1 322 -80 -60 0 0 1 0 0 0 -1 -1 0 0 32524.dat
+1 4 120 0 0 1 0 0 0 1 0 0 0 1 3706.dat
+1 14 65 0 0 0 0 1 0 1 0 -1 0 0 32123b.dat
+1 4 -120 0 0 1 0 0 0 1 0 0 0 1 3706.dat
+1 14 -65 0 0 0 0 1 0 1 0 -1 0 0 32123b.dat
 0 STEP
 1 71 120 0 0 0 0 1 0 1 0 -1 0 0 3713.dat
 1 14 135 0 0 0 0 1 0 1 0 -1 0 0 32123b.dat
@@ -84,10 +88,13 @@
 1 0 -150 0 200 0 0 1 0 1 0 -1 0 0 32498.dat
 1 71 -170 0 200 0 0 1 0 1 0 -1 0 0 3713.dat
 0 STEP
-0 // Horn beams: a 9L beam inside each frame on its top row (z 40, 80) reaches forward to the horn idler.
+0 // Horn beams: a 9L beam inside each frame on its top row (z 40, 80) and the front post's top (z 0) reaches
+0 // forward to the horn idler.
+1 0 70 -120 0 1 0 0 0 1 0 0 0 1 61332.dat
 1 0 70 -120 40 1 0 0 0 1 0 0 0 1 61332.dat
 1 0 70 -120 80 1 0 0 0 1 0 0 0 1 61332.dat
 1 0 60 -120 20 0 -1 0 1 0 0 0 0 1 40490.dat
+1 0 -70 -120 0 1 0 0 0 1 0 0 0 1 61332.dat
 1 0 -70 -120 40 1 0 0 0 1 0 0 0 1 61332.dat
 1 0 -70 -120 80 1 0 0 0 1 0 0 0 1 61332.dat
 1 0 -60 -120 20 0 -1 0 1 0 0 0 0 1 40490.dat
