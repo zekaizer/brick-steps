@@ -28,9 +28,6 @@
 1 26 -80 -60 140 0 -1 0 1 0 0 0 0 1 39794.dat
 1 0 -70 -120 160 1 0 0 0 1 0 0 0 1 61332.dat
 1 0 -70 -120 200 1 0 0 0 1 0 0 0 1 61332.dat
-0 // A pin in each frame's rear end (y -80, z 240) will take the tensioner's rubber band.
-1 0 90 -80 240 1 0 0 0 1 0 0 0 1 61332.dat
-1 0 -90 -80 240 1 0 0 0 1 0 0 0 1 61332.dat
 0 STEP
 0 // Two cross beams in front of the frames, pinned into their front end holes, keep the frames from spreading.
 1 0 80 -60 30 0 0 1 0 1 0 -1 0 0 61332.dat
@@ -41,16 +38,11 @@
 1 0 0 -60 20 0 0 1 1 0 0 0 1 0 40490.dat
 1 0 0 -100 20 0 0 1 1 0 0 0 1 0 40490.dat
 0 STEP
-0 // Drive axles: from inside each motor out through the tensioner arm, bushes and the sprocket to the bearing beam.
-0 // The tensioner arm (a thin triangle beam) turns freely on the axle between the motor and the track's links.
+0 // Drive axles: from inside each motor out through an axle connector, the sprocket and a bush to the bearing beam.
 1 14 130 -80 280 1 0 0 0 1 0 0 0 1 44294.dat
-1 16 100 -80 280 1 0 0 0 1 0 0 0 1 tensioner-r.ldr
-1 14 105 -80 280 0 0 1 0 1 0 -1 0 0 32123b.dat
-1 71 120 -80 280 0 0 1 0 1 0 -1 0 0 3713.dat
+1 4 110 -80 280 0 0 1 0 1 0 -1 0 0 59443.dat
 1 14 -130 -80 280 1 0 0 0 1 0 0 0 1 44294.dat
-1 16 -100 -80 280 1 0 0 0 1 0 0 0 1 tensioner-l.ldr
-1 14 -105 -80 280 0 0 1 0 1 0 -1 0 0 32123b.dat
-1 71 -120 -80 280 0 0 1 0 1 0 -1 0 0 3713.dat
+1 4 -110 -80 280 0 0 1 0 1 0 -1 0 0 59443.dat
 0 STEP
 1 14 135 -80 280 0 0 1 0 1 0 -1 0 0 32123b.dat
 1 0 150 -80 280 0 0 1 0 1 0 -1 0 0 57519.dat
@@ -59,14 +51,8 @@
 1 0 -150 -80 280 0 0 1 0 1 0 -1 0 0 57519.dat
 1 71 -170 -80 280 0 0 1 0 1 0 -1 0 0 3713.dat
 0 STEP
-0 // A small rubber band from the pin in each frame's rear end (y -80, z 240) to the arm's pin above the drive axle
-0 // turns the arm so that its shoe presses up into the run from the drive sprocket down to the rear wheel, the
-0 // run that goes slack when the track runs backwards.
-1 15 105 -90 270 0 0 1 0 1 0 -1 0 0 85543.dat
-1 15 -105 -90 270 0 0 1 0 1 0 -1 0 0 85543.dat
-0 STEP
-0 // Beams below, pinned to the frames' bottom row (z 40, 80, 200, 240): a 13L carries the front idler (z 0), and
-0 // a 9L outside it on the 3L pins at z 200 and 240 reaches back to the rear wheel (z 360).
+0 // Beams below, pinned to the frames' bottom row (z 40, 80, 200, 240): an 11L carries the front idler (z 0), and
+0 // a 5L outside it on the 3L pins at z 200 and 240 holds the rear wheel's slide.
 1 0 90 0 40 1 0 0 0 1 0 0 0 1 61332.dat
 1 0 90 0 80 1 0 0 0 1 0 0 0 1 61332.dat
 1 1 100 0 200 1 0 0 0 1 0 0 0 1 6558.dat
@@ -76,11 +62,52 @@
 1 1 -100 0 200 1 0 0 0 1 0 0 0 1 6558.dat
 1 1 -100 0 240 1 0 0 0 1 0 0 0 1 6558.dat
 0 STEP
-1 322 100 0 120 0 -1 0 1 0 0 0 0 1 41239.dat
-1 322 -100 0 120 0 -1 0 1 0 0 0 0 1 41239.dat
+1 26 100 0 100 0 -1 0 1 0 0 0 0 1 32525.dat
+1 26 -100 0 100 0 -1 0 1 0 0 0 0 1 32525.dat
 0 STEP
-1 0 120 0 280 0 -1 0 1 0 0 0 0 1 40490.dat
-1 0 -120 0 280 0 -1 0 1 0 0 0 0 1 40490.dat
+1 26 120 0 240 0 -1 0 1 0 0 0 0 1 32316.dat
+1 26 -120 0 240 0 -1 0 1 0 0 0 0 1 32316.dat
+0 STEP
+0 // Rear wheel slide: two cross blocks on axle pins in the 5L (z 220, 260) hold two guide axles along the track
+0 // (y -20 and -40); a bush on each axle between the blocks keeps it from sliding.
+1 19 109.75 0 220 -1 0 0 0 1 0 0 0 -1 3749.dat
+1 19 109.75 0 260 -1 0 0 0 1 0 0 0 -1 3749.dat
+1 19 -109.75 0 220 1 0 0 0 1 0 0 0 1 3749.dat
+1 19 -109.75 0 260 1 0 0 0 1 0 0 0 1 3749.dat
+1 4 100 -20 220 1 0 0 0 -1 0 0 0 -1 42003.dat
+1 4 100 -20 260 1 0 0 0 -1 0 0 0 -1 42003.dat
+1 4 -100 -20 220 1 0 0 0 -1 0 0 0 -1 42003.dat
+1 4 -100 -20 260 1 0 0 0 -1 0 0 0 -1 42003.dat
+0 STEP
+1 71 100 -20 290 0 0 1 0 1 0 -1 0 0 60485.dat
+1 0 100 -40 280 0 0 1 0 1 0 -1 0 0 3707.dat
+1 71 -100 -20 290 0 0 1 0 1 0 -1 0 0 60485.dat
+1 0 -100 -40 280 0 0 1 0 1 0 -1 0 0 3707.dat
+1 71 100 -20 240 1 0 0 0 1 0 0 0 1 3713.dat
+1 71 100 -40 240 1 0 0 0 1 0 0 0 1 3713.dat
+1 71 -100 -20 240 1 0 0 0 1 0 0 0 1 3713.dat
+1 71 -100 -40 240 1 0 0 0 1 0 0 0 1 3713.dat
+0 STEP
+0 // The carriage: two cross blocks slide on the guide axles and carry a 5L (z 300..380) on axle pins. The rear
+0 // wheel's axle and a tie axle (z 300) join it to the bearing beam inside the track later, so both move together.
+1 4 100 -20 320 1 0 0 0 -1 0 0 0 -1 42003.dat
+1 4 100 -20 340 1 0 0 0 -1 0 0 0 -1 42003.dat
+1 4 -100 -20 320 1 0 0 0 -1 0 0 0 -1 42003.dat
+1 4 -100 -20 340 1 0 0 0 -1 0 0 0 -1 42003.dat
+1 19 109.75 0 320 -1 0 0 0 1 0 0 0 -1 3749.dat
+1 19 109.75 0 340 -1 0 0 0 1 0 0 0 -1 3749.dat
+1 19 -109.75 0 320 1 0 0 0 1 0 0 0 1 3749.dat
+1 19 -109.75 0 340 1 0 0 0 1 0 0 0 1 3749.dat
+0 STEP
+1 26 120 0 340 0 -1 0 1 0 0 0 0 1 32316.dat
+1 26 -120 0 340 0 -1 0 1 0 0 0 0 1 32316.dat
+0 STEP
+0 // A bush on the upper guide axle's end (z 370) and a small rubber band around it and the rear block pull the
+0 // carriage back, so the rear wheel takes up the track's slack. The front blocks stop it going forward.
+1 71 100 -20 370 1 0 0 0 1 0 0 0 1 3713.dat
+1 71 -100 -20 370 1 0 0 0 1 0 0 0 1 3713.dat
+1 15 100 -20 355 0 0 1 0 1 0 -1 0 0 85543.dat
+1 15 -100 -20 355 0 0 1 0 1 0 -1 0 0 85543.dat
 0 STEP
 0 // Front posts: an upright 7L beam inside each outer beam at z 0, from the front idler (y 0) up to the horn
 0 // beam (y -120), closes the frame, horn beam and outer beam into a rectangle. The front idler axle turns in
@@ -108,8 +135,8 @@
 1 0 -150 0 0 0 0 1 0 1 0 -1 0 0 57519.dat
 1 71 -170 0 0 0 0 1 0 1 0 -1 0 0 3713.dat
 0 STEP
-0 // Rear wheel axles, 5L with a stop pushed in from the inside until the stop meets the 9L beam (z 360), turn in that
-0 // beam; a bearing beam takes their outer end.
+0 // Rear wheel axles, 5L with a stop pushed in from the inside until the stop meets the carriage's 5L (z 360),
+0 // turn in it; the bearing beam inside the track takes their outer end.
 1 70 158.25 0 360 -1 0 0 0 1 0 0 0 -1 15462.dat
 1 70 -158.25 0 360 1 0 0 0 1 0 0 0 1 15462.dat
 0 STEP
@@ -193,7 +220,8 @@
 1 71 210 0 120 0 0 1 0 1 0 -1 0 0 3713.dat
 1 71 -210 0 120 0 0 1 0 1 0 -1 0 0 3713.dat
 0 STEP
-0 // Tie axles through the 9L beams (z 280, 300) hold the rear bearing beams the same way.
+0 // Tie axles hold the rear bearing beams the same way: at z 280 through the fixed 5L, at z 300 through the
+0 // carriage's 5L, so the rear bearing beam slides with the carriage.
 1 14 150 0 280 1 0 0 0 1 0 0 0 1 44294.dat
 1 14 -150 0 280 1 0 0 0 1 0 0 0 1 44294.dat
 1 14 150 0 300 1 0 0 0 1 0 0 0 1 44294.dat
@@ -246,32 +274,6 @@
 1 71 -40 -24 60 1 0 0 0 0 -1 0 1 0 3713.dat
 1 71 40 -24 -60 1 0 0 0 0 -1 0 1 0 3713.dat
 1 71 -40 -24 -60 1 0 0 0 0 -1 0 1 0 3713.dat
-0 STEP
-0 NOFILE
-0 FILE tensioner-r.ldr
-0 오른쪽 텐셔너
-0 Name: tensioner-r.ldr
-0 Author: Brick Steps
-0 // Origin on the drive axle, 5 LDU outside the arm. The arm turns on the axle in its pin hole; the axle pin in its
-0 // far axle hole is a shoe that slides on the links, and the plain pin above the axle takes the rubber band.
-0 !LC TURN 1 0 0 0 0 0 -10 0 tensioner
-1 14 -5 0 20 0 -1 0 0 0 -1 1 0 0 99773.dat
-0 STEP
-1 19 -0.25 0 60 -1 0 0 0 1 0 0 0 -1 3749.dat
-1 71 10 -20 20 1 0 0 0 1 0 0 0 1 3673.dat
-0 STEP
-0 NOFILE
-0 FILE tensioner-l.ldr
-0 왼쪽 텐셔너
-0 Name: tensioner-l.ldr
-0 Author: Brick Steps
-0 // Origin on the drive axle, 5 LDU outside the arm. The arm turns on the axle in its pin hole; the axle pin in its
-0 // far axle hole is a shoe that slides on the links, and the plain pin above the axle takes the rubber band.
-0 !LC TURN 1 0 0 0 0 0 -10 0 tensioner
-1 14 5 0 20 0 -1 0 0 0 -1 1 0 0 99773.dat
-0 STEP
-1 19 0.25 0 60 1 0 0 0 1 0 0 0 1 3749.dat
-1 71 -10 -20 20 1 0 0 0 1 0 0 0 1 3673.dat
 0 STEP
 0 NOFILE
 0 FILE track.ldr

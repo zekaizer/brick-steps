@@ -8,7 +8,7 @@ kits:
   tank-tracks: 1
   lms-esp32v2: 1
 status: draft
-version: 4
+version: 5
 created: '2026-12-06'
 revisions:
 - version: 1
@@ -25,5 +25,9 @@ revisions:
 - version: 4
   date: '2026-12-06'
   note: Horn idlers and rear wheels on axles with a stop instead of half bushes.
+- version: 5
+  date: '2026-12-07'
+  note: Rear wheels slide back on a carriage pulled by a rubber band, in place of
+    the shoe tensioner.
 story:
   intro: 탱크 5호는 바퀴를 양쪽에서 꽉 잡아서 궤도가 잘 안 빠지고, 길어진 궤도로 뒤로 넘어지지 않아요.
