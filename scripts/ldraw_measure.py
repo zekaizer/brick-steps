@@ -8,7 +8,8 @@
                                                                    its hub, where a bush on the axle stops it
     uv run python scripts/ldraw_measure.py overlap SLUG       placed parts whose boxes intersect
     uv run python scripts/ldraw_measure.py pins SLUG          pins and axles that share a hole
-    uv run python scripts/ldraw_measure.py axles SLUG         axles that stop at a face; gears that can come off or have play
+    uv run python scripts/ldraw_measure.py axles SLUG         axles that stop at a face or can slide out of their bearings; gears that
+                                                              can come off or have play
     uv run python scripts/ldraw_measure.py balance SLUG       rough centre of gravity against the floor contacts
     uv run python scripts/ldraw_measure.py clearance SLUG [between | X0 X1 Z0 Z1]   lowest point of each part
                                                               over the region, and its height above the floor
@@ -319,13 +320,68 @@ def _pinned(g: Placed, i: int, axle: Placed, ps: list[Placed]) -> bool:
     return False
 
 
+def _axle_slide(text: str, ps: list[Placed]) -> list[tuple[str, ...]]:
+    """("axle-free", axle, side, bearings) and ("axle-play", axle, side, bearings, detail) for an axle that turns
+    in round holes: the axle and everything locked to it slide together, so they need a stop on each side that is
+    not part of them."""
+    s = joints.structure(joints.load(text, SHAPES))
+    by_label = {p.label: p for p in ps}
+    out: list[tuple[str, ...]] = []
+    seen: set[int] = set()
+    for a in ps:
+        i = a.axis(0)
+        if a.part not in AXLES or i is None or a.label not in s.group:
+            continue
+        g = s.group[a.label]
+        bearings = sorted({jt.b for jt in s.joints if jt.a == a.label and jt.kind == joints.AXLE_ROUND
+                           and s.group.get(jt.b) != g})
+        if not bearings or g in seen:
+            continue
+        seen.add(g)
+        j, k = [x for x in range(3) if x != i]
+        pj, pk = a.pos[j], a.pos[k]
+        members = {m for m in s.members[g] if m in by_label}
+        # The axle's own ends meet what is on its line; a bush or gear meets what is around it too.
+        ends: list[tuple[float, float]] = []
+        rims: list[tuple[float, float]] = []
+        for m in (by_label[m] for m in members):
+            if m.part in AXLES and m.axis(0) == i:
+                e0, e1 = m.ends(i)
+                ends.append((e0, e1))
+                if m.part in STOP_AT_PLUS_X:
+                    rims.append((e1 - 2, e1) if m.rot[i][0] > 0 else (e0, e0 + 2))
+            else:
+                rims += m.material(i, pj, pk, 8)
+        if not rims and not ends:
+            continue
+        others = [q for q in ps if q.label not in members and q.part not in BANDS
+                  and q.box[0][j] - 12 <= pj <= q.box[1][j] + 12 and q.box[0][k] - 12 <= pk <= q.box[1][k] + 12]
+        near = [(o0, o1, q.label) for q in others for o0, o1 in q.material(i, pj, pk, 8)]
+        around = [(o0, o1, q.label) for q in others for o0, o1 in q.material(i, pj, pk, 12)]
+        axis = "XYZ"[i]
+        for sign in (-1, 1):
+            gaps = []
+            for faces, stops in ((ends, near), (rims, around)):
+                for c0, c1 in faces:
+                    face = c1 if sign > 0 else c0
+                    gaps += [(o0 - face if sign > 0 else face - o1, label) for o0, o1, label in stops
+                             if (o0 >= face - 0.5 if sign > 0 else o1 <= face + 0.5)]
+            side = f"{'+' if sign > 0 else '-'}{axis}"
+            if not gaps:
+                out.append(("axle-free", a.label, side, " ".join(bearings)))
+            elif (gap := min(gaps))[0] > 1.5:
+                out.append(("axle-play", a.label, side, " ".join(bearings), f"{gap[0]:.0f} LDU to {gap[1]}"))
+    return out
+
+
 def axle_report(text: str) -> list[tuple[str, ...]]:
     """("touches-only", axle, part) when an axle end only meets a part's face; ("gear-free", gear, side, axle)
     when nothing on the axle stops the gear on that side, so it can come off; ("gear-play", gear, side, axle,
     detail) when the nearest stop on that side is more than 1.5 LDU away. Rubber bands are no stop, and a gear
-    pinned to a neighbour through its own pin holes is held."""
+    pinned to a neighbour through its own pin holes is held. An axle that turns in round holes is checked the
+    same way with everything locked to it (`_axle_slide`)."""
     ps = placements(text)
-    out: list[tuple[str, ...]] = []
+    out: list[tuple[str, ...]] = _axle_slide(text, ps)
     for a in ps:
         i = a.axis(0)
         if a.part not in AXLES or i is None:
