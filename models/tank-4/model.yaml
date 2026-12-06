@@ -8,7 +8,7 @@ kits:
   tank-tracks: 1
   lms-esp32v2: 1
 status: ready
-version: 6
+version: 7
 created: '2026-11-22'
 revisions:
 - version: 1
@@ -34,5 +34,9 @@ revisions:
   date: '2026-12-02'
   note: The board's axle pins go pin end first into the frame, axle end through the
     board into the bushes
+- version: 7
+  date: '2026-12-06'
+  note: Idler and road wheel axles are held on both sides of their beams; the road
+    wheel moves to z 200 to turn in the frame's hole too
 story:
   intro: 탱크 4호는 옛날 탱크처럼 사다리꼴 궤도로 턱을 넘어요.

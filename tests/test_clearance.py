@@ -144,9 +144,12 @@ def lowest_height(parts, region):
 def test_tank_4_clearance_matches_its_spec():
     parts = real("tank-4")
     assert clearance.floor(parts) == pytest.approx(62.5)  # the bottom of the track links
-    # Between the frames (inner faces x ±70, z 30..250) nothing comes below the motors' bottom at y -30.
-    label, h = lowest_height(parts, Region((-70, 70), (30, 250)))
+    # Between the frames (inner faces x ±70, z 30..250) nothing comes below the motors' bottom at y -30 but the
+    # road wheel axles' bushes against the frames' inner faces (x ±50..70), no lower than the frames.
+    label, h = lowest_height(parts, Region((-50, 50), (30, 250)))
     assert h == pytest.approx(92.5) and "54675" in label
+    label, h = lowest_height(parts, Region((-70, 70), (30, 250)))
+    assert h == pytest.approx(53.5) and "3713" in label
     # Between the tracks the frames come lowest, at y 10.
     label, h = lowest_height(parts, clearance.between_ground(parts))
     assert h == pytest.approx(52.5) and "39794" in label

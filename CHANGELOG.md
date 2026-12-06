@@ -59,6 +59,7 @@ All notable changes to this project are recorded here. The format follows
 - The repository is now github.com/zekaizer/brick-steps, and the manuals are served at https://zekaizer.github.io/brick-steps/. The old lego-creator Pages address no longer works.
 
 ### Fixed
+- 탱크 4호: its idler and road wheel axles can no longer slide out of their beams. A half bush sits inside each idler's beam, and the road wheel moved forward to the frame's hole (z 200) so its axle turns in the beam and the frame with a bush inside.
 - 탱크 4호: the gamepad board's four axle pins go into the frame pin end first, so their axle ends pass through the board into the bushes; they were drawn upside down, with the round pin end in each bush.
 - 탱크 3호: the turret is reworked as in 탱크 2호, and the LMS-ESP32 board's four axle pins are turned round, so their pin ends hold in the frame and their axle ends carry the board and its bushes.
 - 탱크 2호: the turret no longer covers the hub's buttons. Its gun sits 60 LDU above the hub instead of 20 and the parts below stay clear of the hub at any angle. The turret and the turntable top are now pinned into one group that the motor turns, instead of the turret body riding on the gun's pin and the top turning only by friction.

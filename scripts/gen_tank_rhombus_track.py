@@ -11,8 +11,8 @@ import math
 HINGE_RADIUS = 48.5  # hinge circle on sprocket 57519; the 36-tooth gears used as idlers are 47 in radius
 # (y, z) wheel centres in loop order, top run first (towards +Z, as in gen_tank_track.py).
 # tank-4: horn idler, rear drive sprocket, road wheel, front idler.
-WHEELS = [(-120.0, -60.0), (-80.0, 280.0), (0.0, 220.0), (0.0, 0.0)]
-LINKS = 37  # perimeter 1101.2 LDU: 37 links of 30 leave 9 LDU of slack on fixed wheels
+WHEELS = [(-120.0, -60.0), (-80.0, 280.0), (0.0, 200.0), (0.0, 0.0)]
+LINKS = 37  # perimeter 1094.4 LDU: 37 links of 30 leave 16 LDU of slack on fixed wheels
 TITLE = "사다리꼴 궤도"
 PER_STEP = 10
 
