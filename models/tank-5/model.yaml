@@ -7,8 +7,8 @@ kits:
   45681-1: 1
   tank-tracks: 1
   lms-esp32v2: 1
-status: draft
-version: 6
+status: ready
+version: 7
 created: '2026-12-06'
 revisions:
 - version: 1
@@ -33,5 +33,9 @@ revisions:
   date: '2026-12-07'
   note: An outer guide axle beside the track carries the rear bearing beam, so the
     rear wheel slide is guided on both sides.
+- version: 7
+  date: '2026-12-07'
+  note: Slide blocks on friction axle pins; the outer rail's rear block is held at
+    two points.
 story:
   intro: 탱크 5호는 바퀴를 양쪽에서 꽉 잡아서 궤도가 잘 안 빠지고, 길어진 궤도로 뒤로 넘어지지 않아요.
