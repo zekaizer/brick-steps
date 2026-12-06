@@ -5,7 +5,7 @@ kits:
   45678-1: 2
   45681-1: 1
 status: ready
-version: 6
+version: 7
 created: '2026-11-26'
 revisions:
 - version: 1
@@ -28,5 +28,9 @@ revisions:
   date: '2026-12-02'
   note: 5L beams hold the gun motor rigidly and a rudder H-beam keeps each fin from
     tipping
+- version: 7
+  date: '2026-12-07'
+  note: Wheels turn on 4L stop axles and the gun axle ends in a 6L axle with a bush
+    behind the rear T-beam, so no axle can slide out
 story:
   intro: 비행기 1호는 기관포와 엔진 팬이 빙글빙글 돌아요.
