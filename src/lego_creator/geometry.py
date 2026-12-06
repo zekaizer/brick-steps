@@ -31,7 +31,8 @@ STUDS = frozenset({"stud.dat", "stud2.dat", "stud2a.dat", "stud6.dat", "stud6a.d
                    "stud17.dat", "stud17a.dat", "stud26.dat"})
 # Parts that are meant to sit inside other parts.
 CONNECTORS = frozenset({"61332", "6558", "3673", "3749", "43093", "11214", "18651", "32054", "4274", "3713", "32123b",
-                        "32062", "4519", "3705", "32073", "3706", "44294", "3707", "60485", "3708", "87083"})
+                        "32062", "4519", "3705", "32073", "3706", "44294", "3707", "60485", "3708", "87083",
+                        "15462", "55013"})
 # Connectors that sit on an axle rather than in a hole.
 BUSHES = frozenset({"3713", "32123b"})
 AXLES = frozenset({"4519", "3705", "32073", "3706", "44294", "3707", "60485", "3708", "23948", "50450", "87083",

@@ -105,6 +105,14 @@ def test_part_with_nothing_to_hold_it_yet_is_floating():
     assert [w[1] for w in kinds(measure.assembly_report(text), "floating")] == ["32316#1"]
 
 
+@pytest.mark.parametrize("axle", ["3707", "55013", "15462", "87083"])
+def test_a_beam_slides_onto_an_axle_with_a_stop_like_any_axle(axle):
+    # Two axles stand up through the first beam and past where the second beam goes; the second slides on from above.
+    text = model([f"0 0 0 0 {I} 32316.dat", f"0 0 -30 -20 {UP} 3707.dat", f"0 0 -30 20 {UP} {axle}.dat"],
+                 [f"0 0 -20 0 {I} 32316.dat"])
+    assert kinds(measure.assembly_report(text), "no-slide") == []
+
+
 def test_pin_shut_in_on_both_sides_cannot_be_inserted():
     # 3L beams across, shifted half a hole, so their solid web sits on the pin's line
     above, below = f"14 10 -20 0 {ALONG_X} 32523.dat", f"14 10 20 0 {ALONG_X} 32523.dat"
