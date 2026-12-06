@@ -15,7 +15,7 @@ Checked against `ldraw/parts` (official library, 2026-11-21) and Rebrickable inv
 
 ### Cable lengths
 
-LEGO Education's technical specification sheets, linked from education.lego.com/en-us/product-resources/spike-prime/downloads/technical-specifications, read 2026-12-02. `src/lego_creator/cable_reach.py` holds these numbers, and `ldraw_measure.py cables SLUG` compares them with the way from each device to its port.
+LEGO Education's technical specification sheets, linked from education.lego.com/en-us/product-resources/spike-prime/downloads/technical-specifications, read 2026-12-02. `src/lego_creator/cable_reach.py` holds these numbers, and `lc check SLUG --only cables` compares them with the way from each device to its port.
 
 | kind | wire length | sheet |
 |---|---|---|
@@ -54,7 +54,7 @@ USB and the Bluetooth button are at +Z, the Bluetooth button on +X. The six port
 
 Bottom center origin. Vertical holes on the bottom face (y 0) at (±60, ±100), (±20, ±100) and (±60, ±60); on the top face at (±60, -80, ±100). Holes along Z on both ends at x ±40, y -10, -30, -50. Holes along X on the sides at (±70, -50, ±80).
 
-Buttons on the top face (y -80), measured from the hub's subparts: the centre button's ring (`u9395`) is round (x 0, z -80) with radius 19.2, the left and right arrow buttons (`u9397`) span x ±17..±48.8, z -88.8..-71.2, and the Bluetooth button's ring (`u9394`) is round (40, 80) with radius 12.5. The micro-USB connector (`u9401`) opens in the +Z end face at x ±9.5, y -73.5..-66.5. `ldraw_measure.py access SLUG` keeps a room in front of each of these and of every used port socket (`clearance.ACCESS`).
+Buttons on the top face (y -80), measured from the hub's subparts: the centre button's ring (`u9395`) is round (x 0, z -80) with radius 19.2, the left and right arrow buttons (`u9397`) span x ±17..±48.8, z -88.8..-71.2, and the Bluetooth button's ring (`u9394`) is round (40, 80) with radius 12.5. The micro-USB connector (`u9401`) opens in the +Z end face at x ±9.5, y -73.5..-66.5. `lc check SLUG --only access` keeps a room in front of each of these and of every used port socket (`clearance.ACCESS`).
 
 ### Frame `39794` (11 x 7) holes (measured)
 
@@ -94,7 +94,7 @@ Do not use these aliases: `54696c01` (moved to 54696p01c01) and `u9393c01` (move
 | connector block `39793` (3 x 3) standing, Rz+90 | its five through holes run along X in a cross: (y, z), (y ± 20, z), (y, z ± 20); the two holes on each 60-wide face run along Y at (y ± 30, z ± 20), so it stands on a frame on two pins and carries axles 50 above the frame's top |
 | cross block `6536` (1 x 2, axle and pin) | axle hole along X at the origin, pin hole along Z at (0, 20, 0). Turned Rx-90 under a vertical pin it holds an axle along X 20 beside the pin; excavator 1's bucket teeth hang this way from the lip holes of a `24119` |
 | tooth `48267` | axle hole along Y at the origin (20 long, radius 9), blade along -Z to -48, 18 wide |
-| axle pin `3749` | along X: pin end from -20 to 0, axle end from 0 to 19.5. Only the axle end fits an axle hole; `ldraw_measure.py joints` reports a pin end drawn in one as `pin-in-axle-hole` |
+| axle pin `3749` | along X: pin end from -20 to 0, axle end from 0 to 19.5. Only the axle end fits an axle hole; `lc check SLUG --only joints` reports a pin end drawn in one as `pin-in-axle-hole` |
 | wedge belt wheel `4185a` | axis Z, radius 30, 10 thick. Axle hole at the centre and six pin holes at radius 20, every 60° from (0, ±20); the web around them is 6 thick |
 | 3L axle pin `18651` | along X. Pin from x -30 to -10, collar at -10, 2L axle from -10 to 30 |
 | small wheel `56903` with tyre `61254` | axis Z, both at the same origin. Rim radius 21, 20 wide; tyre radius 30, 18 wide |
@@ -104,7 +104,7 @@ A gear of 20 teeth meshes with the turntable's 60 at 100 LDU from its centre (mo
 
 Large motor `54675` lying on its side (`0 ±1 0 ±1 0 0 0 0 -1`, output along X at (y, z)): its side-face holes become vertical holes in the top and bottom faces at x ± 20 from the motor's middle and z + 20, z - 20, z - 100, z - 140, so it pins straight down into a frame. Medium motor `54696p01` standing output up: its back face (local y 30) has pin holes at (0, -20), (±20, 0), (0, 140) and the axle hole; the drive hub runs through the whole motor (local y -50..30), so an axle pushed into the back face turns with the output.
 
-Two 12-tooth double bevel gears `32270` (radius 17, 20 thick) on axles that cross at a right angle: draw each gear's centre 20 LDU from the crossing point, so the tooth rims overlap 7 x 7. Computed from the outlines for plane 1, not checked on a build. By the same sum a 20-tooth gear pairs with another at 30 each, and a 12 with a 20 at 30 and 20. In general each gear's centre sits 1.25 · T_other + 5 from the crossing point (T_other: the other gear's teeth); `ldraw_measure.py gears` checks crossed pairs with this rule.
+Two 12-tooth double bevel gears `32270` (radius 17, 20 thick) on axles that cross at a right angle: draw each gear's centre 20 LDU from the crossing point, so the tooth rims overlap 7 x 7. Computed from the outlines for plane 1, not checked on a build. By the same sum a 20-tooth gear pairs with another at 30 each, and a 12 with a 20 at 30 and 20. In general each gear's centre sits 1.25 · T_other + 5 from the crossing point (T_other: the other gear's teeth); `lc check SLUG --only gears` checks crossed pairs with this rule.
 
 ## SPIKE-specific structural parts in 45678
 

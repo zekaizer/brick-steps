@@ -19,7 +19,7 @@ measure = importlib.util.module_from_spec(spec)
 sys.modules[spec.name] = measure  # dataclasses look their module up by name
 spec.loader.exec_module(measure)
 
-pytestmark = pytest.mark.skipif(measure.find("3001.dat") is None, reason="LDraw library not fetched")
+pytestmark = pytest.mark.skipif(measure.SHAPES.find("3001.dat") is None, reason="LDraw library not fetched")
 
 
 def hole(part: str, x: float, y: float, z: float) -> int:

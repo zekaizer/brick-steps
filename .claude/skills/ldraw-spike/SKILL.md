@@ -97,9 +97,7 @@ uv run python scripts/ldraw_measure.py bbox 39794 54675
 uv run python scripts/ldraw_measure.py holes 54675
 uv run python scripts/ldraw_measure.py slice 54675 Z 60 150
 uv run python scripts/ldraw_measure.py profile 57519        # width ring by ring and the hub a bush meets
-uv run python scripts/ldraw_measure.py overlap <slug>
-uv run python scripts/ldraw_measure.py pins <slug>
-uv run python scripts/ldraw_measure.py tracks <slug>             # loop, links and slack of each track, wheels and parts in its way
+uv run lc check <slug> --only overlap,pins,tracks   # box overlaps, pins drawn in one hole, each track's loop, links and slack
 ```
 
 Hub, motor, frame and track holes are in [references/spike-parts.md](references/spike-parts.md).
@@ -121,7 +119,7 @@ Two parallel gears mesh when their axle centers are 1.25·(T1+T2) LDU apart:
 | 28+36 | 80 | 4 |
 | 36+36 | 90 | 4.5 |
 
-Half-stud distances cannot sit on a straight beam. They need diagonal placement or offset beams. Perpendicular (bevel) meshing is in [references/spike-parts.md](references/spike-parts.md) (12-tooth double bevels). `ldraw_measure.py gears SLUG` checks every pair of gears in a model against both rules (tooth counts in `geometry.TOOTHED`) and gives each motor's ratio and turning sense to every shaft it drives.
+Half-stud distances cannot sit on a straight beam. They need diagonal placement or offset beams. Perpendicular (bevel) meshing is in [references/spike-parts.md](references/spike-parts.md) (12-tooth double bevels). `lc check SLUG --only gears` checks every pair of gears in a model against both rules (tooth counts in `geometry.TOOTHED`) and gives each motor's ratio and turning sense to every shaft it drives.
 
 ## Hub ports
 
@@ -147,7 +145,7 @@ Axis (x y z), pivot (x y z) in the submodel's own coordinates, the range in degr
 
 Submodels whose parts touch the floor (tracks, wheels) declare `0 !LC GROUND`. Every other part must stay a plate (8 LDU) above the lowest of them, or `lc validate` warns `ground-clearance`. `ldraw_measure.py clearance SLUG [between | X0 X1 Z0 Z1]` gives every other part's height above that floor from its triangles, over the whole model or a region.
 
-`ldraw_measure.py balance-motion SLUG` turns each declared submodel through its range and reports where the centre of gravity comes closest to the edge of the floor contacts. Both `lc validate` checks compare oriented bounding boxes, so they over-report around round parts. Treat a warning as a place to look in a viewer, not as proof.
+`lc check SLUG --only balance-motion` turns each declared submodel through its range and reports where the centre of gravity comes closest to the edge of the floor contacts. Both `lc validate` checks compare oriented bounding boxes, so they over-report around round parts. Treat a warning as a place to look in a viewer, not as proof.
 
 ## How a part comes in
 

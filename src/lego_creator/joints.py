@@ -485,13 +485,12 @@ def _frame(model: Model, s: Structure) -> set[int]:
     return {_main(model, s)} | {s.group[m] for m, p in model.parts.items() if m in s.group and is_motor(p.part)}
 
 
-def joint_report(model: Model) -> list[tuple[str, ...]]:
+def joint_report(model: Model, s: Structure) -> list[tuple[str, ...]]:
     """("floating", parts) for groups joined to nothing that leads to the hub (or the largest group);
     ("hinge", side, side, line, joints) for two groups left free to turn about one line, unless a `0 !LC TURN`
     declares it or one side holds a gear, wheel or motor output and turns in the frame (the hub's group or a motor
     housing's); ("single-joint", group, joint) for a group held by one
     joint alone; ("pin-in-axle-hole", pin, part); ("not-checked", reason, labels); then ("summary", text)."""
-    s = structure(model)
     out: list[tuple[str, ...]] = []
     main = _main(model, s)
     links: dict[int, set[int]] = defaultdict(set)
@@ -649,9 +648,8 @@ def _sense(omega: Omega, out: Vec) -> str:
     return "same" if s * Fraction(round(_dot(u, out))) > 0 else "opposite"
 
 
-def gear_report(model: Model) -> GearReport:
+def gear_report(model: Model, s: Structure) -> GearReport:
     """Meshes, gears meshing nothing, jammed and loose pairs, and each motor's train to every shaft it turns."""
-    s = structure(model)
     report = GearReport()
     gs = [g for g in gears(model) if g.label in s.group]
     for label, p in model.parts.items():

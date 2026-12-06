@@ -1,11 +1,12 @@
-"""Balance while turning sub-assemblies move. Skipped until `lc fetch-ldraw` has run."""
+"""Balance as drawn and while turning sub-assemblies move. Skipped until `lc fetch-ldraw` has run."""
 
 from pathlib import Path
 
 import pytest
 
-from lego_creator import clearance
-from lego_creator.balance import Stance
+from lego_creator import assembly, clearance
+from lego_creator.balance import Stance, balance_report, part_mass
+from lego_creator.check import Model
 from lego_creator.geometry import Shapes
 from lego_creator.ldraw import parse
 
@@ -105,3 +106,25 @@ def test_without_ground_there_is_no_support():
 def test_unknown_parts_weigh_what_the_table_says_and_do_not_stop_the_sweep():
     s = stance(*CORNERS, f"1 0 0 -50 0 {I} nosuch.dat").sweep()
     assert s.rest.margin == pytest.approx(120) and s.poses == 1
+
+
+def test_balance_compares_the_centre_of_gravity_with_the_wheels():
+    wheel = "0 FILE wheel.ldr\n0 !LC GROUND\n1 15 0 0 0 1 0 0 0 1 0 0 0 1 56903.dat\n0 NOFILE\n"
+    wheels = [f"1 16 100 30 0 {I} wheel.ldr", f"1 16 -100 30 0 {I} wheel.ldr", f"1 16 0 30 150 {I} wheel.ldr"]
+
+    def report(*lines):
+        return balance_report(assembly.placements("0 FILE main.ldr\n" + "".join(f"{line}\n" for line in lines)
+                                                  + "0 NOFILE\n" + wheel, SHAPES))
+
+    inside = report(*wheels, f"1 14 0 0 60 {I} 45601c01.dat")
+    outside = report(*wheels, f"1 14 0 0 -100 {I} 45601c01.dat")
+    assert inside["inside"] and inside["margin"] > 0
+    assert not outside["inside"] and outside["margin"] < 0
+
+
+@pytest.mark.parametrize("slug", ["tank-1", "tank-2", "plane-1"])
+def test_balance_motion_as_drawn_is_the_balance_check(slug):
+    m = Model((ROOT / "models" / slug / "model.mpd").read_text(encoding="utf-8"), SHAPES)
+    rest = Stance(m.parts, clearance.turnings(m.doc), part_mass).pose({})
+    b = balance_report(m.placements)
+    assert rest.cg == pytest.approx(b["cg"]) and rest.margin == pytest.approx(b["margin"])

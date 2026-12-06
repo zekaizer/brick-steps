@@ -39,6 +39,14 @@ def load_unknown_parts(path: Path) -> set[str]:
         return {row["part_num"] for row in csv.DictReader(f) if not row["quantity"].strip()}
 
 
+def load_kits(root: Path, kits: dict[str, int]) -> Bom:
+    available: Bom = Counter()
+    for k, qty in kits.items():
+        for key, n in load_inventory(root / "inventory" / f"{k}.csv").items():
+            available[key] += n * qty
+    return available
+
+
 def load_id_map(path: Path) -> IdMap:
     """Read ldraw_id,kit_part,qty,color rows; repeated ldraw_id rows expand to several kit parts."""
     m: IdMap = {}

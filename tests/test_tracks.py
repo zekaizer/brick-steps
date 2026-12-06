@@ -1,25 +1,21 @@
-"""Tread loops read back from models (lego_creator.tracks through scripts/ldraw_measure.py).
+"""Tread loops read back from models (lego_creator.tracks).
 
 Skipped until `lc fetch-ldraw` has run.
 """
 
-import importlib.util
 import math
-import sys
 from pathlib import Path
 
 import pytest
 
+from lego_creator.assembly import placements
+from lego_creator.geometry import Shapes
 from lego_creator.tracks import tracks
 
 ROOT = Path(__file__).resolve().parents[1]
-spec = importlib.util.spec_from_file_location("ldraw_measure", ROOT / "scripts" / "ldraw_measure.py")
-assert spec and spec.loader
-measure = importlib.util.module_from_spec(spec)
-sys.modules[spec.name] = measure
-spec.loader.exec_module(measure)
+SHAPES = Shapes((ROOT / "ldraw", ROOT / "custom"))
 
-pytestmark = pytest.mark.skipif(measure.find("3001.dat") is None, reason="LDraw library not fetched")
+pytestmark = pytest.mark.skipif(SHAPES.find("3001.dat") is None, reason="LDraw library not fetched")
 
 I = "1 0 0 0 1 0 0 0 1"
 WHEEL = "0 0 1 0 1 0 -1 0 0"  # Ry+90: a wheel's axis (local Z) along X
@@ -28,7 +24,7 @@ MIRROR = "-1 0 0 0 1 0 0 0 1"
 
 
 def read(text: str):
-    return tracks([(p.levels[-1][0], p) for p in measure.placements(text)])
+    return tracks([(p.levels[-1][0], p) for p in placements(text, SHAPES)])
 
 
 def model_tracks(slug: str, edit=lambda text: text):

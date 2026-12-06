@@ -12,6 +12,7 @@ All notable changes to this project are recorded here. The format follows
 - The `게임패드` My Block also sets `L2` and `R2` to 0 or 1 while the triggers are pressed. Download a gamepad mission's project again to get them.
 
 ### Changed
+- Model checks run in one process as `uv run lc check SLUG` (or an `.mpd` file), about twice as fast on 탱크 5호, with each report kept in `.verify/model-SLUG/` as before; `--only NAME,...` runs some of them. The verify-model skill's `check.sh` is gone, and `scripts/ldraw_measure.py` keeps only its measuring and placing commands.
 - 탱크 5호: the outer guide axle's rear cross block is held at two points, and every axle pin in the rear wheel slide has friction ridges, so the slide's blocks do not work loose.
 - 탱크 5호: a diagonal 7L from each front post up to the horn idler's axle makes horn beam, post and brace a triangle, and gives that axle a second bearing next to the horn beam.
 - 탱크 5호: the horn idlers and the rear wheels turn on axles with a stop instead of axles held by a half bush, and a bush fills the gap between each horn beam and its brace.

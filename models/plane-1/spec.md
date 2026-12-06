@@ -26,8 +26,8 @@ Declared in `model.mpd` as `0 !LC PORT` lines; `lc validate` checks them.
 ## Checks done on the drawing
 
 - `lc validate`: 0 errors. The only warnings are for the `run_motor_for`, `wait` and `repeat` blocks, whose wording has not been compared with the app.
-- `ldraw_measure.py pins`: 0 pins or axles sharing a hole.
-- `ldraw_measure.py overlap`: 73 lines, all explained.
+- `lc check plane-1 --only pins`: 0 pins or axles sharing a hole.
+- `lc check plane-1 --only overlap`: 73 lines, all explained.
   - **Inside openings.** Parts stand inside an open frame (posts, uprights, the rear gun T-beam, the H-beams in the fins).
   - **Motor bosses.** A motor's box reaches as far as its output boss: the medium motor against the rear T-beam, the large motor against the pylon beams.
   - **Connections.** Bevel and spur gears mesh. Axles run through holes. Studs sit in the deck, the bricks and the canopy plate. Rims sit in tyres. The main-gear T-beams sit in the notch of their H-beams.

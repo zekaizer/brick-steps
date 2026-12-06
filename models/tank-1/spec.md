@@ -29,4 +29,4 @@ None of this has been built. To confirm on the real parts:
 - **Turning.** Mission 3 assumes one rotation turns the tank roughly a quarter; the child finds the real number. Write the measured value back into the mission once a build shows it.
 - **Cables.** The motors are drawn without cables. Both cables have to reach ports A and B at the hub.
 - **Turret.** One plain pin holds it; it may be too loose.
-- `scripts/ldraw_measure.py overlap tank-1` reports each motor against its frame. That is the box of the output boss; the motor body ends at the frame's inner face.
+- `lc check tank-1 --only overlap` reports each motor against its frame. That is the box of the output boss; the motor body ends at the frame's inner face.

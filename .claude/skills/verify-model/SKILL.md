@@ -1,6 +1,6 @@
 ---
 name: verify-model
-description: Check a Brick Steps model (models/<slug>/model.mpd, or any .mpd file) the way a builder would meet it, and keep the reports and pictures as evidence. Runs lc validate and the geometry checks in scripts/ldraw_measure.py (shared pin holes, overlaps, loose axles and gears, build order and insertion, balance as drawn and as its turning parts move, step sizes, ground clearance, room at the hub's buttons and sockets, joints and hinges, gear meshes and trains, track loops, cable reach), then renders fixed views and close-ups with LeoCAD. Use before showing a model draft, after every model change, before setting status ready, and when asked whether a model can really be put together.
+description: Check a Brick Steps model (models/<slug>/model.mpd, or any .mpd file) the way a builder would meet it, and keep the reports and pictures as evidence. Runs lc check, which is lc validate and the geometry checks (shared pin holes, overlaps, loose axles and gears, build order and insertion, balance as drawn and as its turning parts move, step sizes, ground clearance, room at the hub's buttons and sockets, joints and hinges, gear meshes and trains, track loops, cable reach), then renders fixed views and close-ups with LeoCAD. Use before showing a model draft, after every model change, before setting status ready, and when asked whether a model can really be put together.
 ---
 
 # Verify a model
@@ -17,12 +17,13 @@ All commands run from the repository root. Below, `M=.claude/skills/verify-model
 
 ```bash
 M=.claude/skills/verify-model/scripts
-$M/check.sh plane-1                       # a model by slug
-$M/check.sh path/to/variant.mpd           # any .mpd file; lc validate is skipped, it needs a slug
+uv run lc check plane-1                   # a model by slug
+uv run lc check path/to/variant.mpd       # any .mpd file; validate is skipped, it needs a slug
+uv run lc check plane-1 --only pins,axles # some of the checks
 uv run python $M/views.py plane-1 --out .verify/model-plane-1/views
 ```
 
-`check.sh` runs `lc validate` and `lc insertions`, then `ldraw_measure.py` `pins`, `overlap`, `axles`, `assembly`, `balance`, `balance-motion`, `steps`, `clearance`, `access`, `joints`, `gears`, `tracks` and `cables`. It prints one summary line per check:
+`lc check` runs `validate`, `insertions`, `pins`, `overlap`, `axles`, `assembly`, `balance`, `balance-motion`, `steps`, `clearance`, `access`, `joints`, `gears`, `tracks` and `cables` in one process, which parses the model and finds its joints once. It prints one summary line per check:
 
 ```
 validate  plane-1: 0 error(s), 0 warning(s)
@@ -44,7 +45,7 @@ evidence: .../.verify/model-plane-1
 ```
 
 - **Exit code:** 1 when `lc validate` reports an error, otherwise 0. A model change is done only at 0 errors (CLAUDE.md); the other checks never fail the run, and you read their reports.
-- **Time:** plane-1 (456 parts) takes about 26 s.
+- **Time:** plane-1 (456 parts) takes about 14 s, tank-5 about 7 s.
 - **Six views:** `views.py` renders `front-left.png`, `front.png`, `side.png`, `top.png`, `rear.png` and `below.png` in about 20 s for plane-1. In `side.png` the model's front (-Z) points right; in `top.png` it points down.
 
 ## Look at a finding
@@ -122,7 +123,7 @@ A model that already has many overlap candidates is reviewed by what changed. La
 ```bash
 mkdir -p .verify/model-proof
 git show main:models/plane-1/model.mpd > .verify/model-proof/plane-1-main.mpd
-$M/check.sh .verify/model-proof/plane-1-main.mpd
+uv run lc check .verify/model-proof/plane-1-main.mpd
 f() { grep '  x  ' "$1" | sed 's/#[0-9]*//g' | sort; }
 diff <(f .verify/model-plane-1-main/overlap.txt) <(f .verify/model-plane-1/overlap.txt)   # only new or gone pairs
 ```
@@ -141,7 +142,7 @@ Open the pictures of the steps an `assembly` finding names, and of every sub-ass
 
 ## Evidence
 
-- `check.sh` writes `.verify/model-NAME/<check>.txt`. Each file holds the command, its full output and `--- exit N`. NAME is the slug, or the file name without `.mpd`.
+- `lc check` writes `.verify/model-NAME/<check>.txt`, or into `--out DIR`. Each file holds the command (`$ lc check TARGET --only CHECK`) and the check's full report, whose last line is the summary. NAME is the slug, or the file name without `.mpd`.
 - Pictures go where `--out` says. Keep them next to the reports, in `.verify/model-NAME/views/`.
 - `.verify/` is ignored by git. To show a result to the maintainer, send the pictures and quote the summary lines.
 
@@ -158,6 +159,9 @@ Nothing keeps running: LeoCAD and Xvfb exit after each picture. Delete only what
 ## Proven
 
 On 2026-11-27:
-- `check.sh plane-1` ran in 9 s; `views.py` rendered six views in 20 s.
-- The tank-2 before its pin fix (`git show 09dfdcd:models/tank-2/model.mpd`) reports `6 pin or axle pair(s) sharing a hole`, and today's tank-2 reports 0.
+- `views.py` rendered six views in 20 s.
 - The `gear-free` finding on plane-1's gun is visible in a close-up: the wheel 4185a ends flush with its axle's end.
+
+On 2026-12-07:
+- `lc check plane-1` ran in 14 s, `lc check tank-5` in 7.2 to 8.0 s (5 runs).
+- The tank-2 before its pin fix (`git show 09dfdcd:models/tank-2/model.mpd`) reports `6 pin or axle pair(s) sharing a hole` with `lc check FILE --only pins`, and today's tank-2 reports 0.

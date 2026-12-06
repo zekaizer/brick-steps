@@ -1,7 +1,8 @@
-"""Rough balance of a model while its `0 !LC TURN` sub-assemblies move.
+"""Rough balance of a model as drawn and while its `0 !LC TURN` sub-assemblies move.
 
-Each part weighs what the caller's mass table says and counts at its origin. The floor contacts are the points
-of `0 !LC GROUND` parts within 2 LDU of the lowest of them; the centre of gravity must stay over their hull.
+Each part weighs what the caller's mass table says (`part_mass` is the rough one) and counts at its origin. The
+floor contacts are the points of `0 !LC GROUND` parts within 2 LDU of the lowest of them; the centre of gravity
+must stay over their hull.
 """
 
 from __future__ import annotations
@@ -11,11 +12,18 @@ import math
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 
+from . import assembly
 from .clearance import Placed, Turning
 from .geometry import Solid, Vec, apply
 from .motion import rotation
 
 Point = tuple[float, float]
+# Rough weights in grams; any other part is weighed by its box, beams by their holes.
+GRAMS = {"45601c01": 155, "54675": 55, "54675c01": 58, "54696p01": 38, "54696p01c01": 41, "37308c01": 15,
+         "37316c01": 20, "37312c01": 15, "39794": 7, "39790": 10, "39369": 20, "64179": 4, "15458": 6, "11954": 6,
+         "24119": 4, "41751": 8, "41749": 4, "41750": 4, "3738": 2.5, "39789": 3, "44375b": 4, "32498": 3,
+         "46372": 2, "18938": 12, "18939": 8, "57518": 1.2, "57519": 4}
+BEAM_HOLES = {"32523": 3, "32316": 5, "32524": 7, "40490": 9, "32525": 11, "41239": 13, "32278": 15}
 
 
 @dataclass(frozen=True)
@@ -61,6 +69,26 @@ def _margin(cg: Point, hull: list[Point]) -> float:
         return -math.inf
     return min(((x1 - x0) * (cg[1] - z0) - (z1 - z0) * (cg[0] - x0)) / math.hypot(x1 - x0, z1 - z0)
                for (x0, z0), (x1, z1) in zip(hull, hull[1:] + hull[:1]))
+
+
+def part_mass(p: Solid) -> float:
+    if p.part in GRAMS:
+        return GRAMS[p.part]
+    if p.part in BEAM_HOLES:
+        return 0.23 * BEAM_HOLES[p.part]
+    lo, hi = p.shapes.box(p.name) if p.shaped else ([0.0] * 3, [0.0] * 3)
+    return min(20.0, 1.5e-5 * (hi[0] - lo[0]) * (hi[1] - lo[1]) * (hi[2] - lo[2]))
+
+
+def balance_report(ps: list[assembly.Placed]) -> dict:
+    """Rough mass and centre of gravity (x, z) against the hull of the lowest points of `0 !LC GROUND` parts."""
+    total = sum(part_mass(p) for p in ps)
+    cg = (sum(part_mass(p) * p.pos[0] for p in ps) / total, sum(part_mass(p) * p.pos[2] for p in ps) / total)
+    ground = [p for p in ps if p.ground]
+    floor = max((p.box[1][1] for p in ground), default=0.0)
+    hull = _hull([(v[0], v[2]) for p in ground for v in p.points if v[1] >= floor - 2])
+    margin = _margin(cg, hull)
+    return {"mass": total, "cg": cg, "floor": floor, "support": hull, "margin": margin, "inside": margin > 0}
 
 
 def _angles(t: Turning, step: float) -> list[float]:

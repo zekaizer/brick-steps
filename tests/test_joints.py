@@ -31,9 +31,19 @@ def kinds(report, kind):
     return [w for w in report if w[0] == kind]
 
 
+def joint_report(text):
+    m = joints.load(text, SHAPES)
+    return joints.joint_report(m, joints.structure(m))
+
+
+def gear_report(text):
+    m = joints.load(text, SHAPES)
+    return joints.gear_report(m, joints.structure(m))
+
+
 def trains(slug, port, part, text=None):
     """The trains of a port whose shaft holds a part with this id."""
-    report = joints.gear_report(joints.load(text or real(slug), SHAPES))
+    report = gear_report(text or real(slug))
     return [t for t in report.trains
             if t.port == port and any(m.split("/")[-1].startswith(part + "#") for m in t.members)]
 
@@ -52,19 +62,19 @@ def pin(z):
 
 
 def test_two_pins_in_different_holes_hold_two_beams_rigidly():
-    report = joints.joint_report(joints.load(model(*BEAMS, pin(-20), pin(20)), SHAPES))
+    report = joint_report(model(*BEAMS, pin(-20), pin(20)))
     assert kinds(report, "hinge") == [] and kinds(report, "floating") == [] and kinds(report, "single-joint") == []
 
 
 def test_one_pin_between_two_beams_is_a_hinge_held_by_a_single_joint():
-    report = joints.joint_report(joints.load(model(*BEAMS, pin(20)), SHAPES))
+    report = joint_report(model(*BEAMS, pin(20)))
     [hinge] = kinds(report, "hinge")
     assert "Y" in hinge[3] and "61332#2" in hinge[4]
     assert len(kinds(report, "single-joint")) == 1
 
 
 def test_beam_without_pins_is_floating():
-    report = joints.joint_report(joints.load(model(*BEAMS), SHAPES))
+    report = joint_report(model(*BEAMS))
     assert [w[1] for w in kinds(report, "floating")] == ["32316#1"]
 
 
@@ -75,15 +85,15 @@ def gears_on_a_beam(distance):
 
 
 def test_gears_at_the_book_distance_mesh():
-    report = joints.gear_report(joints.load(gears_on_a_beam(40), SHAPES))
+    report = gear_report(gears_on_a_beam(40))
     assert [(m[0], m[1], m[2]) for m in report.meshes] == [("32270#3", "18575#4", "parallel")]
     assert report.idle == [] and report.jammed == []
 
 
 def test_gears_too_close_are_jammed_and_too_far_mesh_nothing():
-    close = joints.gear_report(joints.load(gears_on_a_beam(35), SHAPES))
+    close = gear_report(gears_on_a_beam(35))
     assert close.meshes == [] and [j[1:3] for j in close.jammed] == [("32270#3", "18575#4")]
-    far = joints.gear_report(joints.load(gears_on_a_beam(60), SHAPES))
+    far = gear_report(gears_on_a_beam(60))
     assert far.meshes == [] and far.idle == ["32270#3", "18575#4"]
 
 
@@ -102,7 +112,7 @@ def test_plane_1_gun_turns_one_to_one_through_the_bevel_pair():
     # spec.md (plane-1): "The lower bevel gear turns the gun axle ... Ratio 1:1."
     [gun] = trains("plane-1", "A", "4185a")
     assert gun.ratio == 1
-    report = joints.gear_report(joints.load(real("plane-1"), SHAPES))
+    report = gear_report(real("plane-1"))
     crossed = [m for m in report.meshes if m[2] == "crossed"]
     assert len(crossed) == 2 and all("32270" in m[0] and "32270" in m[1] for m in crossed)
 
@@ -137,7 +147,7 @@ def mutated(tmp_path, slug, old, new=""):
 def test_moving_a_fan_gear_5_ldu_loses_its_mesh(tmp_path):
     text = mutated(tmp_path, "plane-1", "1 71 80 -110 320 1 0 0 0 1 0 0 0 1 46372.dat",
                    "1 71 85 -110 320 1 0 0 0 1 0 0 0 1 46372.dat")
-    report = joints.gear_report(joints.load(text, SHAPES))
+    report = gear_report(text)
     assert [g for g in report.idle if "46372" in g] == ["46372#205"]
     assert len(trains("plane-1", "B", "46372", text)) == 1
 
@@ -147,9 +157,9 @@ TURRET_PINS = ("1 0 60 -50 20 0 -1 0 1 0 0 0 0 1 61332.dat\n", "1 0 -60 -50 20 0
 
 def test_deleting_one_of_two_pins_between_two_beams_leaves_a_hinge(tmp_path):
     # tank-1's turret beam sits on the hull beam on two pins.
-    assert kinds(joints.joint_report(joints.load(real("tank-1"), SHAPES)), "hinge") == []
+    assert kinds(joint_report(real("tank-1")), "hinge") == []
     text = mutated(tmp_path, "tank-1", TURRET_PINS[0])
-    [hinge] = kinds(joints.joint_report(joints.load(text, SHAPES)), "hinge")
+    [hinge] = kinds(joint_report(text), "hinge")
     assert hinge[2].startswith("turret.ldr#55/32524#0") and hinge[3] == "Y at x -60 z 20"
 
 
@@ -159,7 +169,7 @@ def test_deleting_every_pin_of_a_part_leaves_it_floating(tmp_path):
         text = text.replace(line, "")
     path = tmp_path / "tank-1.mpd"
     path.write_text(text, encoding="utf-8")
-    floating = kinds(joints.joint_report(joints.load(path.read_text(encoding="utf-8"), SHAPES)), "floating")
+    floating = kinds(joint_report(path.read_text(encoding="utf-8")), "floating")
     assert [w[1].split()[0] for w in floating] == ["turret.ldr#55/32524#0"]
 
 
@@ -174,7 +184,7 @@ def parallel_pair(distance):
 @pytest.mark.parametrize("distance, state", [(40, "mesh"), (41.0, "mesh"), (39.0, "mesh"), (41.1, "loose"),
                                              (38.9, "jammed"), (44.9, "loose"), (45, None)])
 def test_parallel_mesh_tolerance_edges(distance, state):
-    r = joints.gear_report(joints.load(parallel_pair(distance), SHAPES))
+    r = gear_report(parallel_pair(distance))
     got = "mesh" if r.meshes else "loose" if r.loose else "jammed" if r.jammed else None
     assert got == state
 
@@ -187,7 +197,7 @@ CROSSED = "0 0 -1 0 1 0 1 0 0"  # gear axis along X
 def test_crossed_mesh_tolerance_edges(offset, state):
     # Two 12-tooth gears on axes along Y and X that meet at the origin; each sits 1.25 * 12 + 5 = 20 from it.
     text = model(f"0 0 -{offset} 0 {FLAT} 32270.dat", f"0 20 0 0 {CROSSED} 32270.dat")
-    r = joints.gear_report(joints.load(text, SHAPES))
+    r = gear_report(text)
     got = "mesh" if r.meshes else "loose" if r.loose else "jammed" if r.jammed else None
     assert got == state and (state != "mesh" or r.meshes[0][2] == "crossed")
 
@@ -218,12 +228,11 @@ def placed(matrix, *lines, at="30 -40 70"):
 
 @pytest.mark.parametrize("matrix", TABLE)
 def test_every_table_rotation_keeps_joints_and_meshes(matrix):
-    hinge = joints.joint_report(joints.load(placed(matrix, *BEAMS, pin(20)), SHAPES))
+    hinge = joint_report(placed(matrix, *BEAMS, pin(20)))
     assert len(kinds(hinge, "hinge")) == 1 and len(kinds(hinge, "single-joint")) == 1
-    rigid = joints.joint_report(joints.load(placed(matrix, *BEAMS, pin(-20), pin(20)), SHAPES))
+    rigid = joint_report(placed(matrix, *BEAMS, pin(-20), pin(20)))
     assert kinds(rigid, "hinge") == [] and kinds(rigid, "floating") == []
-    gears = joints.gear_report(joints.load(placed(matrix, f"0 0 -30 0 {FLAT} 32270.dat",
-                                                  f"0 0 -30 40 {FLAT} 18575.dat"), SHAPES))
+    gears = gear_report(placed(matrix, f"0 0 -30 0 {FLAT} 32270.dat", f"0 0 -30 40 {FLAT} 18575.dat"))
     assert len(gears.meshes) == 1
 
 
@@ -235,7 +244,7 @@ DRIVE = [f"0 0 0 0 {I} 54675.dat", f"0 0 -60 0 {UP} 4519.dat", f"0 0 -80 0 {FLAT
 def test_mirrored_copies_drive_the_same_way_as_their_own_motors():
     sub = "0 FILE drive.ldr\n" + "".join(f"1 {line}\n" for line in DRIVE) + "0 NOFILE\n"
     text = model("16 200 0 0 0 1 0 -1 0 0 0 0 1 drive.ldr", "16 -200 0 0 0 -1 0 1 0 0 0 0 1 drive.ldr", extra=sub)
-    r = joints.gear_report(joints.load(text, SHAPES))
+    r = gear_report(text)
     driven = [t for t in r.trains if any("18575" in w for w in t.wheels)]
     assert [(t.ratio, t.sense) for t in driven] == [(Fraction(3, 5), "opposite")] * 2
     assert driven[0].omega == tuple(-c for c in driven[1].omega)
@@ -254,39 +263,39 @@ def nested(l4, l3=()):
 
 def test_parts_nested_several_levels_deep():
     text = nested([f"1 {line}" for line in (*BEAMS, pin(20))])
-    [hinge] = kinds(joints.joint_report(joints.load(text, SHAPES)), "hinge")
+    [hinge] = kinds(joint_report(text), "hinge")
     assert hinge[1] == "l1.ldr#0/l2.ldr#0/l3.ldr#0/l4.ldr#0/32316#0"
 
 
 def test_a_turn_declared_deep_down_covers_its_hinge():
     lid = ["0 !LC TURN 0 1 0 0 0 20 0 360 lid", f"1 {BEAMS[1]}", f"1 {pin(20)}"]
-    report = joints.joint_report(joints.load(nested(lid, [f"1 {BEAMS[0]}"]), SHAPES))
+    report = joint_report(nested(lid, [f"1 {BEAMS[0]}"]))
     assert kinds(report, "hinge") == [] and "1 hinge(s) declared" in report[-1][1]
     off_axis = [line.replace("0 0 20 0 360", "0 0 60 0 360") for line in lid]
-    report = joints.joint_report(joints.load(nested(off_axis, [f"1 {BEAMS[0]}"]), SHAPES))
+    report = joint_report(nested(off_axis, [f"1 {BEAMS[0]}"]))
     assert len(kinds(report, "hinge")) == 1
 
 
 def test_unknown_parts_are_reported_not_fatal():
     text = model(*BEAMS, pin(20), f"0 0 -60 0 {I} zz9999.dat", f"0 0 -30 60 {FLAT} 6589.dat")
-    report = joints.joint_report(joints.load(text, SHAPES))
+    report = joint_report(text)
     assert ("not-checked", "unknown part", "1 part(s): zz9999#3") in report
-    gears = joints.gear_report(joints.load(text, SHAPES))
+    gears = gear_report(text)
     assert gears.unknown == ["6589#4"] and gears.meshes == []
 
 
 def test_a_model_without_gears_or_hub():
     text = model(*BEAMS, pin(-20), pin(20))
-    gears = joints.gear_report(joints.load(text, SHAPES))
+    gears = gear_report(text)
     assert (gears.meshes, gears.idle, gears.jammed, gears.trains) == ([], [], [], [])
-    assert joints.joint_report(joints.load(text, SHAPES))[-1][0] == "summary"
+    assert joint_report(text)[-1][0] == "summary"
 
 
 def test_an_axle_through_several_beams_joins_each_on_one_line():
     beams = [f"0 0 {y} 0 {I} 32316.dat" for y in (0, -20, -40)]
     found, _ = joints.find_joints(joints.load(model(*beams, f"0 0 -20 0 {UP} 3705.dat"), SHAPES))
     assert sorted((j.b, j.kind) for j in found) == [(f"32316#{n}", "axle-in-round-hole") for n in range(3)]
-    hinges = kinds(joints.joint_report(joints.load(model(*beams, f"0 0 -20 0 {UP} 3705.dat"), SHAPES)), "hinge")
+    hinges = kinds(joint_report(model(*beams, f"0 0 -20 0 {UP} 3705.dat")), "hinge")
     assert hinges and {h[3] for h in hinges} == {"Y at x 0 z 0"}
 
 
@@ -298,7 +307,7 @@ def test_gear_on_the_end_of_an_axle(reach, held):
     on_gear = [(j.kind, j.length) for j in found if j.b == "32270#2"]
     assert [kind for kind, _ in on_gear] == (["axle-locked"] if held else [])
     assert all(reach - 1 <= length <= reach for _, length in on_gear)  # the axle's end is rounded 0.5 in
-    floating = kinds(joints.joint_report(joints.load(text, SHAPES)), "floating")
+    floating = kinds(joint_report(text), "floating")
     assert [w[1] for w in floating] == ([] if held else ["32270#2"])
 
 
@@ -306,7 +315,7 @@ def test_three_gears_meshing_in_a_ring_are_jammed():
     # Three 12-tooth gears 30 apart in a triangle: each pair must turn opposite ways, which a ring of three cannot.
     h = 30 * 3 ** 0.5 / 2
     text = model(f"0 0 -30 0 {FLAT} 32270.dat", f"0 30 -30 0 {FLAT} 32270.dat", f"0 15 -30 {h} {FLAT} 32270.dat")
-    r = joints.gear_report(joints.load(text, SHAPES))
+    r = gear_report(text)
     assert len(r.meshes) == 3 and [j[0] for j in r.jammed] == ["cycle"]
 
 
@@ -317,7 +326,7 @@ def test_excavator_swing_motor_walks_the_upper_body_around_the_fixed_ring():
     # undercarriage, so the motor turns the whole upper body, a third of a turn for each motor turn.
     if not (ROOT / "models" / "excavator-1" / "model.mpd").exists():
         pytest.skip("excavator-1 is not on this branch")
-    r = joints.gear_report(joints.load(real("excavator-1"), SHAPES))
+    r = gear_report(real("excavator-1"))
     assert r.jammed == []
     [swing] = [t for t in r.trains if t.port == "C" and t.wheels == ("upper.ldr#62",)]
     assert swing.ratio == Fraction(1, 3) and swing.sense == "same"
@@ -335,7 +344,7 @@ ARM = f"16 0 0 0 {I} arm.ldr"
 def swing(*subs, main=(ARM,), frame=FRAME):
     """`frame` and `main` in the main model, then `subs` as (name, lines) submodels."""
     extra = "".join(f"0 FILE {name}\n" + "".join(x + "\n" for x in lines) + "0 NOFILE\n" for name, lines in subs)
-    return joints.gear_report(joints.load(model(*frame, *main, extra=extra), SHAPES))
+    return gear_report(model(*frame, *main, extra=extra))
 
 
 def arm(turn=ON_RING):

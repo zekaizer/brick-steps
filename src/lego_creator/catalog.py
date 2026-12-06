@@ -7,7 +7,30 @@ a new model in the series gets the next number and may record what it was `based
 
 from __future__ import annotations
 
+from collections import Counter
+from pathlib import Path
+
+import yaml
+
 from .report import Issue
+
+
+def load_model(root: Path, slug: str) -> tuple[dict, Path]:
+    d = root / "models" / slug
+    meta = yaml.safe_load((d / "model.yaml").read_text(encoding="utf-8")) or {}
+    return meta, d / "model.mpd"
+
+
+def kit_counts(kits: dict[str, int] | list[str] | None) -> dict[str, int]:
+    """Normalize model.yaml `kits` ({set: qty} or a list with repeats) to {set: qty}."""
+    if isinstance(kits, dict):
+        return {str(k): int(v) for k, v in kits.items()}
+    return dict(Counter(kits or []))
+
+
+def all_metas(root: Path) -> dict[str, dict]:
+    return {p.parent.name: yaml.safe_load(p.read_text(encoding="utf-8")) or {}
+            for p in sorted((root / "models").glob("*/model.yaml"))}
 
 
 def model_slug(series: str, number: int) -> str:

@@ -1,25 +1,21 @@
-"""Cable reach from hub ports to devices (lego_creator.cable_reach through scripts/ldraw_measure.py).
+"""Cable reach from hub ports to devices (lego_creator.cable_reach).
 
 Skipped until `lc fetch-ldraw` has run.
 """
 
-import importlib.util
 import math
-import sys
 from pathlib import Path
 
 import pytest
 
+from lego_creator.assembly import placements
 from lego_creator.cable_reach import cable_reach
+from lego_creator.geometry import Shapes
 
 ROOT = Path(__file__).resolve().parents[1]
-spec = importlib.util.spec_from_file_location("ldraw_measure", ROOT / "scripts" / "ldraw_measure.py")
-assert spec and spec.loader
-measure = importlib.util.module_from_spec(spec)
-sys.modules[spec.name] = measure
-spec.loader.exec_module(measure)
+SHAPES = Shapes((ROOT / "ldraw", ROOT / "custom"))
 
-pytestmark = pytest.mark.skipif(measure.find("3001.dat") is None, reason="LDraw library not fetched")
+pytestmark = pytest.mark.skipif(SHAPES.find("3001.dat") is None, reason="LDraw library not fetched")
 
 I = "1 0 0 0 1 0 0 0 1"
 HUB = f"1 14 0 0 0 {I} 45601c01.dat"
@@ -27,7 +23,7 @@ CABLE = 250 * 2.5  # LDU
 
 
 def read(text: str):
-    return cable_reach(text, [(p.levels[-1][0], p) for p in measure.placements(text)])
+    return cable_reach(text, [(p.levels[-1][0], p) for p in placements(text, SHAPES)])
 
 
 def motor_at(x: float) -> str:
