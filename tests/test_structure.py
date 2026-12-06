@@ -1,5 +1,8 @@
-"""Rigid bodies and the motions their joints leave free (lego_creator.structure). Skipped until `lc fetch-ldraw`."""
+"""Rigid bodies, the motions their joints leave free and the play of wheels (lego_creator.structure). Skipped until
+`lc fetch-ldraw`."""
 
+import math
+import subprocess
 from pathlib import Path
 
 import pytest
@@ -197,3 +200,115 @@ def test_deleting_one_of_tank_1s_turret_pins_leaves_its_beam_turning_on_the_othe
     assert text.count(gone) == 1
     [free] = analyse(text.replace(gone, "")).free
     assert "turret.ldr#55/32524#0" in free.bodies and str(free.line) == "Y at x -60 z 20"
+
+
+# Play. A hub with a 5 x 7 frame under it on two friction pins; the frame's pin holes along Y at x 20, z -60 and
+# z -20, 20 span y 0..20. A wheel's lever is in multiples of the clearance c.
+
+GEAR_Y = "1 0 0 0 0 -1 0 1 0"  # a gear's axle hole along Y
+HUB = [f"0 0 0 0 {I} 45601.dat", f"0 -20 10 -40 {I} 64179.dat"]
+
+
+def hub_pins(pin="61332"):
+    return [f"0 {x} 0 -100 {UP} {pin}.dat" for x in (-60, 20)]
+
+
+def overhung(y):
+    """A 6L axle through the frame's hole at x 20, z -60 (y -9.5..109.5) and a 12-tooth gear on it at `y`."""
+    return [f"0 20 50 -60 {UP} 3706.dat", f"0 20 {y} -60 {GEAR_Y} 32270.dat"]
+
+
+def levers(text, *wheels):
+    """The lever of each wheel `play` measures, by label, after checking that it measures exactly `wheels`."""
+    m = joints.load(text, SHAPES)
+    got = {lv.wheel: lv for lv in structure.play(structure.bodies(m, *joints.find_joints(m)))}
+    assert sorted(got) == sorted(wheels)
+    return got
+
+
+@pytest.mark.parametrize("arm", [10, 60])
+def test_a_wheel_overhung_beyond_one_bearing_reads_one_plus_twice_its_arm_over_the_bearing(arm):
+    # The axle can tilt in its one bearing (y 0..20) by c at each end: at the gear, arm beyond the bearing's face,
+    # the centre moves c x (1 + 2 x arm / 20).
+    lv = levers(model(*HUB, *hub_pins(), *overhung(20 + arm)), "32270#5")["32270#5"]
+    assert lv.lever == pytest.approx(1 + 2 * arm / 20) and lv.total == pytest.approx(lv.lever)
+    assert (lv.wheel, lv.joint.a, lv.joint.b, lv.joint.kind) == ("32270#5", "3706#4", "64179#1", "axle-in-round-hole")
+
+
+def test_a_second_bearing_beyond_the_wheel_brings_the_lever_below_one():
+    # A 7L beam at y 40..60 on two long friction pins carries the axle's lower end: bearings y 0..20 and 40..60, the
+    # gear at y 30. With one bearing at c, the other at SNUG c holds the axle alone, the gear 10 beyond its face:
+    # SNUG x (1 + 2 x 10 / 20) = 0.2. The bearing at c does not bind while SNUG x (1 + 2 x 40 / 20) <= 1, the move
+    # that line makes at the loose bearing's far end (y 0 or 60). With every joint at c the gear moves at most c.
+    beam = [f"0 20 50 -40 {I} 32524.dat", *(f"0 20 30 {z} {UP} 6558.dat" for z in (-20, 20))]
+    axle = [f"0 20 30 -60 {UP} 3705.dat", f"0 20 30 -60 {GEAR_Y} 32270.dat"]
+    lv = levers(model(*HUB, *hub_pins(), *beam, *axle), "32270#8")["32270#8"]
+    assert lv.lever == pytest.approx(structure.SNUG * (1 + 2 * 10 / 20)) and lv.total == pytest.approx(1.0)
+
+
+def test_a_frame_on_friction_pins_adds_nothing_to_the_lever_and_on_free_pins_it_does():
+    tight = levers(model(*HUB, *hub_pins("61332"), *overhung(80)), "32270#5")["32270#5"]
+    loose = levers(model(*HUB, *hub_pins("3673"), *overhung(80)), "32270#5")["32270#5"]
+    assert tight.lever == pytest.approx(7.0)
+    assert loose.lever > tight.lever + 1 and loose.joint.a == "3706#4"
+
+
+def test_a_wheel_on_a_motor_output_reads_zero():
+    # A medium motor on two friction pins in the hub's left face; a 12-tooth gear on a 6L axle in its output.
+    motor = [f"0 -100 -30 60 {I} 54696p01.dat", *(f"0 -70 -10 {z} {I} 61332.dat" for z in (40, 80)),
+             f"0 -100 -120 60 {UP} 3706.dat", f"0 -100 -140 60 {GEAR_Y} 32270.dat"]
+    got = levers(model(*HUB, *hub_pins(), *overhung(80), *motor), "32270#5", "32270#10")
+    assert got["32270#10"].lever == 0 and got["32270#10"].joint is None and got["32270#10"].total == 0
+    assert got["32270#5"].lever == pytest.approx(7.0)
+
+
+def test_a_wheel_on_a_frame_that_turns_on_one_pin_moves_without_bound():
+    lv = levers(model(*HUB, hub_pins()[0], *overhung(80)), "32270#4")["32270#4"]
+    assert math.isinf(lv.lever) and lv.joint is None
+
+
+def history(rev, slug):
+    """models/<slug>/model.mpd at `rev`, or None outside a git checkout that has it (a shallow clone)."""
+    try:
+        r = subprocess.run(["git", "-C", str(ROOT), "show", f"{rev}:models/{slug}/model.mpd"],
+                           capture_output=True, text=True)
+    except FileNotFoundError:
+        return None
+    return r.stdout if r.returncode == 0 else None
+
+
+# ADR 0008: the versions the maintainer rejected read 2.5 or more at the wheel he named, each version that fixed
+# it less; tank 5 when play came in (86e26df) reads less everywhere. (revision, slug, wheel part, its y and z on
+# the right, lever, the pin or axle and the part it turns in).
+HISTORY = [
+    ("b744523^", "tank-4", "32498", (0, 220), 5.10, ("32073", "41239")),
+    ("b744523", "tank-4", "32498", (0, 200), 0.70, None),
+    ("dc7cf32", "tank-5", "57519", (-120, -60), 3.42, ("3707", "40490")),
+    ("7942419", "tank-5", "57519", (-120, -60), 1.45, None),
+    ("26becc8", "tank-5", "57519", (0, 360), 7.64, ("3707", "42003")),
+    ("21d7550", "tank-5", "57519", (0, 360), 4.26, ("3749", "32316")),
+    ("86e26df", "tank-5", "57519", (0, 360), 1.84, None),
+    ("86e26df", "tank-5", "57519", (-120, -60), 1.45, None),
+    ("86e26df", "tank-5", "57519", (0, 0), 0.77, None),
+    ("86e26df", "tank-5", "57519", (-80, 280), 0.0, None),
+]
+
+
+@pytest.mark.parametrize("rev, slug, part, at, lever, joint", HISTORY, ids=[f"{h[1]}@{h[0]}-y{h[3][0]}z{h[3][1]}"
+                                                                          for h in HISTORY])
+def test_the_rejected_versions_read_a_lever_of_2_5_or_more_and_their_fixes_less(rev, slug, part, at, lever, joint):
+    text = history(rev, slug)
+    if text is None:
+        pytest.skip(f"{rev} is not in this checkout")
+    m = joints.load(text, SHAPES)
+    got = structure.play(structure.bodies(m, *joints.find_joints(m)))
+    named = [lv for lv in got if m.parts[lv.wheel].part == part and m.parts[lv.wheel].pos[0] > 0
+             and m.parts[lv.wheel].pos[1:] == at]
+    assert len(named) == 1
+    lv = named[0]
+    assert lv.lever == pytest.approx(lever, abs=0.005)
+    assert (lv.lever >= structure.LEVER) == (joint is not None)
+    if joint is not None:
+        assert (m.parts[lv.joint.a].part, m.parts[lv.joint.b].part) == joint
+    if rev == "86e26df":
+        assert max(lv.lever for lv in got) < structure.LEVER

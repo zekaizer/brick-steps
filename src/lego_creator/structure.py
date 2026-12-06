@@ -7,12 +7,18 @@ leave their two bodies turning about the joint's line, with sliding along it hel
 of a `0 !LC SLIDE` submodel along its axis may slide, and an axle locked in an axle hole there stays two bodies that
 slide but do not turn. The hub's body stands still; bodies joined to it through no joint are left out.
 
-Only this module imports numpy, and `check` imports it only when the check runs, so `lc validate` and `lc site`
-never load it.
+Play: an axle or a pin without friction in a round hole has a clearance c across its line at both ends of the span
+it is engaged over; every other joint is tight, and declared turns and slides are held where drawn. A wheel's lever
+is the largest move of its centre across its axle, in multiples of c, with one such joint at c and the others at
+`SNUG` c.
+
+Only this module imports numpy and scipy, and `check` imports it only when a check needs it, so `lc validate` and
+`lc site` never load them.
 """
 
 from __future__ import annotations
 
+import math
 import os
 
 # One BLAS thread: these matrices are small, and BLAS threads waiting for cores that other processes hold made one
@@ -20,12 +26,16 @@ import os
 os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
 
 from collections import defaultdict  # noqa: E402
+from collections.abc import Iterator  # noqa: E402
 from dataclasses import dataclass  # noqa: E402
 
 import numpy as np  # noqa: E402
+from scipy.optimize import linprog  # noqa: E402
+from scipy.sparse import csr_array  # noqa: E402
+from scipy.sparse import vstack as stack  # noqa: E402
 
 from .geometry import AXLES, CONNECTORS, GEARS, TOOTHED  # noqa: E402
-from .joints import HUBS, LOCKED, Joint, Line, Model, is_motor, output  # noqa: E402
+from .joints import AXLE_ROUND, HUBS, LOCKED, PIN_FREE, Joint, Line, Model, is_motor, output  # noqa: E402
 
 UNIT = 20.0  # LDU per stud
 SHAFT = CONNECTORS | AXLES | frozenset({"59443"})  # parts that turn with their axle: pins, axles, bushes, joiners
@@ -33,6 +43,11 @@ WHEELS = GEARS | frozenset(TOOTHED)
 RANK = 1e-9  # singular values of the joints' rows below this share of the largest are zero
 EXACT = 1e-7  # a motion the rows change by less than this share of it satisfies them
 ROUNDING = 1e-6  # in an orthonormal basis of motions, a share below this is rounding
+CLEARANCE = frozenset({AXLE_ROUND, PIN_FREE})  # the joints with play; a friction pin is taken as tight
+# Fitted on the four versions the maintainer rejected (ADR 0008): every other joint keeps this share of c, and a
+# lever of this many c or more is a finding.
+SNUG = 0.1
+LEVER = 2.5
 
 
 @dataclass
@@ -114,6 +129,17 @@ class Mechanisms:
     declared: list[tuple[Motion, bool]]  # each declared motion that moves a body, and whether the joints block it
     bodies: int
     spinning: int  # wheels, gears, motor outputs and shafts that turn on their own line
+
+
+@dataclass(frozen=True)
+class Lever:
+    """How far a wheel's centre moves across its axle, against the hub, in multiples of the clearance c."""
+
+    wheel: str  # the wheel, gear or sprocket's label
+    lever: float  # with `joint` at c and every other joint with play at SNUG c; inf when the wheel is free to move
+    joint: Joint | None  # None when no clearance moves the centre, or nothing holds it
+    across: tuple[float, float, float]  # the direction that gives `lever`; the opposite one gives the same
+    total: float  # with every joint with play at c
 
 
 def _part(node: str) -> str:
@@ -214,20 +240,34 @@ class Twists:
         self.column = {b: 6 * n for n, b in enumerate(b for b in range(len(bodies)) if b != fixed)}
         self.size = 6 * len(self.column)
 
+    def _terms(self, r: Row) -> Iterator[tuple[int, np.ndarray]]:
+        """The row's coefficients by body: its first column, then the coefficients from there on."""
+        for body, sign in ((r.a, 1.0), (r.b, -1.0)):
+            c = self.column.get(body)
+            if c is None:
+                continue
+            if r.at is None:
+                yield c, sign * r.e
+            else:
+                yield c, sign * np.concatenate([np.cross(r.at - self.bodies[body].ref, r.e), r.e])
+
     def matrix(self, rows: list[Row]) -> np.ndarray:
         """One row per Row: how far the twists break it."""
         m = np.zeros((len(rows), self.size))
         for k, r in enumerate(rows):
-            for body, sign in ((r.a, 1.0), (r.b, -1.0)):
-                c = self.column.get(body)
-                if c is None:
-                    continue
-                if r.at is None:
-                    m[k, c:c + 3] += sign * r.e
-                else:
-                    m[k, c:c + 3] += sign * np.cross(r.at - self.bodies[body].ref, r.e)
-                    m[k, c + 3:c + 6] += sign * r.e
+            for c, v in self._terms(r):
+                m[k, c:c + len(v)] += v
         return m
+
+    def sparse(self, rows: list[Row]) -> csr_array:
+        """`matrix`, sparse."""
+        k, cols, vals = [], [], []
+        for n, r in enumerate(rows):
+            for c, v in self._terms(r):
+                k += [n] * len(v)
+                cols += range(c, c + len(v))
+                vals += list(v)
+        return csr_array((vals, (k, cols)), shape=(len(rows), self.size))
 
     def move(self, v: np.ndarray, body: int, d: np.ndarray, through: np.ndarray | None) -> None:
         """Body's twist in `v`: turning about the line along unit d through `through` (studs), or sliding along d."""
@@ -417,3 +457,80 @@ def _line(point: np.ndarray, d: np.ndarray) -> Line:
         d = -d
     return Line(tuple(float(x) + 0.0 for x in np.round(point * UNIT, 3)),  # type: ignore[arg-type]
                 tuple(float(x) + 0.0 for x in np.round(d, 9)))  # type: ignore[arg-type]
+
+
+def play(s: Bodies) -> list[Lever]:
+    """The lever of every wheel, gear and sprocket whose body turns on joints of one direction (ADR 0008)."""
+    directions: dict[int, set[tuple[float, ...]]] = defaultdict(set)
+    for link in s.links:
+        if link.joint.kind not in LOCKED:
+            for b in (link.a, link.b):
+                directions[b].add(tuple(np.round(np.abs(link.direction), 6)))
+    wheels = []
+    for b, body in enumerate(s.bodies):
+        if b == s.fixed or len(directions[b]) != 1:
+            continue
+        at: dict[tuple[float, float, float], str] = {}
+        for n in body.nodes:
+            if n in s.model.parts and s.model.parts[n].part in WHEELS:
+                at.setdefault(s.model.parts[n].pos, n)
+        wheels += [(b, n, np.array(pos) / UNIT, _across(np.array(next(iter(directions[b]))))) for pos, n in at.items()]
+    if not wheels:
+        return []
+    t = Twists(s.bodies, s.fixed)
+    held, loose, owner = [], [], []
+    for n, link in enumerate(s.links):
+        a, b, p, d = link.a, link.b, link.point, link.direction
+        if link.joint.kind in CLEARANCE:
+            held.append(Row(a, b, d, p))
+            i = int(np.argmax(np.abs(d)))
+            for end in link.joint.span:
+                q = p.copy()
+                q[i] = end / UNIT
+                loose += [Row(a, b, e, q) for e in _across(d)]
+                owner += [n, n]
+        else:
+            held += rows(link) + ([Row(a, b, d, p)] if link.slides else [])
+    for motion in s.declared:
+        if motion.kind == "turn":
+            inside = {k for k, body in enumerate(s.bodies) if any(_part(n) in motion.parts for n in body.nodes)}
+            held += [Row(lk.a, lk.b, lk.direction) for lk in s.links if (lk.a in inside) != (lk.b in inside)]
+    a_eq, a_loose = t.sparse(held), t.sparse(loose)
+    a_ub = stack([a_loose, -a_loose]) if loose else None
+    of = np.array(owner, dtype=int)
+
+    def most(g: np.ndarray, h: np.ndarray) -> tuple[float, np.ndarray]:
+        """The largest g . z with each loose row within h of 0 (inf when unbounded), and each link's share of it
+        from the dual: the shares sum to it."""
+        r = linprog(-g, A_ub=a_ub, b_ub=None if a_ub is None else np.concatenate([h, h]), A_eq=a_eq,
+                    b_eq=np.zeros(a_eq.shape[0]), bounds=(None, None), method="highs")
+        if r.status == 3:
+            return math.inf, np.zeros(len(s.links))
+        if r.status != 0:
+            raise RuntimeError(f"play: {r.message}")
+        if a_ub is None:
+            return -r.fun, np.zeros(len(s.links))
+        dual = -r.ineqlin.marginals * np.concatenate([h, h])
+        return -r.fun, np.bincount(np.concatenate([of, of]), weights=dual, minlength=len(s.links))
+
+    out = []
+    for b, wheel, centre, across in wheels:
+        lever, joint, total, direction = 0.0, None, 0.0, across[0]
+        for e in across:
+            g = t.matrix([Row(b, -1, e, centre)])[0]
+            v, share = most(g, np.ones(len(loose)))
+            if math.isinf(v):
+                lever, joint, total, direction = v, None, v, e
+                break
+            total = max(total, v)
+            # By weak duality the dual of every joint at c bounds joint n at c and the others at SNUG c by
+            # SNUG v + (1 - SNUG) share[n], so only a joint whose bound beats the best lever gets its own program.
+            bound = {n: SNUG * v + (1 - SNUG) * share[n] for n in set(owner)}
+            for n in sorted(bound, key=lambda n: (-bound[n], n)):
+                if bound[n] <= lever + 1e-9 * max(1.0, v):
+                    break
+                x, _ = most(g, np.where(of == n, 1.0, SNUG))
+                if x > lever + 1e-9:
+                    lever, joint, direction = x, s.links[n].joint, e
+        out.append(Lever(wheel, lever, joint, tuple(float(x) for x in direction), total))  # type: ignore[arg-type]
+    return out

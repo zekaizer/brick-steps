@@ -41,3 +41,9 @@
     the board to port D around the hub. spec.md's open question "Board cable" lists checking its length.
   findings:
     cables/length-unknown board.ldr/lms-esp32v2: 1
+- reason: >-
+    Not shown to be fine: an open question for the real build. Each horn idler gear turns on an 8L axle held in
+    one hole of the 9L horn beam only, its centre 80 LDU beyond the beam's outer face (lever 1 + 2 x 80 / 20 =
+    9.0 c); whether it tilts under the track's pull is spec.md's open question "Idler axles".
+  findings:
+    play/lever 32498 40490: 2

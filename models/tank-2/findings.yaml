@@ -73,3 +73,10 @@
     (spec.md, Open questions, "Turntable assembly order").
   findings:
     insertions/blocked main.ldr turntable.ldr turret-motor.ldr: 1
+- reason: >-
+    Not shown to be fine: an open question for the real build. Each rear idler sprocket turns on a 7L axle held
+    in one hole of its side frame only, its centre 60 LDU beyond the frame's outer face (lever 1 + 2 x 60 / 20 =
+    7.0 c); how far it tilts under the track's pull is spec.md's open question "Idler axle". The lower hull is
+    tank 1's.
+  findings:
+    play/lever 57519 39794: 2

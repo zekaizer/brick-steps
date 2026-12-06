@@ -10,6 +10,7 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 from functools import cached_property
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 import yaml
 
@@ -28,6 +29,9 @@ from .ports import DEVICES, parse_ports
 from .report import Issue
 from .tracks import tracks
 from .validate import validate
+
+if TYPE_CHECKING:
+    from .structure import Bodies
 
 
 @dataclass(frozen=True)
@@ -63,6 +67,12 @@ class Model:
     @cached_property
     def structure(self) -> joints.Structure:
         return joints.structure(self.joint_model)
+
+    @cached_property
+    def bodies(self) -> Bodies:
+        from . import structure  # loads numpy and scipy, which `lc validate` and `lc site` must not (ADR 0008)
+
+        return structure.bodies(self.joint_model, self.structure.joints, self.structure.skipped)
 
     @cached_property
     def parts(self) -> list[clearance.Placed]:
@@ -344,10 +354,9 @@ def _joints(model: Model, out: Out) -> None:
 
 
 def _mechanisms(model: Model, out: Out) -> None:
-    from . import structure  # loads numpy, which `lc validate` and `lc site` must not (ADR 0008)
+    from . import structure
 
-    s = model.structure
-    m = structure.mechanisms(structure.bodies(model.joint_model, s.joints, s.skipped))
+    m = structure.mechanisms(model.bodies)
     for motion, blocked in m.declared:
         how = "about" if motion.kind == "turn" else "along"
         what = f"{motion.kind} {motion.label} ({motion.role}) {how} {motion.line}"
@@ -365,6 +374,42 @@ def _mechanisms(model: Model, out: Out) -> None:
             f"{m.spinning} turning on their own line (wheels, gears, motor outputs, shafts)")
 
 
+def _axis(v: tuple[float, float, float]) -> str:
+    i = max(range(3), key=lambda c: abs(v[c]))
+    if abs(abs(v[i]) - math.hypot(*v)) > 1e-6:
+        return "(" + " ".join(f"{c:.2f}" for c in v) + ")"
+    return ("+" if v[i] > 0 else "-") + "XYZ"[i]
+
+
+def _play(model: Model, out: Out) -> None:
+    from . import structure
+
+    levers = structure.play(model.bodies)
+    measured = [w for w in levers if not math.isinf(w.lever)]
+    high = 0
+    for w in levers:
+        j = w.joint
+        if math.isinf(w.lever):
+            out.add(f"{w.wheel}  moves without bound: a free motion (mechanisms)")
+        elif j is None:
+            out.add(f"{w.wheel}  lever 0.00 c, no joint with play moves it; every joint at c: {w.total:.2f} c")
+        else:
+            finding = round(w.lever, 2) >= structure.LEVER
+            high += finding
+            out.add(f"{w.wheel}  lever {w.lever:.2f} c across {_axis(w.across).lstrip('+-')}, {j.a} in {j.b} "
+                    f"({j.kind}, {j.span[1] - j.span[0]:.1f} LDU engaged); every joint at c: {w.total:.2f} c",
+                    "lever" if finding else None, w.wheel, j.b)
+    summary = f"{len(measured)} wheel(s) measured, {high} with a lever of {structure.LEVER:g} c or more"
+    if len(measured) < len(levers):
+        summary += f", {len(levers) - len(measured)} free to move"
+    if measured:
+        top = max(measured, key=lambda w: w.lever)
+        summary += f"; largest {top.lever:.2f} c at {top.wheel}"
+        if top.joint is not None:
+            summary += f" ({top.joint.a} in {top.joint.b})"
+    out.add(summary)
+
+
 def _gears(model: Model, out: Out) -> None:
     r = joints.gear_report(model.joint_model, model.structure)
     for a, b, kind, error in r.meshes:
@@ -378,15 +423,9 @@ def _gears(model: Model, out: Out) -> None:
     for g in r.unknown:
         out.add(f"unknown  {g}  not in the gear table (geometry.TOOTHED)", "unknown", g, severity="note")
 
-    def axis(v: tuple[float, float, float]) -> str:
-        i = max(range(3), key=lambda c: abs(v[c]))
-        if abs(abs(v[i]) - math.hypot(*v)) > 1e-6:
-            return "(" + " ".join(f"{c:.2f}" for c in v) + ")"
-        return ("+" if v[i] > 0 else "-") + "XYZ"[i]
-
     for t in r.trains:
-        out.add(f"train  {t.port}  {t.motor} (output {axis(t.output)}) -> {' '.join(t.wheels) or 'its output'}  "
-                f"ratio {t.ratio} ({float(t.ratio):.2f})  {t.sense}, turns about {axis(t.omega)}")
+        out.add(f"train  {t.port}  {t.motor} (output {_axis(t.output)}) -> {' '.join(t.wheels) or 'its output'}  "
+                f"ratio {t.ratio} ({float(t.ratio):.2f})  {t.sense}, turns about {_axis(t.omega)}")
     out.add(f"{len(r.meshes)} mesh(es), {len(r.idle)} idle, {len(r.jammed)} jammed, {len(r.loose)} loose, "
             f"{len(r.trains)} train(s)")
 
@@ -478,6 +517,7 @@ CHECKS: dict[str, Check] = {
     "access": Check(_access),
     "joints": Check(_joints),
     "mechanisms": Check(_mechanisms),
+    "play": Check(_play),
     "gears": Check(_gears),
     "tracks": Check(_tracks),
     "cables": Check(_cables),

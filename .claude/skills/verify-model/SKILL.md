@@ -1,6 +1,6 @@
 ---
 name: verify-model
-description: Check a Brick Steps model (models/<slug>/model.mpd, or any .mpd file) the way a builder would meet it, and keep the reports and pictures as evidence. Runs lc check, which is lc validate and the geometry checks (shared pin holes, overlaps, loose axles and gears, build order and insertion, balance as drawn and as its turning parts move, step sizes, ground clearance, room at the hub's buttons and sockets, joints, parts left free to move, gear meshes and trains, track loops, cable reach), then renders fixed views and close-ups with LeoCAD. Use before showing a model draft, after every model change, before setting status ready, and when asked whether a model can really be put together.
+description: Check a Brick Steps model (models/<slug>/model.mpd, or any .mpd file) the way a builder would meet it, and keep the reports and pictures as evidence. Runs lc check, which is lc validate and the geometry checks (shared pin holes, overlaps, loose axles and gears, build order and insertion, balance as drawn and as its turning parts move, step sizes, ground clearance, room at the hub's buttons and sockets, joints, parts left free to move, how far each wheel moves on its axle for the play in its holes, gear meshes and trains, track loops, cable reach), then renders fixed views and close-ups with LeoCAD. Use before showing a model draft, after every model change, before setting status ready, and when asked whether a model can really be put together.
 ---
 
 # Verify a model
@@ -23,7 +23,7 @@ uv run lc check plane-1 --only pins,axles # some of the checks
 uv run python $M/views.py plane-1 --out .verify/model-plane-1/views
 ```
 
-`lc check` runs `validate`, `insertions`, `pins`, `overlap`, `axles`, `assembly`, `balance`, `balance-motion`, `steps`, `clearance`, `access`, `joints`, `mechanisms`, `gears`, `tracks` and `cables` in one process, which parses the model and finds its joints once. It prints one summary line per check:
+`lc check` runs `validate`, `insertions`, `pins`, `overlap`, `axles`, `assembly`, `balance`, `balance-motion`, `steps`, `clearance`, `access`, `joints`, `mechanisms`, `play`, `gears`, `tracks` and `cables` in one process, which parses the model and finds its joints once. It prints one summary line per check:
 
 ```
 validate  plane-1: 0 error(s), 0 warning(s)
@@ -39,6 +39,7 @@ clearance lowest over the model: 60484#25 20.6 LDU above the floor at y 119.6, 4
 access    1 of 7 hub feature(s) blocked (USB port); port(s) C D E F not used, not checked
 joints    0 joint finding(s); 12 rigid group(s)
 mechanisms 2 free motion(s) in 2 group(s), 0 of 3 declared motion(s) blocked; 426 bodies, 9 turning on their own line (wheels, gears, motor outputs, shafts)
+play      13 wheel(s) measured, 3 with a lever of 2.5 c or more; largest 5.14 c at wheel.ldr#35/56903#0 (4519#33 in 60484#25)
 gears     4 mesh(es), 0 idle, 0 jammed, 0 loose, 6 train(s)
 tracks    no track: the model has no tread links (57518, 88323)
 cables    2 port(s): 0 short, 0 of unknown cable length
@@ -54,7 +55,7 @@ After the summaries come the findings that are not accepted, each as its key and
 - **Exit code:** 1 on an `error` (a `validate` error), on any finding that `models/<slug>/findings.yaml` does not accept, or on a malformed `findings.yaml`; otherwise 0. A model change is done only at 0 (CLAUDE.md). An `.mpd` file target has no accepted list, so all its findings count as not accepted.
 - **Severity:** an `error` can never be accepted. A finding is something to fix or to accept with a reason. A note (parts not checked, parts without geometry, a `close` wheel pair, a cable measured from a part's origin) never fails a run. Plain information (the clearance list, balance inside, a closing track loop, a gear `mesh` or `train`) is no finding; read it in the reports.
 - **Keys:** `<check>/<kind> <part> <part>`, the part labels without their `#<n>`, so a key stays the same when parts are added or moved elsewhere in the model. A `validate` warning's parts are the names in its message, without line numbers or angles; a balance `outside` names no part.
-- **Time:** plane-1 (456 parts) takes about 14 s, tank-5 about 7 s.
+- **Time:** plane-1 (456 parts) takes about 13 s, tank-5 about 8 s.
 - **Six views:** `views.py` renders `front-left.png`, `front.png`, `side.png`, `top.png`, `rear.png` and `below.png` in about 20 s for plane-1. In `side.png` the model's front (-Z) points right; in `top.png` it points down.
 
 ## Look at a finding
@@ -93,7 +94,7 @@ A finding that you looked at and that is fine goes into `models/<slug>/findings.
 
 ## What each check finds
 
-A key's kind is the word in the finding column, in lower case: `insertions/blocked`, `pins/shared-hole`, `overlap/candidate`, `axles/` `touches-only` `gear-free` `gear-play` `axle-free` `axle-play`, `assembly/` `floating` `pin-blocked` `no-slide`, `balance/outside`, `balance-motion/outside`, `steps/big-step`, `access/blocked`, `joints/` `floating` `pin-in-axle-hole`, `mechanisms/` `free-motion` `blocked`, `gears/` `idle` `jammed` `loose`, `tracks/` `short` `loose` `open` `interfere` `in-band`, `cables/` `short` `length-unknown` `twists`, and for `validate` the issue code. The notes are `joints/not-checked`, `clearance/no-geometry`, `access/no-geometry`, `gears/unknown`, `tracks/close`, `tracks/loop-unknown` and `cables/from-origin`.
+A key's kind is the word in the finding column, in lower case: `insertions/blocked`, `pins/shared-hole`, `overlap/candidate`, `axles/` `touches-only` `gear-free` `gear-play` `axle-free` `axle-play`, `assembly/` `floating` `pin-blocked` `no-slide`, `balance/outside`, `balance-motion/outside`, `steps/big-step`, `access/blocked`, `joints/` `floating` `pin-in-axle-hole`, `mechanisms/` `free-motion` `blocked`, `play/lever`, `gears/` `idle` `jammed` `loose`, `tracks/` `short` `loose` `open` `interfere` `in-band`, `cables/` `short` `length-unknown` `twists`, and for `validate` the issue code. The notes are `joints/not-checked`, `clearance/no-geometry`, `access/no-geometry`, `gears/unknown`, `tracks/close`, `tracks/loop-unknown` and `cables/from-origin`.
 
 | check | finding | what it means | what to do |
 |---|---|---|---|
@@ -121,6 +122,7 @@ A key's kind is the word in the finding column, in lower case: `insertions/block
 | joints | `not-checked` | flexible parts, unknown parts and parts with no holes or studs are left out | look at them yourself |
 | mechanisms | `free-motion BODIES  turns about LINE` (or `slides along`, or `N independent motions, the first ...`) | these bodies, joined to each other, can still move against the hub: BODIES are the up to three that move most, LINE what the leading motion turns about | real when the parts should be rigid: add a joint on another line. A part meant to turn or slide gets `0 !LC TURN` or `0 !LC SLIDE` (ldraw-spike skill) |
 | mechanisms | `blocked  turn SUB#N (ROLE) about LINE` (or `slide ... along`) | the joints do not let the declared submodel turn or slide as declared | move the axis or pivot onto the joints it really turns or slides on, or free the joint that holds it |
+| play | `WHEEL  lever L c across AXIS, PIN in PART (KIND, S LDU engaged)` | with that pin or axle at its clearance c in PART's hole and every other joint with play at a tenth of c, the wheel's centre moves L times c across its axle; L is the largest over the joints and the two directions. A wheel overhung beyond a single bearing reads 1 + 2 x arm / S, the arm measured from the bearing's face to the wheel's centre (an idler 60 LDU beyond a 20 LDU hole reads 7.0); a wheel between two bearings reads under 1. 2.5 or more is a finding | give the wheel a second bearing beyond it, or widen the span its axle turns in. When the drawing cannot, list the wheel, its arm and bearing (`ldraw_measure.py line`) and the lever under "Open questions" in `spec.md` and accept the finding with that question: c is not measured, so only the real build tells whether the wheel rocks too much |
 | gears | `mesh A B parallel/crossed, E LDU` | the gears are at the book distance within 1 LDU | none |
 | gears | `idle GEAR` | the gear meshes nothing | expected for a gear used as a coupler or a roller; otherwise move it onto its partner's distance |
 | gears | `jammed`, `loose` | too close (teeth cut into each other), a loop that turns a gear both ways, a gear held by the frame that no `0 !LC TURN` lets it walk around; or too far, so the tips only touch | real: move a gear to the book distance. For a swing drive, put the `0 !LC TURN` pivot on the held gear's axis (within 1 LDU) and its motor in the turning submodel |
@@ -129,6 +131,8 @@ A key's kind is the word in the finding column, in lower case: `insertions/block
 `axles` counts a gear pinned to a neighbour through its own pin holes as held, and a rubber band as no stop.
 
 `joints` merges parts that cannot turn against each other: an axle in an axle hole, a tyre on its rim, two parts joined on two or more lines, three parts hinged to each other in a triangle; a group joined to nothing that leads to the hub is `floating`. `mechanisms` takes the parts as rigid bodies (an axle in an axle hole, a tyre on its rim lock parts into one) with a small turn and shift each, and each joint as a hinge on its line: a pin or axle in a round hole, a pin in an axle hole, a motor's output, a turntable and a stud. Sliding along a pin or axle is held, except across the boundary of a `0 !LC SLIDE` submodel along its axis; that an axle can slide out is the `axles` check's. Whatever the joints still let move is a free motion, less what is meant: a wheel, gear, motor output or shaft (pins, axles, bushes, axle joiners) turning alone on its own line, and each declared turn or slide (with the hub inside the submodel, the rest of the model turns against it). Bodies joined to the hub through no joint are left to `floating`. `gears` meshes parallel gears 1.25 (T1 + T2) apart and crossed ones with each centre 1.25 T_other + 5 from where the axes meet (ldraw-spike skill); a train's ratio is the turns of the shaft for one turn of the motor about its output's outward direction. None of them knows friction (a friction pin is still a hinge), play in a hole, flex, a part held by being pressed between others, or whether a gear slips, and `mechanisms` does not count meshing gears as joints.
+
+`play` takes the bodies and joints of `mechanisms` with every declared turn and slide held where it is drawn. An axle or a pin without friction ridges in a round hole has a clearance c across its line at both ends of the length it is engaged over; a friction pin, a motor's output and every other joint are tight. c is a symbol, not a measured size, so every result is a multiple of c. Each wheel, gear and sprocket whose body turns on joints of one direction is measured; its line also gives the play with every joint at c, which has no threshold until c is measured. A wheel on a part that turns freely is listed as moving without bound, which is `mechanisms`' finding. The threshold of 2.5 and the tenth of c were fitted on the four tank 4 and tank 5 versions the maintainer rejected (ADR 0008). Parts are rigid: bending, wear and how hard a child pushes are left to the real build.
 | tracks | `slack S LDU: SHORT` | the links placed are shorter than the loop around the wheels' hinge circles | add a link, or move a wheel in; the loop is `2 x wheelbase + 10 links` for two sprockets |
 | tracks | `loose by more than a link` | one link fewer would still close the loop | take a link out, or let a sprung wheel take up the slack |
 | tracks | `OPEN between A and B` | two neighbouring links are further apart than one link reaches | regenerate the track (`scripts/gen_tank_*track.py`) for the wheels as they are now |
@@ -195,4 +199,5 @@ On 2026-11-27:
 
 On 2026-12-07:
 - `lc check plane-1` ran in 14 s, `lc check tank-5` in 7.2 to 8.0 s (5 runs).
+- With `play` added, `lc check plane-1` ran in 12.6 s and `lc check tank-5` in 7.8 to 7.9 s (3 runs each), `play` itself in 0.38 s and 0.27 s. The four versions the maintainer rejected read 5.10, 3.42, 7.64 and 4.26 at the wheel he named, and tank 5 as published at most 1.84 (`tests/test_structure.py`).
 - The tank-2 before its pin fix (`git show 09dfdcd:models/tank-2/model.mpd`) reports `6 pin or axle pair(s) sharing a hole` with `lc check FILE --only pins`, and today's tank-2 reports 0.

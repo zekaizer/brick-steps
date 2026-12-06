@@ -2,6 +2,7 @@
 
 import subprocess
 import sys
+from collections.abc import Callable
 from pathlib import Path
 
 import pytest
@@ -11,7 +12,7 @@ from lego_creator.cli import main
 ROOT = Path(__file__).resolve().parents[1]
 FIXTURE_LIB = Path(__file__).parent / "fixtures" / "ldraw"
 CHECKS = ["validate", "insertions", "pins", "overlap", "axles", "assembly", "balance", "balance-motion", "steps",
-          "clearance", "access", "joints", "mechanisms", "gears", "tracks", "cables"]
+          "clearance", "access", "joints", "mechanisms", "play", "gears", "tracks", "cables"]
 needs_ldraw = pytest.mark.skipif(not (ROOT / "ldraw" / "parts" / "3001.dat").is_file(),
                                  reason="LDraw library not fetched")
 
@@ -124,7 +125,7 @@ def test_balance_motion_names_the_pose_that_tips(tmp_path):
     assert "OUTSIDE the contacts" in out[-1]
 
 
-def repo(tmp_path: Path, ldraw: Path, quantity: str = "1") -> tuple[Path, callable]:
+def repo(tmp_path: Path, ldraw: Path, quantity: str = "1") -> tuple[Path, Callable[..., int]]:
     """A repository with an empty model x-1 whose kit has one red 3001 (`quantity` blank: count unknown)."""
     inv = tmp_path / "inventory"
     inv.mkdir()
@@ -271,6 +272,43 @@ def test_mechanisms_names_a_free_motion_and_a_declared_turn_that_is_blocked(tmp_
     assert "not accepted  mechanisms/blocked lid.ldr" in kept
 
 
+def wheel(arm: int, pins: int = 2) -> str:
+    """A hub with a 5 x 7 frame under it on `pins` friction pins, and a 12-tooth gear on a 6L axle that turns in
+    the frame's pin hole at x 20, z -60 (y 0..20), `arm` beyond that hole's lower face."""
+    frame = [f"0 0 0 0 {I} 45601.dat", f"0 -20 10 -40 {I} 64179.dat",
+             *(f"0 {x} 0 -100 {UP} 61332.dat" for x in (-60, 20)[:pins])]
+    return model(frame + [f"0 20 50 -60 {UP} 3706.dat", f"0 20 {20 + arm} -60 1 0 0 0 0 -1 0 1 0 32270.dat"])
+
+
+@needs_ldraw
+def test_play_names_a_wheel_overhung_beyond_one_bearing(tmp_path):
+    path = tmp_path / "overhung.mpd"
+    path.write_text(wheel(60))
+    out = report(path, "play", tmp_path / "overhung", exit=1)
+    assert out[0].startswith("32270#5  lever 7.00 c across ")
+    assert out[0].endswith(", 3706#4 in 64179#1 (axle-in-round-hole, 20.0 LDU engaged); every joint at c: 7.00 c")
+    assert out[-1] == ("1 wheel(s) measured, 1 with a lever of 2.5 c or more; "
+                       "largest 7.00 c at 32270#5 (3706#4 in 64179#1)")
+    assert "not accepted  play/lever 32270 64179" in (tmp_path / "overhung" / "findings.txt").read_text()
+
+
+@needs_ldraw
+def test_play_leaves_a_lever_under_2_5_as_information(tmp_path):
+    path = tmp_path / "short.mpd"
+    path.write_text(wheel(10))
+    out = report(path, "play", tmp_path / "short")
+    assert " lever 2.00 c across " in out[0] and out[-1].startswith("1 wheel(s) measured, 0 with a lever of 2.5 c ")
+
+
+@needs_ldraw
+def test_play_reports_a_wheel_on_a_part_that_turns_freely_without_a_finding(tmp_path):
+    path = tmp_path / "hinged.mpd"
+    path.write_text(wheel(60, pins=1))
+    out = report(path, "play", tmp_path / "hinged")
+    assert out == ["32270#4  moves without bound: a free motion (mechanisms)",
+                   "0 wheel(s) measured, 0 with a lever of 2.5 c or more, 1 free to move"]
+
+
 def loaded(tmp_path: Path, *args: str) -> list[str]:
     """Which of numpy and scipy an `lc` run in its own process imports, on the empty model x-1."""
     tmp_path.mkdir()
@@ -283,4 +321,4 @@ def loaded(tmp_path: Path, *args: str) -> list[str]:
 
 def test_validate_does_not_load_numpy_or_scipy(tmp_path):
     assert loaded(tmp_path / "validate", "validate", "x-1") == []
-    assert "numpy" in loaded(tmp_path / "check", "check", "x-1", "--only", "mechanisms")
+    assert loaded(tmp_path / "check", "check", "x-1", "--only", "mechanisms,play") == ["numpy", "scipy"]
