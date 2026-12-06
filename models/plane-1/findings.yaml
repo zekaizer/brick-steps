@@ -89,9 +89,9 @@
   findings:
     mechanisms/free-motion 14720: 2
 - reason: >-
-    Not shown to be fine: an open question for the real build. Each main wheel turns on a 3L axle held in one
-    T-beam hole only, 30 LDU beyond its face (lever 5.14 c), and the nose wheel on one held in one L-beam hole,
-    20 LDU beyond it (lever 3.05 c); how far they tilt is spec.md's open question "Wheel axles".
+    Not shown to be fine: an open question for the real build. Each main wheel turns on a 4L stop axle held in
+    one T-beam hole only, 30 LDU beyond its face (lever 4.00 c), and the nose wheel on one held in one L-beam
+    hole, 20 LDU beyond it (lever 3.00 c); how far they tilt is spec.md's open question "Wheel axles".
   findings:
     play/lever wheel.ldr/56903 60484: 2
     play/lever wheel.ldr/56903 32526: 1
