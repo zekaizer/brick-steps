@@ -32,13 +32,6 @@
   findings:
     overlap/candidate 32498 track.ldr/57518: 24
 - reason: >-
-    Each horn idler is a wheel turning on its axle: the 36-tooth gear, the axle joiner, the bushes and the 8L
-    axle (x 40..200 at y -120, z -60) turn together in the horn beam's one hole (40490, x 50..70), with a half
-    bush inside the beam (`ldraw_measure.py line tank-4 120 -120 -60 X`). That it hangs on one bearing 90 LDU
-    from the gear is spec.md's open question "Idler axles".
-  findings:
-    joints/single-joint 59443 32498: 2
-- reason: >-
     The four 36-tooth gears are track rollers, not gears: the road wheels (y 0, z 200) and the horn idlers
     (y -120, z -60), meant to mesh nothing (spec.md, Mechanism and open question "Gears as idlers").
   findings:

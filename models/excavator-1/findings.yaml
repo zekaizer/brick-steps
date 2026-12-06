@@ -73,13 +73,6 @@
   findings:
     joints/floating upper.ldr/roof.ldr/41751: 1
 - reason: >-
-    Each front idler sprocket is a wheel that turns with its 5L axle 32073 in one hole of the outer 9L beam
-    (`ldraw_measure.py line excavator-1 140 0 -40 X`: 40490 hole 0 at x 90..110); the verify-model table excepts
-    a wheel on its axle from single-joint, and spec.md's open question "Road wheel and idler" names the single
-    beam. Whether the axle can slide out of that hole is the separate axle-free finding.
-  findings:
-    joints/single-joint 57519: 2
-- reason: >-
     The 36-tooth gears at (±150, 0, 100) are the road wheels: they stand in for a sprocket inside each track
     loop (spec.md, Mechanism, "Track frames" and "Tracks") and mesh no gear by design; the verify-model table
     expects idle for a gear used as a roller.

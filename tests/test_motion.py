@@ -1,5 +1,7 @@
+import pytest
+
 from lego_creator.ldraw import parse
-from lego_creator.motion import Turn, check_ground, check_turns, parse_turns
+from lego_creator.motion import Slide, Turn, check_ground, check_turns, parse_slides, parse_turns
 
 # Local boxes of the test parts: a 20 LDU cube, a bar 100 long along Z, an axle 60 long along Y.
 BOXES = {
@@ -39,6 +41,20 @@ def test_parse_turns_flags_malformed_meta():
     assert codes(issues) == ["turn-malformed"]
     _, issues = parse_turns(parse("0 !LC TURN 0 0 0 0 0 0 0 90 arm\n"))
     assert codes(issues) == ["turn-malformed"]  # zero axis
+
+
+def test_parse_slides_reads_axis_range_and_role():
+    doc = parse("0 FILE main.ldr\n1 16 0 0 0 1 0 0 0 1 0 0 0 1 cart.ldr\n"
+                "0 FILE cart.ldr\n0 !LC SLIDE 0 0 1 40 -20 carriage\n1 1 0 0 0 1 0 0 0 1 0 0 0 1 bar.dat\n")
+    assert parse_slides(doc) == ([Slide("cart.ldr", (0.0, 0.0, 1.0), -20.0, 40.0, "carriage")], [])
+
+
+@pytest.mark.parametrize("line", ["0 !LC SLIDE 0 0 1 carriage", "0 !LC SLIDE 0 0 0 -20 20 carriage",
+                                  "0 !LC SLIDE 0 0 one -20 20 carriage", "0 !LC SLIDE 0 0 1 -20 20 car riage"])
+def test_parse_slides_flags_malformed_meta(line):
+    slides, issues = parse_slides(parse(line + "\n"))
+    assert slides == [] and codes(issues) == ["slide-malformed"]
+    assert issues[0].message == f"main.ldr: expected '0 !LC SLIDE <ax> <ay> <az> <from> <to> <role>', got '{line}'"
 
 
 def test_turning_into_a_part_is_reported_once_with_the_first_angle():

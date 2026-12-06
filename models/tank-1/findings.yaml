@@ -13,14 +13,3 @@
     starts at z 70 (spec.md, design-lessons "A box overlap is a question").
   findings:
     overlap/candidate 54675 39794: 2
-- reason: >-
-    Each idler sprocket is a wheel that turns with its 7L axle in one hole of its frame (`ldraw_measure.py line
-    tank-1 120 0 280 X`: 39794 hole 19 at x 70..90, bushes against both faces); the verify-model table excepts
-    a wheel on its axle from single-joint. The sprocket runs at x 140..160, 60 LDU outboard of that one bearing.
-  findings:
-    joints/single-joint 57519: 2
-- reason: >-
-    The turret head is a cross block that turns freely by hand on a single plain pin, declared with
-    `0 !LC TURN` (spec.md, Mechanism). Whether one pin holds it firmly enough is an open question in spec.md.
-  findings:
-    joints/single-joint turret.ldr/turret-head.ldr/32184: 1

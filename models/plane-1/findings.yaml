@@ -82,17 +82,9 @@
     overlap/candidate cockpit.ldr/41749 cockpit.ldr/44375b: 1
     overlap/candidate cockpit.ldr/4032a cockpit.ldr/44375b: 1
 - reason: >-
-    Each wheel (rim and tyre) turns with its 3L axle 4519 in one round hole: the main wheels in hole 1 of their
-    T-beams 60484 (x ±150..170), the nose wheel in the bent beam 32526 (x 70..90), as `ldraw_measure.py line`
-    lists; the verify-model table excepts a wheel on its axle from single-joint. Whether the axles can slide out
-    of those holes is the separate axle-free findings.
-  findings:
-    joints/single-joint wheel.ldr/56903 wheel.ldr/61254: 3
-- reason: >-
     Not shown to be fine: an open question for the real build. Each 5 x 3 H-beam that fills a fin hangs on one
     friction long pin 6558 on the fore-and-aft line at x ±140, y -110, the only line its holes share with the
     fin's frame, and can tilt about 10° before it meets the frame's rails; whether the pin's friction holds it
     is asked in spec.md (Open questions, "Fin fillers").
   findings:
-    joints/hinge 14720 39369 39794 45601c01: 2
-    joints/single-joint 14720: 2
+    mechanisms/free-motion 14720: 2

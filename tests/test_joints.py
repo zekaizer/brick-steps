@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from lego_creator import joints
+from lego_creator import joints, structure
 from lego_creator.geometry import AXLES, GEARS, PIN_LIKE, PIN_SEGMENTS, TOOTHED, Shapes
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -36,6 +36,11 @@ def joint_report(text):
     return joints.joint_report(m, joints.structure(m))
 
 
+def free_motions(text):
+    m = joints.load(text, SHAPES)
+    return structure.mechanisms(structure.bodies(m, *joints.find_joints(m))).free
+
+
 def gear_report(text):
     m = joints.load(text, SHAPES)
     return joints.gear_report(m, joints.structure(m))
@@ -61,16 +66,10 @@ def pin(z):
     return f"0 0 -10 {z} {UP} 61332.dat"
 
 
-def test_two_pins_in_different_holes_hold_two_beams_rigidly():
-    report = joint_report(model(*BEAMS, pin(-20), pin(20)))
-    assert kinds(report, "hinge") == [] and kinds(report, "floating") == [] and kinds(report, "single-joint") == []
-
-
-def test_one_pin_between_two_beams_is_a_hinge_held_by_a_single_joint():
-    report = joint_report(model(*BEAMS, pin(20)))
-    [hinge] = kinds(report, "hinge")
-    assert "Y" in hinge[3] and "61332#2" in hinge[4]
-    assert len(kinds(report, "single-joint")) == 1
+def test_beams_on_one_pin_or_two_are_no_joints_finding():
+    # Whether they can turn is the mechanisms check's (test_structure.py).
+    for pins in ([pin(20)], [pin(-20), pin(20)]):
+        assert [w[0] for w in joint_report(model(*BEAMS, *pins))] == ["summary"]
 
 
 def test_beam_without_pins_is_floating():
@@ -155,14 +154,6 @@ def test_moving_a_fan_gear_5_ldu_loses_its_mesh(tmp_path):
 TURRET_PINS = ("1 0 60 -50 20 0 -1 0 1 0 0 0 0 1 61332.dat\n", "1 0 -60 -50 20 0 -1 0 1 0 0 0 0 1 61332.dat\n")
 
 
-def test_deleting_one_of_two_pins_between_two_beams_leaves_a_hinge(tmp_path):
-    # tank-1's turret beam sits on the hull beam on two pins.
-    assert kinds(joint_report(real("tank-1")), "hinge") == []
-    text = mutated(tmp_path, "tank-1", TURRET_PINS[0])
-    [hinge] = kinds(joint_report(text), "hinge")
-    assert hinge[2].startswith("turret.ldr#55/32524#0") and hinge[3] == "Y at x -60 z 20"
-
-
 def test_deleting_every_pin_of_a_part_leaves_it_floating(tmp_path):
     text = real("tank-1")
     for line in TURRET_PINS:
@@ -202,6 +193,12 @@ def test_crossed_mesh_tolerance_edges(offset, state):
     assert got == state and (state != "mesh" or r.meshes[0][2] == "crossed")
 
 
+def test_a_pin_joint_knows_where_along_its_line_it_is_engaged():
+    # The 2L pin spans y -30..10; the lower beam spans y -10..10, the upper one y -30..-10.
+    found, _ = joints.find_joints(joints.load(model(*BEAMS, pin(20)), SHAPES))
+    assert sorted((j.b, j.span) for j in found) == [("32316#0", (-10.0, 10.0)), ("32316#1", (-30.0, -10.0))]
+
+
 @pytest.mark.parametrize("off, joined", [(0, True), (1.0, True), (1.1, False)])
 def test_pin_off_the_hole_line(off, joined):
     found, _ = joints.find_joints(joints.load(model(BEAMS[0], f"0 {off} -10 20 {UP} 61332.dat"), SHAPES))
@@ -227,11 +224,10 @@ def placed(matrix, *lines, at="30 -40 70"):
 
 
 @pytest.mark.parametrize("matrix", TABLE)
-def test_every_table_rotation_keeps_joints_and_meshes(matrix):
-    hinge = joint_report(placed(matrix, *BEAMS, pin(20)))
-    assert len(kinds(hinge, "hinge")) == 1 and len(kinds(hinge, "single-joint")) == 1
-    rigid = joint_report(placed(matrix, *BEAMS, pin(-20), pin(20)))
-    assert kinds(rigid, "hinge") == [] and kinds(rigid, "floating") == []
+def test_every_table_rotation_keeps_joints_free_motions_and_meshes(matrix):
+    assert len(free_motions(placed(matrix, *BEAMS, pin(20)))) == 1
+    rigid = placed(matrix, *BEAMS, pin(-20), pin(20))
+    assert free_motions(rigid) == [] and kinds(joint_report(rigid), "floating") == []
     gears = gear_report(placed(matrix, f"0 0 -30 0 {FLAT} 32270.dat", f"0 0 -30 40 {FLAT} 18575.dat"))
     assert len(gears.meshes) == 1
 
@@ -252,28 +248,19 @@ def test_mirrored_copies_drive_the_same_way_as_their_own_motors():
     assert [(t.ratio, t.sense, t.port) for t in direct] == [(1, "same", "?")] * 2
 
 
-def nested(l4, l3=()):
-    """Raw lines `l4` four submodels down, each placed 20 further along Z; `l3` beside it one level up."""
+def nested(l4):
+    """Raw lines `l4` four submodels down, each placed 20 further along Z."""
     subs = {"l1.ldr": [f"1 16 0 0 20 {I} l2.ldr"], "l2.ldr": [f"1 16 0 0 20 {I} l3.ldr"],
-            "l3.ldr": [f"1 16 0 0 20 {I} l4.ldr", *l3], "l4.ldr": l4}
+            "l3.ldr": [f"1 16 0 0 20 {I} l4.ldr"], "l4.ldr": l4}
     extra = "".join(f"0 FILE {name}\n" + "".join(x + "\n" for x in lines) + "0 NOFILE\n"
                     for name, lines in subs.items())
     return model(f"16 0 0 0 {I} l1.ldr", extra=extra)
 
 
 def test_parts_nested_several_levels_deep():
-    text = nested([f"1 {line}" for line in (*BEAMS, pin(20))])
-    [hinge] = kinds(joint_report(text), "hinge")
-    assert hinge[1] == "l1.ldr#0/l2.ldr#0/l3.ldr#0/l4.ldr#0/32316#0"
-
-
-def test_a_turn_declared_deep_down_covers_its_hinge():
-    lid = ["0 !LC TURN 0 1 0 0 0 20 0 360 lid", f"1 {BEAMS[1]}", f"1 {pin(20)}"]
-    report = joint_report(nested(lid, [f"1 {BEAMS[0]}"]))
-    assert kinds(report, "hinge") == [] and "1 hinge(s) declared" in report[-1][1]
-    off_axis = [line.replace("0 0 20 0 360", "0 0 60 0 360") for line in lid]
-    report = joint_report(nested(off_axis, [f"1 {BEAMS[0]}"]))
-    assert len(kinds(report, "hinge")) == 1
+    found, _ = joints.find_joints(joints.load(nested([f"1 {line}" for line in (*BEAMS, pin(20))]), SHAPES))
+    deep = "l1.ldr#0/l2.ldr#0/l3.ldr#0/l4.ldr#0/"
+    assert sorted((j.a, j.b) for j in found) == [(f"{deep}61332#2", f"{deep}32316#{n}") for n in (0, 1)]
 
 
 def test_unknown_parts_are_reported_not_fatal():
@@ -295,8 +282,6 @@ def test_an_axle_through_several_beams_joins_each_on_one_line():
     beams = [f"0 0 {y} 0 {I} 32316.dat" for y in (0, -20, -40)]
     found, _ = joints.find_joints(joints.load(model(*beams, f"0 0 -20 0 {UP} 3705.dat"), SHAPES))
     assert sorted((j.b, j.kind) for j in found) == [(f"32316#{n}", "axle-in-round-hole") for n in range(3)]
-    hinges = kinds(joint_report(model(*beams, f"0 0 -20 0 {UP} 3705.dat")), "hinge")
-    assert hinges and {h[3] for h in hinges} == {"Y at x 0 z 0"}
 
 
 @pytest.mark.parametrize("reach, held", [(5, True), (2, False)])

@@ -42,34 +42,6 @@
   findings:
     overlap/candidate 32524 track.ldr/57518: 4
 - reason: >-
-    Bearing beams held on two parallel axles that each turn in a round hole of the beam and are held in the inner
-    structure, so the beam cannot turn about either. The 11L (x ±180..200, y -120) sits on the horn idler's 8L
-    axle with a stop (z -60, also in the horn beam and the brace) and the 9L tie axle (z 120, through the frame).
-    The rear 5L (x ±180..200, y 0) sits on the rear wheel's 5L axle with a stop (z 360) and the 7L tie axle
-    (z 300), both also through the carriage's inner 5L (`ldraw_measure.py line tank-5 0 0 300 X`, `... 360 X`).
-  findings:
-    joints/hinge 32525 57519: 2
-    joints/hinge 32525 59443: 2
-    joints/hinge 32316 57519: 2
-    joints/hinge 32316 59443: 2
-- reason: >-
-    Axles that spin in their round holes with nothing locked on them but their own axle connector and bush,
-    which keep them from sliding: the 9L tie axles at y -120, z 120 (frame and 11L bearing beam), the 7L tie axles
-    at y 0, z 300 (carriage's inner 5L and rear bearing beam), and the outer guide axles along Z at x ±210, y -20
-    (cross blocks 6536 at z 240 and 32184 at z 280, connector in front at z 190..230, bush behind at z 290..310).
-    Their spin turns nothing else; the joints check counts the sliding carriage as fixed (spec.md, Mechanism).
-  findings:
-    joints/hinge 32524 32524 54675 59443: 6
-- reason: >-
-    The outer slide blocks 6536 (x ±200..220, z 320 and 340) are each held on two lines at right angles: their
-    axle hole on a friction axle pin along X (y 0) in the rear bearing beam, and their pin hole on the outer guide
-    axle along Z (y -20). Turning about the pin would tilt the hole on the guide axle, and turning about the guide
-    axle would tilt the pin (`ldraw_measure.py line tank-5 210 -20 0 Z`, `line tank-5 0 0 320 X`). The joints
-    check does not model their sliding (spec.md, Mechanism).
-  findings:
-    joints/hinge 32316 6536: 4
-    joints/hinge 59443 6536: 4
-- reason: >-
     The LMS-ESP32 board's LPUP cable has no published length; the report asks for at least 229 LDU (92 mm) from
     the board to port D around the hub. spec.md's open questions list it as for tank 4, whose "Board cable"
     question asks to check its length.

@@ -199,7 +199,7 @@ def _overlap(model: Model, out: Out, tolerance: float = 2.0) -> None:
 # The fields of each kind of row that are part labels; the first field of a row is its kind.
 _AXLE_PARTS = {"touches-only": (1,), "gear-free": (1, 3), "gear-play": (1, 3), "axle-free": (1,), "axle-play": (1,)}
 _ASSEMBLY_PARTS = {"floating": (1,), "pin-blocked": (1,), "no-slide": (1,)}
-_JOINT_PARTS = {"floating": (1,), "hinge": (1, 2), "single-joint": (1,), joints.PIN_IN_AXLE: (1, 2)}
+_JOINT_PARTS = {"floating": (1,), joints.PIN_IN_AXLE: (1, 2)}
 
 
 def _rows(out: Out, report: list[tuple[str, ...]], parts: dict[str, tuple[int, ...]]) -> None:
@@ -337,12 +337,32 @@ def _joints(model: Model, out: Out) -> None:
         if w[0] == "not-checked":
             out.add("  ".join(w), "not-checked", w[1], severity="note")
         else:
-            # A group's "and N more" counts every part added to it anywhere, and the two sides of a hinge come in
-            # the order of their groups, which an added part can change; neither may change the key.
-            parts = [re.sub(r" and \d+ more$", "", w[i]) for i in _JOINT_PARTS[w[0]]]
-            out.add("  ".join(w), w[0], *(sorted(parts, key=unnumbered) if w[0] == "hinge" else parts))
+            # A group's "and N more" counts every part added to it anywhere, which may not change the key.
+            out.add("  ".join(w), w[0], *(re.sub(r" and \d+ more$", "", w[i]) for i in _JOINT_PARTS[w[0]]))
     findings = [w for w in rows if w[0] != "not-checked"]
     out.add(f"{len(findings)} joint finding(s); {report[-1][1]}")
+
+
+def _mechanisms(model: Model, out: Out) -> None:
+    from . import structure  # loads numpy, which `lc validate` and `lc site` must not (ADR 0008)
+
+    s = model.structure
+    m = structure.mechanisms(structure.bodies(model.joint_model, s.joints, s.skipped))
+    for motion, blocked in m.declared:
+        how = "about" if motion.kind == "turn" else "along"
+        what = f"{motion.kind} {motion.label} ({motion.role}) {how} {motion.line}"
+        if blocked:
+            out.add(f"blocked  {what}: the joints hold it", "blocked", motion.label)
+        else:
+            out.add(f"declared {what}")
+    for f in m.free:
+        how = f"{'turns about' if f.turns else 'slides along'} {f.line}"
+        if f.count > 1:
+            how = f"{f.count} independent motions, the first {how}"
+        out.add(f"free-motion  {'  '.join(f.bodies)}  {how}", "free-motion", *sorted(f.bodies, key=unnumbered))
+    out.add(f"{sum(f.count for f in m.free)} free motion(s) in {len(m.free)} group(s), "
+            f"{sum(b for _, b in m.declared)} of {len(m.declared)} declared motion(s) blocked; {m.bodies} bodies, "
+            f"{m.spinning} turning on their own line (wheels, gears, motor outputs, shafts)")
 
 
 def _gears(model: Model, out: Out) -> None:
@@ -457,6 +477,7 @@ CHECKS: dict[str, Check] = {
     "clearance": Check(_clearance),
     "access": Check(_access),
     "joints": Check(_joints),
+    "mechanisms": Check(_mechanisms),
     "gears": Check(_gears),
     "tracks": Check(_tracks),
     "cables": Check(_cables),

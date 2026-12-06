@@ -3,6 +3,9 @@
 - `0 !LC TURN <ax> <ay> <az> <px> <py> <pz> <from> <to> <role>` in a submodel: everything in that submodel
   turns about the axis through the pivot (both in the submodel's own coordinates), from one angle to the other
   in degrees. Turning it must not run into the rest of the model.
+- `0 !LC SLIDE <ax> <ay> <az> <from> <to> <role>` in a submodel: everything in that submodel slides along the axis
+  (in the submodel's own coordinates), from one offset to the other in LDU. Only its form is checked here; the
+  mechanisms check of `lc check` lets the submodel slide.
 - `0 !LC GROUND` in a submodel: its parts touch the floor (wheels, tracks). Every other part must stay at
   least `clearance` above the lowest of them.
 
@@ -37,6 +40,15 @@ class Turn:
 
 
 @dataclass(frozen=True)
+class Slide:
+    submodel: str
+    axis: Vec
+    start: float
+    end: float
+    role: str
+
+
+@dataclass(frozen=True)
 class Placed:
     """A part in world coordinates, with the submodel instances it sits in (outermost first)."""
 
@@ -47,26 +59,40 @@ class Placed:
     chain: tuple[int, ...] = field(default=())
 
 
-def parse_turns(doc: Document) -> tuple[list[Turn], list[Issue]]:
-    turns: list[Turn] = []
+def _declared(doc: Document, usage: str) -> tuple[list[tuple[str, list[float], str]], list[Issue]]:
+    """(submodel, numbers, role) of each `0 !LC <WORD>` line written as `usage` (numbers, then a role) with an axis
+    that is not zero, and an error for every other line of that word."""
+    word, count = usage.split()[2], len(usage.split()) - 4
+    found: list[tuple[str, list[float], str]] = []
     issues: list[Issue] = []
-    usage = "expected '0 !LC TURN <ax> <ay> <az> <px> <py> <pz> <from> <to> <role>'"
     for sub in doc.models.values():
         for meta in sub.metas:
             tokens = meta.tokens
-            if tokens[:2] != ("!LC", "TURN"):
+            if tokens[:2] != ("!LC", word):
                 continue
             try:
-                if len(tokens) != 11:
+                if len(tokens) != count + 3:
                     raise ValueError
-                n = [float(t) for t in tokens[2:10]]
+                n = [float(t) for t in tokens[2:-1]]
                 if not any(n[:3]):
                     raise ValueError
             except ValueError:
-                issues.append(Issue("error", "turn-malformed", f"{sub.name}: {usage}, got '0 {' '.join(tokens)}'"))
+                issues.append(Issue("error", f"{word.lower()}-malformed",
+                                    f"{sub.name}: expected '{usage}', got '0 {' '.join(tokens)}'"))
                 continue
-            turns.append(Turn(sub.name, (n[0], n[1], n[2]), (n[3], n[4], n[5]), min(n[6], n[7]), max(n[6], n[7]), tokens[10]))
-    return turns, issues
+            found.append((sub.name, n, tokens[-1]))
+    return found, issues
+
+
+def parse_turns(doc: Document) -> tuple[list[Turn], list[Issue]]:
+    found, issues = _declared(doc, "0 !LC TURN <ax> <ay> <az> <px> <py> <pz> <from> <to> <role>")
+    return [Turn(sub, (n[0], n[1], n[2]), (n[3], n[4], n[5]), min(n[6], n[7]), max(n[6], n[7]), role)
+            for sub, n, role in found], issues
+
+
+def parse_slides(doc: Document) -> tuple[list[Slide], list[Issue]]:
+    found, issues = _declared(doc, "0 !LC SLIDE <ax> <ay> <az> <from> <to> <role>")
+    return [Slide(sub, (n[0], n[1], n[2]), min(n[3], n[4]), max(n[3], n[4]), role) for sub, n, role in found], issues
 
 
 def _mul(a: Mat, b: Mat) -> Mat:

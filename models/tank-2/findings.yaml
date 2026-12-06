@@ -59,12 +59,6 @@
   findings:
     axles/touches-only turret.ldr/3705: 1
 - reason: >-
-    Each idler sprocket is a wheel that turns with its 7L axle in one hole of its frame (`ldraw_measure.py line
-    tank-2 120 0 280 X`: 39794 hole 19 at x 70..90, bushes against both faces); the verify-model table excepts
-    a wheel on its axle from single-joint. The sprocket runs at x 140..160, 50 LDU outboard of the frame.
-  findings:
-    joints/single-joint 57519: 2
-- reason: >-
     No gear mesh is meant in the turret drive: the motor's axle turns the 28-tooth gear, which is pinned to the
     turret and through it to the turntable top, so both turn as one with the motor (spec.md, Mechanism; port
     C's train in the gears report lists both at ratio 1). The gear is a coupler and the top's 60 teeth are

@@ -1,5 +1,7 @@
 """`lc check`: every model check in one run, each report kept as a file. Most tests need `lc fetch-ldraw`."""
 
+import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -9,7 +11,7 @@ from lego_creator.cli import main
 ROOT = Path(__file__).resolve().parents[1]
 FIXTURE_LIB = Path(__file__).parent / "fixtures" / "ldraw"
 CHECKS = ["validate", "insertions", "pins", "overlap", "axles", "assembly", "balance", "balance-motion", "steps",
-          "clearance", "access", "joints", "gears", "tracks", "cables"]
+          "clearance", "access", "joints", "mechanisms", "gears", "tracks", "cables"]
 needs_ldraw = pytest.mark.skipif(not (ROOT / "ldraw" / "parts" / "3001.dat").is_file(),
                                  reason="LDraw library not fetched")
 
@@ -230,25 +232,55 @@ def test_a_note_never_fails_the_run(tmp_path, capsys):
     assert "note          joints/not-checked flexible" in (tmp_path / "out" / "findings.txt").read_text()
 
 
+UP = "0 -1 0 1 0 0 0 0 1"  # a pin's axis X along Y, through the beams' holes
+
+
 @needs_ldraw
-def test_a_hinge_stays_accepted_when_its_frame_grows(tmp_path, capsys):
+def test_a_free_motion_stays_accepted_when_its_frame_grows(tmp_path, capsys):
     d, run = repo(tmp_path, ROOT / "ldraw")
     head = (d / "model.mpd").read_text()
-    up = "0 -1 0 1 0 0 0 0 1"  # a pin's axis X along Y, through the beams' holes
 
     def frame(beams: int) -> str:
         """`beams` 5L beams stacked into one rigid frame by 3L pins, and a 7L beam hung on it by one pin."""
         rows = [f"15 0 {20 * k} 0 {I} 32316.dat" for k in range(beams)]
-        rows += [f"0 0 {20 * k + 20} {z} {up} 6558.dat" for k in range(beams - 2) for z in (-40, 40)]
-        return head + "".join(f"1 {row}\n" for row in rows + [f"15 0 -20 0 {I} 32524.dat", f"0 0 -10 0 {up} 3673.dat"])
+        rows += [f"0 0 {20 * k + 20} {z} {UP} 6558.dat" for k in range(beams - 2) for z in (-40, 40)]
+        return head + "".join(f"1 {row}\n" for row in rows + [f"15 0 -20 0 {I} 32524.dat", f"0 0 -10 0 {UP} 3673.dat"])
 
     (d / "model.mpd").write_text(frame(4))
-    (d / "findings.yaml").write_text("- reason: Meant to swing.\n  findings:\n"
-                                     "    joints/hinge 32316 32316 32316 32524: 1\n"
-                                     "    joints/single-joint 32524: 1\n")
-    assert run("check", "x-1", "--only", "joints") == 0
+    (d / "findings.yaml").write_text("- reason: Meant to swing.\n  findings:\n    mechanisms/free-motion 32524: 1\n")
+    assert run("check", "x-1", "--only", "mechanisms") == 0
     (d / "model.mpd").write_text(frame(5))
     capsys.readouterr()
-    assert run("check", "x-1", "--only", "joints") == 0
+    assert run("check", "x-1", "--only", "mechanisms") == 0
     out = capsys.readouterr().out
-    assert "2 accepted finding(s), 0 note(s)" in out and "no longer found" not in out
+    assert "1 accepted finding(s), 0 note(s)" in out and "no longer found" not in out
+
+
+@needs_ldraw
+def test_mechanisms_names_a_free_motion_and_a_declared_turn_that_is_blocked(tmp_path):
+    # A beam on one pin in a submodel that declares a turn 40 LDU away from that pin.
+    lid = (f"0 FILE lid.ldr\n0 !LC TURN 0 1 0 0 0 60 0 360 lid\n1 15 0 -20 0 {I} 32316.dat\n"
+           f"1 0 0 -10 20 {UP} 61332.dat\n0 NOFILE\n")
+    path = tmp_path / "lid.mpd"
+    path.write_text(model([f"15 0 0 0 {I} 32316.dat", f"16 0 0 0 {I} lid.ldr"], extra=lid))
+    out = report(path, "mechanisms", tmp_path / "lid", exit=1)
+    assert "free-motion  lid.ldr#1/32316#0  turns about Y at x 0 z 20" in out
+    assert out[-1].startswith("1 free motion(s) in 1 group(s), 1 of 1 declared motion(s) blocked; ")
+    kept = (tmp_path / "lid" / "findings.txt").read_text()
+    assert "not accepted  mechanisms/free-motion lid.ldr/32316" in kept
+    assert "not accepted  mechanisms/blocked lid.ldr" in kept
+
+
+def loaded(tmp_path: Path, *args: str) -> list[str]:
+    """Which of numpy and scipy an `lc` run in its own process imports, on the empty model x-1."""
+    tmp_path.mkdir()
+    repo(tmp_path, FIXTURE_LIB)
+    run = (f"from lego_creator.cli import main; main({['--root', str(tmp_path), '--ldraw', str(FIXTURE_LIB), *args]!r})"
+           "; import sys; print('loaded:', *(m for m in ('numpy', 'scipy') if m in sys.modules))")
+    out = subprocess.run([sys.executable, "-c", run], capture_output=True, text=True, check=True).stdout
+    return out.splitlines()[-1].split()[1:]
+
+
+def test_validate_does_not_load_numpy_or_scipy(tmp_path):
+    assert loaded(tmp_path / "validate", "validate", "x-1") == []
+    assert "numpy" in loaded(tmp_path / "check", "check", "x-1", "--only", "mechanisms")
