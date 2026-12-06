@@ -97,24 +97,23 @@ def test_tank1_loop_links_and_slack():
 
 
 def test_tank4_loop_links_and_slack():
-    # models/tank-4/spec.md: "The loop is 1101.2 LDU, so 37 links of 30 leave about 9 LDU of slack".
+    # models/tank-4/spec.md: "The loop is 1094.4 LDU, so 37 links of 30 leave about 16 LDU of slack".
     found = model_tracks("tank-4")
     assert len(found) == 2
     for t in found:
-        assert t.loop == pytest.approx(1101.2, abs=0.05)
+        assert t.loop == pytest.approx(1094.4, abs=0.05)
         assert t.links == 37
-        assert t.slack == pytest.approx(9, abs=0.5)
+        assert t.slack == pytest.approx(15.6, abs=0.1)
         assert sorted(w.labels[0].split("#")[0] for w in t.wheels) == ["32498", "32498", "57519", "57519"]
         assert all(w.on_loop for w in t.wheels)
 
 
-def test_tank4_rear_sprocket_and_road_wheel_are_2_apart():
-    # models/tank-4/spec.md, last open question: "the rear sprocket against the road wheel ... their circles are
-    # 2 LDU apart".
+def test_tank4_rear_sprocket_and_road_wheel_are_15_apart():
+    # models/tank-4/spec.md, last open question: "the rear sprocket against the road wheel ... rims 15.1 LDU apart".
     t = right(model_tracks("tank-4"))
     [clash] = [c for c in t.clashes if {c.a.split("#")[0], c.b.split("#")[0]} == {"57519", "32498"}
-               and abs(c.gap) < 10]
-    assert clash.gap == pytest.approx(2, abs=0.1)
+               and abs(c.gap) < 20]
+    assert clash.gap == pytest.approx(math.hypot(80, 80) - 51 - 47, abs=0.1)
 
 
 # Mutations of real models.
@@ -133,7 +132,7 @@ def test_one_link_less_leaves_negative_slack_and_a_gap():
 
 
 def test_road_wheel_moved_into_the_sprocket_clashes():
-    t = right(model_tracks("tank-4", lambda s: s.replace("1 0 150 0 220 0 0 1 0 1 0 -1 0 0 32498.dat",
+    t = right(model_tracks("tank-4", lambda s: s.replace("1 0 150 0 200 0 0 1 0 1 0 -1 0 0 32498.dat",
                                                          "1 0 150 0 250 0 0 1 0 1 0 -1 0 0 32498.dat")))
     [clash] = [c for c in t.clashes if c.gap < 0]
     assert {clash.a.split("#")[0], clash.b.split("#")[0]} == {"57519", "32498"}

@@ -56,6 +56,36 @@ def test_gear_with_a_gap_to_the_next_part_has_play():
     assert kinds(report, "gear-free") == []
 
 
+def test_axle_turning_in_a_beam_with_nothing_on_one_side_is_free():
+    # a bush on top of the beam; the axle ends flush with the beam's bottom face (tank-4's idlers, 2026-12-06)
+    text = model([f"0 0 0 0 {I} 32316.dat", f"0 0 -20 40 {UP} 4519.dat", f"0 0 -20 40 {FLAT} 3713.dat"])
+    report = measure.axle_report(text)
+    assert [w[1:4] for w in kinds(report, "axle-free")] == [("4519#1", "-Y", "32316#0")]
+    assert kinds(report, "axle-play") == []
+
+
+def test_axle_with_a_bush_on_each_side_of_its_beam_is_held():
+    bushes = [f"0 0 {y} 40 {FLAT} 3713.dat" for y in (-20, 20)]
+    text = model([f"0 0 0 0 {I} 32316.dat", f"0 0 0 40 {UP} 4519.dat", *bushes])
+    report = measure.axle_report(text)
+    assert kinds(report, "axle-free") == [] and kinds(report, "axle-play") == []
+
+
+def test_axle_with_a_gap_between_its_bush_and_the_beam_has_play():
+    bushes = [f"0 0 -25 40 {FLAT} 3713.dat", f"0 0 20 40 {FLAT} 3713.dat"]
+    text = model([f"0 0 0 0 {I} 32316.dat", f"0 0 0 40 {UP} 4519.dat", *bushes])
+    report = measure.axle_report(text)
+    assert [w[1:3] + (w[4],) for w in kinds(report, "axle-play")] == [("4519#1", "+Y", "5 LDU to 32316#0")]
+    assert kinds(report, "axle-free") == []
+
+
+def test_axle_stop_under_the_beam_holds_the_axle():
+    # 87083's stop is its local +X end, here the bottom; a bush on top holds the other way
+    text = model([f"0 0 0 0 {I} 32316.dat", f"0 0 -28 40 {UP} 87083.dat", f"0 0 -20 40 {FLAT} 3713.dat"])
+    report = measure.axle_report(text)
+    assert kinds(report, "axle-free") == [] and kinds(report, "axle-play") == []
+
+
 def test_balance_compares_the_centre_of_gravity_with_the_wheels():
     wheel = "0 FILE wheel.ldr\n0 !LC GROUND\n1 15 0 0 0 1 0 0 0 1 0 0 0 1 56903.dat\n0 NOFILE\n"
     wheels = [f"16 100 30 0 {I} wheel.ldr", f"16 -100 30 0 {I} wheel.ldr", f"16 0 30 150 {I} wheel.ldr"]
