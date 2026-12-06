@@ -11,6 +11,7 @@ All notable changes to this project are recorded here. The format follows
 - The `게임패드` My Block also sets `L2` and `R2` to 0 or 1 while the triggers are pressed. Download a gamepad mission's project again to get them.
 
 ### Changed
+- 탱크 5호: a diagonal 7L from each front post up to the horn idler's axle makes horn beam, post and brace a triangle, and gives that axle a second bearing next to the horn beam.
 - 탱크 4호: an upright beam in front of each frame ties the horn beam to the beam below it, so the horn no longer hangs on two pins, and the front idler's axle now turns in two holes.
 
 ### Fixed
