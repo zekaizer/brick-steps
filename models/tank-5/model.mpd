@@ -108,9 +108,10 @@
 1 0 -150 0 0 0 0 1 0 1 0 -1 0 0 57519.dat
 1 71 -170 0 0 0 0 1 0 1 0 -1 0 0 3713.dat
 0 STEP
-0 // Rear wheel axles turn in the 9L beam (z 360); a bearing beam takes their outer end.
-1 71 150 0 360 1 0 0 0 1 0 0 0 1 32073.dat
-1 71 -150 0 360 1 0 0 0 1 0 0 0 1 32073.dat
+0 // Rear wheel axles, 5L with a stop pushed in from the inside until the stop meets the 9L beam (z 360), turn in that
+0 // beam; a bearing beam takes their outer end.
+1 70 158.25 0 360 -1 0 0 0 1 0 0 0 -1 15462.dat
+1 70 -158.25 0 360 1 0 0 0 1 0 0 0 1 15462.dat
 0 STEP
 1 14 135 0 360 0 0 1 0 1 0 -1 0 0 32123b.dat
 1 0 150 0 360 0 0 1 0 1 0 -1 0 0 57519.dat
@@ -131,13 +132,12 @@
 1 0 -70 -120 80 1 0 0 0 1 0 0 0 1 61332.dat
 1 0 -60 -120 20 0 -1 0 1 0 0 0 0 1 40490.dat
 0 STEP
-0 // Horn idlers: the axle turns in the horn beam and the brace, with a bush filling the gap between them.
-1 14 45 -120 -60 0 0 1 0 1 0 -1 0 0 32123b.dat
-1 0 120 -120 -60 1 0 0 0 1 0 0 0 1 3707.dat
+0 // Horn idlers: an 8L axle with a stop, pushed in from the inside until the stop meets the horn beam, turns in the
+0 // horn beam and the brace, with a bush filling the gap between them.
+1 72 128.25 -120 -60 -1 0 0 0 1 0 0 0 -1 55013.dat
 1 71 80 -120 -60 0 0 1 0 1 0 -1 0 0 3713.dat
 1 71 120 -120 -60 0 0 1 0 1 0 -1 0 0 3713.dat
-1 14 -45 -120 -60 0 0 1 0 1 0 -1 0 0 32123b.dat
-1 0 -120 -120 -60 1 0 0 0 1 0 0 0 1 3707.dat
+1 72 -128.25 -120 -60 1 0 0 0 1 0 0 0 1 55013.dat
 1 71 -80 -120 -60 0 0 1 0 1 0 -1 0 0 3713.dat
 1 71 -120 -120 -60 0 0 1 0 1 0 -1 0 0 3713.dat
 0 STEP

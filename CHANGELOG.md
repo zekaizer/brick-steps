@@ -12,6 +12,7 @@ All notable changes to this project are recorded here. The format follows
 
 ### Changed
 - 탱크 5호: a diagonal 7L from each front post up to the horn idler's axle makes horn beam, post and brace a triangle, and gives that axle a second bearing next to the horn beam.
+- 탱크 5호: the horn idlers and the rear wheels turn on axles with a stop instead of axles held by a half bush, and a bush fills the gap between each horn beam and its brace.
 - 탱크 4호: an upright beam in front of each frame ties the horn beam to the beam below it, so the horn no longer hangs on two pins, and the front idler's axle now turns in two holes.
 
 ### Fixed
