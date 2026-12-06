@@ -96,7 +96,7 @@ BLOCKS: dict[str, Block] = {
     "gamepad": Block("myblocks", "게임패드 {0}", ("board",), checked=True, opcode="procedures_call", slots=(Slot("포트"),)),
 }
 # What the gamepad My Block sets: sticks from -100 to 100, buttons 0 or 1 (ADR 0007).
-GAMEPAD_VARIABLES = ("왼쪽위아래", "왼쪽좌우", "오른쪽위아래", "오른쪽좌우", "엑스", "동그라미", "네모", "세모", "L1", "R1")
+GAMEPAD_VARIABLES = ("왼쪽위아래", "왼쪽좌우", "오른쪽위아래", "오른쪽좌우", "엑스", "동그라미", "네모", "세모", "L1", "R1", "L2", "R2")
 
 
 @dataclass(frozen=True)

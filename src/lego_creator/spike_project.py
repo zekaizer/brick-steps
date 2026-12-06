@@ -26,7 +26,8 @@ GAMEPAD_PROCCODE = "게임패드 %s"
 GAMEPAD_ARG = "포트"
 GAMEPAD_RAW = "게임패드값"  # holds one raw colour while the My Block unpacks it
 GAMEPAD_STICKS = ((1, "왼쪽위아래", "왼쪽좌우"), (2, "오른쪽위아래", "오른쪽좌우"))  # colour, then y and x variables
-GAMEPAD_BUTTONS = (("엑스", 1), ("동그라미", 2), ("네모", 4), ("세모", 8), ("L1", 16), ("R1", 32))  # Bluepad32 bits
+GAMEPAD_BUTTONS = (("엑스", 1), ("동그라미", 2), ("네모", 4), ("세모", 8), ("L1", 16), ("R1", 32),
+                   ("L2", 64), ("R2", 128))  # Bluepad32 bits
 DEAD_ZONE = 5  # a stick at rest reads a few steps off 128
 
 
@@ -115,12 +116,14 @@ class _Sprite:
         self.blocks[bid]["inputs"]["VALUE"] = self.input(e, bid, 10)
         return bid
 
+    def if_then(self, cond, body: list[str]) -> str:
+        bid = self.new("control_if", None)
+        self.blocks[bid]["inputs"] = {"CONDITION": [2, self.reporter(cond, bid)], "SUBSTACK": [2, self.stack(body, bid)]}
+        return bid
+
     def dead_zone(self, name: str) -> str:
         """if abs(name) < DEAD_ZONE then name = 0"""
-        bid = self.new("control_if", None)
-        cond = self.reporter(("operator_lt", ("abs", ("var", name)), DEAD_ZONE), bid)
-        self.blocks[bid]["inputs"] = {"CONDITION": [2, cond], "SUBSTACK": [2, self.stack([self.set(name, 0)], bid)]}
-        return bid
+        return self.if_then(("operator_lt", ("abs", ("var", name)), DEAD_ZONE), [self.set(name, 0)])
 
     def gamepad_definition(self) -> None:
         """The My Block that unpacks the board's colours into GAMEPAD_VARIABLES, below the mission's stack."""
@@ -138,6 +141,9 @@ class _Sprite:
                      self.dead_zone(y),
                      self.set(x, scaled(("operator_subtract", ("operator_mod", raw, 256), 128))),
                      self.dead_zone(x)]
+        # The firmware sends 0 on every colour without a gamepad, which would read as both sticks pushed fully.
+        no_pad = ("operator_lt", ("operator_add", ("colour", 1), ("colour", 2)), 1)
+        body.append(self.if_then(no_pad, [self.set(n, 0) for _, y, x in GAMEPAD_STICKS for n in (y, x)]))
         head = self.new("procedures_definition", None, top=True, x=0, y=900)
         proto = self.new("procedures_prototype", head, shadow=True, mutation={
             **_CALL_MUTATION, "argumentnames": json.dumps([GAMEPAD_ARG], ensure_ascii=False),
