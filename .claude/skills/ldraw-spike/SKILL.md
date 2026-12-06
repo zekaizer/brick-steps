@@ -9,7 +9,7 @@ Every number below was measured from the official library in `ldraw/` (fetched 2
 
 ## Ground rules
 
-- `models/<slug>/model.mpd` is the source of truth. After every edit run `uv run lc validate <slug>`; the model is not done until it reports 0 errors.
+- `models/<slug>/model.mpd` is the source of truth. After every edit run `uv run lc validate <slug>`, the quick gate; the model is done only when `uv run lc check <slug>` exits 0 (CLAUDE.md).
 - Never reference an alias file (title `~Moved to ...`). The validator rejects it and names the target.
 - Electronics use the cabled shortcuts so the BOM matches the kit: `45601c01` (hub, includes battery), `54675c01`, `54696p01c01`, `37308c01`, `37316c01`, `37312c01`. Details in [references/spike-parts.md](references/spike-parts.md).
 - Parts must be in the kits listed in `model.yaml`. `uv run lc bom <slug>` shows what the model uses.
