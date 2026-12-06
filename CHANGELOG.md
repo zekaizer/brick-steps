@@ -6,6 +6,8 @@ All notable changes to this project are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.0.2] - 2026-12-06
+
 ### Added
 - 굴착기 1호 is published in the gallery.
 - 굴착기 1호: a crawler excavator driven from a gamepad. Two large motors drive raised rear sprockets, the yellow upper body swings on an upside-down large turntable turned by a medium motor, and a third large motor lifts a bent boom with a hanging arm and a toothed bucket through 1:9 gearing. Missions: 붐 올리기, 게임패드로 운전하기 and 게임패드로 일하기.
@@ -88,5 +90,6 @@ First beta.
 - Kid-facing Korean manuals and gallery for iPad mini: LeoCAD-rendered steps, a parts tray per step, the Brick Steps design, offline use as a home-screen app, and PDF export. Deployed to GitHub Pages.
 - Release process with changelog and version checks.
 
-[Unreleased]: https://github.com/zekaizer/brick-steps/compare/v0.0.1...HEAD
+[Unreleased]: https://github.com/zekaizer/brick-steps/compare/v0.0.2...HEAD
+[0.0.2]: https://github.com/zekaizer/brick-steps/compare/v0.0.1...v0.0.2
 [0.0.1]: https://github.com/zekaizer/brick-steps/releases/tag/v0.0.1
