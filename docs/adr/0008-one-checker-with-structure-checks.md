@@ -29,7 +29,7 @@ Rigid-body engines (MuJoCo, Bullet) need exactly the joint friction, play and st
 
 **One kind of finding.** Every check reports findings of one form: the check, a kind, a severity, the parts, and a sentence. A finding's identity leaves out line numbers, so it survives edits elsewhere in the file.
 
-**Accepted findings.** `models/<slug>/findings.yaml` lists the findings that were looked at and are fine, each with the reason. `lc check` reports them apart from the rest, says when an accepted finding no longer occurs, and exits 1 on an error or on any finding that is not accepted. A model change is done when `lc check` exits 0; this replaces "0 errors from `lc validate`" in `CLAUDE.md`.
+**Accepted findings.** `models/<slug>/findings.yaml` lists the findings that were looked at and are fine, each with the reason. A finding that only a real build can settle is accepted once the model's `spec.md` lists it as an open question, and its reason says so; a defect the drawing itself shows is not accepted. `lc check` reports them apart from the rest, says when an accepted finding no longer occurs, and exits 1 on an error or on any finding that is not accepted. A model change is done when `lc check` exits 0; this replaces "0 errors from `lc validate`" in `CLAUDE.md`.
 
 **Structure checks**, three more checks in `lc check`:
 

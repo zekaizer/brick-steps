@@ -1,0 +1,50 @@
+# Findings of `lc check` that were looked at and are fine, each with the reason (ADR 0008).
+- reason: >-
+    The tread links and sprockets are the third-party tank-tracks kit. inventory/tank-tracks.csv leaves their
+    quantity blank (owned, count not known); tank 4 uses 74 links and 4 sprockets, and whether the kit has 74
+    links is spec.md's open question "Link count".
+  findings:
+    validate/quantity-unknown 57518: 1
+    validate/quantity-unknown 57519: 1
+- reason: >-
+    Each motor's box reaches into its frame, but only the output boss does. `ldraw_measure.py slice 54675 Y -50
+    -30.01` leaves only the boss's disc (local x and z within ±29) past local y -30, which is the frame's inner
+    face (world x ±70); that disc lies at world z 251..309, behind the frame's rear end at z 250.
+  findings:
+    overlap/candidate 54675 39794: 2
+- reason: >-
+    The rear sprocket (y -80, z 280) and the road wheel (y 0, z 200) are round and in one plane; only their
+    boxes' corners meet. `lc check tank-4 --only tracks` puts their rims 15.1 LDU apart (centres 113.1 apart,
+    rims 51 and 47).
+  findings:
+    overlap/candidate 57519 32498: 2
+- reason: >-
+    The outer 13L beam's rear end (x ±90..110) and the link rising to the rear sprocket meet only as boxes: no
+    vertex of either part lies inside the other's own box, their nearest surfaces are 17.5 LDU apart (vertex to
+    face, measured from the placed triangles), and `tracks` finds no part in a tread band.
+  findings:
+    overlap/candidate 41239 track.ldr/57518: 2
+- reason: >-
+    The 36-tooth gears at the road wheel and the horn are wheels of the track, wrapped like the sprockets (whose
+    pairs with the links the overlap check skips): `tracks` lays the links around both at the hinge radius 48.5.
+    The gear's rim is 47.0 against the sprocket's 51.0, and its vertices reach at most 7.7 LDU into a link's own
+    box against the sprocket's 10.5.
+  findings:
+    overlap/candidate 32498 track.ldr/57518: 24
+- reason: >-
+    Each horn idler is a wheel turning on its axle: the 36-tooth gear, the axle joiner, the bushes and the 8L
+    axle (x 40..200 at y -120, z -60) turn together in the horn beam's one hole (40490, x 50..70), with a half
+    bush inside the beam (`ldraw_measure.py line tank-4 120 -120 -60 X`). That it hangs on one bearing 90 LDU
+    from the gear is spec.md's open question "Idler axles".
+  findings:
+    joints/single-joint 59443 32498: 2
+- reason: >-
+    The four 36-tooth gears are track rollers, not gears: the road wheels (y 0, z 200) and the horn idlers
+    (y -120, z -60), meant to mesh nothing (spec.md, Mechanism and open question "Gears as idlers").
+  findings:
+    gears/idle 32498: 4
+- reason: >-
+    The LMS-ESP32 board's LPUP cable has no published length; the report asks for at least 229 LDU (92 mm) from
+    the board to port D around the hub. spec.md's open question "Board cable" lists checking its length.
+  findings:
+    cables/length-unknown board.ldr/lms-esp32v2: 1

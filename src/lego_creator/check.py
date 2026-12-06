@@ -1,13 +1,13 @@
 """Every check on one model, in one process (`lc check`): the model is parsed and its joints found once, and each
-check reports from that. A report is lines whose last is its summary. Only `validate` fails a run: the other
-checks point at places to look at, they do not decide.
+check reports from that. A report is lines whose last is its summary, and the findings those lines name (ADR 0008).
 """
 
 from __future__ import annotations
 
 import math
+import re
 from collections.abc import Callable, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from functools import cached_property
 from pathlib import Path
 
@@ -18,6 +18,7 @@ from .balance import Stance, balance_report, part_mass
 from .bom import load_id_map, load_kits, load_unknown_parts
 from .cable_reach import LDU_PER_MM, cable_reach
 from .catalog import all_metas, check_catalog, kit_counts, load_model
+from .findings import Finding, Severity, unnumbered
 from .geometry import PIN_LIKE, Shapes
 from .insertion import FROM_ABOVE, insertions
 from .instructions import plan
@@ -90,37 +91,71 @@ class Model:
 class Report:
     name: str
     lines: list[str]  # the last is the summary
-    failed: bool = False
+    findings: list[Finding] = field(default_factory=list)
     skipped: bool = False  # the check needs the repository and the model is a file; `lines` says so
+
+
+@dataclass
+class Out:
+    """A report as a check writes it: each line, and the finding a line states."""
+
+    check: str
+    lines: list[str] = field(default_factory=list)
+    findings: list[Finding] = field(default_factory=list)
+
+    def add(self, line: str, kind: str | None = None, *parts: str, severity: Severity = "finding") -> None:
+        self.lines.append(line)
+        if kind is not None:
+            self.also(kind, *parts, severity=severity)
+
+    def also(self, kind: str, *parts: str, severity: Severity = "finding") -> None:
+        """One more finding stated by the last line."""
+        self.findings.append(Finding(self.check, kind, severity, parts, self.lines[-1].strip()))
 
 
 @dataclass(frozen=True)
 class Check:
-    lines: Callable[[Model], list[str]]
+    write: Callable[[Model, Out], None]
     repo: bool = False  # reads Model.repo, so a file is skipped
-    fails: Callable[[Model], bool] = lambda model: False
 
 
 def run(model: Model, name: str) -> Report:
     check = CHECKS[name]
     if check.repo and model.repo is None:
         return Report(name, [f"skipped: {Path(model.name).stem} is a file, not a slug"], skipped=True)
-    return Report(name, check.lines(model), check.fails(model))
+    out = Out(name)
+    check.write(model, out)
+    return Report(name, out.lines, out.findings)
 
 
-def _validate(model: Model) -> list[str]:
+_FILE_NAME = re.compile(r"[^\s()]+\.(?:dat|ldr|mpd)\b")
+
+
+def _issue_parts(message: str) -> tuple[str, ...]:
+    """The names in a validate message: the subject before its colon without "line N", then every part and
+    submodel file name after it; never a line number or an angle."""
+    subject, colon, rest = message.partition(": ")
+    if not colon:
+        subject, rest = "", message
+    subject = " ".join(re.sub(r"\bline \d+\b", "", subject).split())
+    return tuple(([subject] if subject else []) + _FILE_NAME.findall(rest))
+
+
+def _validate(model: Model, out: Out) -> None:
     issues = model.issues
     errors = sum(i.level == "error" for i in issues)
-    return ([f"{i.level:7} {i.code:20} {i.message}" for i in issues]
-            + [f"{model.repo.slug}: {errors} error(s), {len(issues) - errors} warning(s)"])
+    for i in issues:
+        out.add(f"{i.level:7} {i.code:20} {i.message}", i.code, *_issue_parts(i.message),
+                severity="error" if i.level == "error" else "finding")
+    out.add(f"{model.repo.slug}: {errors} error(s), {len(issues) - errors} warning(s)")
 
 
-def _insertions(model: Model) -> list[str]:
+def _insertions(model: Model, out: Out) -> None:
     doc = model.doc
     arrivals = insertions(doc, model.shapes)
     sections = plan(doc)
     width = max(len(s.submodel) for s in sections)
-    out, rows = [], []
+    rows = []
     for section in sections:
         sub = doc.models[section.submodel]
         here = arrivals[sub.name]
@@ -136,48 +171,65 @@ def _insertions(model: Model) -> list[str]:
                 row += f"  BLOCKED by {label[a.blocked_by]}"
             if a.note:
                 row += f"  ({a.note})"
-            out.append(row.rstrip())
+            if a.blocked_by is None:
+                out.add(row.rstrip())
+            else:
+                out.add(row.rstrip(), "blocked", sub.name, part, part_id(sub.refs[a.blocked_by].name))
             rows.append(a)
     above = sum(a.side == FROM_ABOVE for a in rows)
-    out.append(f"{len(rows)} reference(s): {above} from above, {len(rows) - above} from the side, "
-               f"{sum(a.blocked_by is not None for a in rows)} blocked, "
-               f"{sum(a.rule == 'override' for a in rows)} set by 0 !LC INSERT")
-    return out
+    out.add(f"{len(rows)} reference(s): {above} from above, {len(rows) - above} from the side, "
+            f"{sum(a.blocked_by is not None for a in rows)} blocked, "
+            f"{sum(a.rule == 'override' for a in rows)} set by 0 !LC INSERT")
 
 
-def _pins(model: Model, tolerance: float = 1.0) -> list[str]:
+def _pins(model: Model, out: Out, tolerance: float = 1.0) -> None:
     hits = assembly.shared_holes(model.placements, tolerance)
-    return ([f"{a}  x  {b}  along {axis} at {rest}: {lo:.0f}..{hi:.0f}" for a, b, axis, rest, lo, hi in hits]
-            + [f"{len(hits)} pin or axle pair(s) sharing a hole"])
+    for a, b, axis, rest, lo, hi in hits:
+        out.add(f"{a}  x  {b}  along {axis} at {rest}: {lo:.0f}..{hi:.0f}", "shared-hole", a, b)
+    out.add(f"{len(hits)} pin or axle pair(s) sharing a hole")
 
 
-def _overlap(model: Model, tolerance: float = 2.0) -> list[str]:
+def _overlap(model: Model, out: Out, tolerance: float = 2.0) -> None:
     hits, compared = assembly.overlaps(model.placements, tolerance)
-    return ([f"{a}  x  {b}  overlap " + " ".join(f"{ax}{d:.0f}" for ax, d in zip("XYZ", depth))
-             for a, b, depth in hits]
-            + [f"{len(hits)} candidate overlap(s) deeper than {tolerance:g} LDU among {compared} parts"])
+    for a, b, depth in hits:
+        out.add(f"{a}  x  {b}  overlap " + " ".join(f"{ax}{d:.0f}" for ax, d in zip("XYZ", depth)), "candidate", a, b)
+    out.add(f"{len(hits)} candidate overlap(s) deeper than {tolerance:g} LDU among {compared} parts")
 
 
-def _axles(model: Model) -> list[str]:
+# The fields of each kind of row that are part labels; the first field of a row is its kind.
+_AXLE_PARTS = {"touches-only": (1,), "gear-free": (1, 3), "gear-play": (1, 3), "axle-free": (1,), "axle-play": (1,)}
+_ASSEMBLY_PARTS = {"floating": (1,), "pin-blocked": (1,), "no-slide": (1,)}
+_JOINT_PARTS = {"floating": (1,), "hinge": (1, 2), "single-joint": (1,), joints.PIN_IN_AXLE: (1, 2)}
+
+
+def _rows(out: Out, report: list[tuple[str, ...]], parts: dict[str, tuple[int, ...]]) -> None:
+    for w in report:
+        out.add("  ".join(w), w[0], *(w[i] for i in parts[w[0]]))
+
+
+def _axles(model: Model, out: Out) -> None:
     report = assembly.axle_report(model.placements, model.structure)
-    return ["  ".join(w) for w in report] + [f"{len(report)} axle finding(s)"]
+    _rows(out, report, _AXLE_PARTS)
+    out.add(f"{len(report)} axle finding(s)")
 
 
-def _assembly(model: Model) -> list[str]:
+def _assembly(model: Model, out: Out) -> None:
     report = assembly.assembly_report(model.placements)
-    return ["  ".join(w) for w in report] + [f"{len(report)} assembly finding(s)"]
+    _rows(out, report, _ASSEMBLY_PARTS)
+    out.add(f"{len(report)} assembly finding(s)")
 
 
-def _balance(model: Model) -> list[str]:
+def _balance(model: Model, out: Out) -> None:
     b = balance_report(model.placements)
     state = "inside" if b["inside"] else "OUTSIDE"
-    return [f"mass about {b['mass']:.0f} g, centre of gravity x {b['cg'][0]:.0f} z {b['cg'][1]:.0f}, "
-            f"floor y {b['floor']:.0f}",
-            "floor contacts (x, z): " + " ".join(f"({x:.0f}, {z:.0f})" for x, z in b["support"]),
-            f"centre of gravity is {state} the contacts, {b['margin']:.0f} LDU from the nearest edge"]
+    out.add(f"mass about {b['mass']:.0f} g, centre of gravity x {b['cg'][0]:.0f} z {b['cg'][1]:.0f}, "
+            f"floor y {b['floor']:.0f}")
+    out.add("floor contacts (x, z): " + " ".join(f"({x:.0f}, {z:.0f})" for x, z in b["support"]))
+    out.add(f"centre of gravity is {state} the contacts, {b['margin']:.0f} LDU from the nearest edge",
+            None if b["inside"] else "outside")
 
 
-def _balance_motion(model: Model) -> list[str]:
+def _balance_motion(model: Model, out: Out) -> None:
     stance = Stance(model.parts, clearance.turnings(model.doc), part_mass)
     sweep = stance.sweep()
 
@@ -191,21 +243,26 @@ def _balance_motion(model: Model) -> list[str]:
     def angles(pose) -> str:
         return ", ".join(f"{label} {a:g}°" for label, a in pose.angles.items()) or "as drawn"
 
-    out = [f"mass about {stance.mass:.0f} g; as drawn: {told(sweep.rest)}"]
+    def outside(pose) -> str | None:
+        return "outside" if -math.inf < pose.margin <= 0 else None
+
+    out.add(f"mass about {stance.mass:.0f} g; as drawn: {told(sweep.rest)}")
     for t in stance.turnings:
         pose = sweep.alone[t.label]
-        out.append(f"{t.label} ({t.role}, {t.start:g}..{t.end:g}°) alone, worst at {angles(pose)}: {told(pose)}")
+        out.add(f"{t.label} ({t.role}, {t.start:g}..{t.end:g}°) alone, worst at {angles(pose)}: {told(pose)}")
     if not stance.turnings:
-        return out + [f"no 0 !LC TURN sub-assembly; as drawn: {told(sweep.rest)}"]
-    return out + [f"worst of {sweep.poses} pose(s), {sweep.step:g}° apart, at {angles(sweep.worst)}: "
-                  f"{told(sweep.worst)}"]
+        out.add(f"no 0 !LC TURN sub-assembly; as drawn: {told(sweep.rest)}", outside(sweep.rest))
+    else:
+        out.add(f"worst of {sweep.poses} pose(s), {sweep.step:g}° apart, at {angles(sweep.worst)}: "
+                f"{told(sweep.worst)}", outside(sweep.worst))
 
 
-def _steps(model: Model, most: int = 10) -> list[str]:
+def _steps(model: Model, out: Out, most: int = 10) -> None:
     sizes = assembly.step_sizes(model.text)
     big = [s for s in sizes if s[2] > most]
-    return ([f"{name} step {step}: {count} parts" for name, step, count in big]
-            + [f"{len(sizes)} steps, {len(big)} above {most} parts"])
+    for name, step, count in big:
+        out.add(f"{name} step {step}: {count} parts", "big-step", name)
+    out.add(f"{len(sizes)} steps, {len(big)} above {most} parts")
 
 
 def clearance_report(parts: list[clearance.Placed], region: Sequence[str] = ()) -> list[str]:
@@ -228,7 +285,7 @@ def clearance_report(parts: list[clearance.Placed], region: Sequence[str] = ()) 
     out += [f"ground {label} stands {h:.1f} LDU above the floor"
             for label, h in clearance.ground_heights(parts, at).items() if h > 0.5]
     if unknown := [p.label for p in parts if not p.shaped]:
-        out.append(f"{len(unknown)} part(s) without geometry, not checked: {' '.join(unknown)}")
+        out.append(_without_geometry(unknown))
     span = ("the model" if where == clearance.EVERYWHERE
             else f"x {where.x[0]:.0f}..{where.x[1]:.0f} z {where.z[0]:.0f}..{where.z[1]:.0f}")
     if not found:
@@ -237,43 +294,69 @@ def clearance_report(parts: list[clearance.Placed], region: Sequence[str] = ()) 
     return out + [f"lowest over {span}: {p.label} {at - y:.1f} LDU above the floor at y {at:.1f}, {len(found)} part(s)"]
 
 
-def _access(model: Model) -> list[str]:
+def _without_geometry(labels: list[str]) -> str:
+    return f"{len(labels)} part(s) without geometry, not checked: {' '.join(labels)}"
+
+
+def _clearance(model: Model, out: Out) -> None:
+    unknown = [p.label for p in model.parts if not p.shaped]
+    note = _without_geometry(unknown) if unknown else None
+    for line in clearance_report(model.parts):
+        out.add(line, "no-geometry" if line == note else None, severity="note")
+
+
+def _access(model: Model, out: Out) -> None:
     parts = model.parts
     used = {a.port for a in parse_ports(model.doc)[0]}
     report = clearance.access(parts, used)
     if not report:
-        return ["no hub in the model"]
-    out = []
+        out.add("no hub in the model")
+        return
     for r in report:
         where = f"{r.hub} {r.feature.name}"
         if r.blocked:
-            out.append(f"{where}  BLOCKED by " + ", ".join(f"{label} {depth:.1f} deep" for label, depth in r.blocked))
+            out.add(f"{where}  BLOCKED by " + ", ".join(f"{label} {depth:.1f} deep" for label, depth in r.blocked),
+                    "blocked", r.hub, r.feature.name, *(label for label, _ in r.blocked))
         else:
             near = (", ".join(f"{label} {gap:.1f}" for label, gap in r.near[:3])
                     or f"nothing within {clearance.NEAR} LDU")
-            out.append(f"{where}  clear, nearest {near}")
+            out.add(f"{where}  clear, nearest {near}")
     if unknown := [p.label for p in parts if not p.shaped]:
-        out.append(f"{len(unknown)} part(s) without geometry, not checked: {' '.join(unknown)}")
+        out.add(_without_geometry(unknown), "no-geometry", severity="note")
     blocked = [r.feature.name for r in report if r.blocked]
     unused = sorted(set("ABCDEF") - used)
-    return out + [f"{len(blocked)} of {len(report)} hub feature(s) blocked"
-                  + (f" ({', '.join(blocked)})" if blocked else "")
-                  + (f"; port(s) {' '.join(unused)} not used, not checked" if unused else "")]
+    out.add(f"{len(blocked)} of {len(report)} hub feature(s) blocked"
+            + (f" ({', '.join(blocked)})" if blocked else "")
+            + (f"; port(s) {' '.join(unused)} not used, not checked" if unused else ""))
 
 
-def _joints(model: Model) -> list[str]:
+def _joints(model: Model, out: Out) -> None:
     report = joints.joint_report(model.joint_model, model.structure)
-    findings = [w for w in report if w[0] not in ("summary", "not-checked")]
-    return ["  ".join(w) for w in report if w[0] != "summary"] + [f"{len(findings)} joint finding(s); {report[-1][1]}"]
+    rows = [w for w in report if w[0] != "summary"]
+    for w in rows:
+        if w[0] == "not-checked":
+            out.add("  ".join(w), "not-checked", w[1], severity="note")
+        else:
+            # A group's "and N more" counts every part added to it anywhere, and the two sides of a hinge come in
+            # the order of their groups, which an added part can change; neither may change the key.
+            parts = [re.sub(r" and \d+ more$", "", w[i]) for i in _JOINT_PARTS[w[0]]]
+            out.add("  ".join(w), w[0], *(sorted(parts, key=unnumbered) if w[0] == "hinge" else parts))
+    findings = [w for w in rows if w[0] != "not-checked"]
+    out.add(f"{len(findings)} joint finding(s); {report[-1][1]}")
 
 
-def _gears(model: Model) -> list[str]:
+def _gears(model: Model, out: Out) -> None:
     r = joints.gear_report(model.joint_model, model.structure)
-    out = [f"mesh  {a}  {b}  {kind}, {error:+.1f} LDU from the book distance" for a, b, kind, error in r.meshes]
-    out += [f"idle  {g}  meshes nothing" for g in r.idle]
-    out += ["jammed  " + "  ".join(w) for w in r.jammed]
-    out += ["loose  " + "  ".join(w) for w in r.loose]
-    out += [f"unknown  {g}  not in the gear table (geometry.TOOTHED)" for g in r.unknown]
+    for a, b, kind, error in r.meshes:
+        out.add(f"mesh  {a}  {b}  {kind}, {error:+.1f} LDU from the book distance")
+    for g in r.idle:
+        out.add(f"idle  {g}  meshes nothing", "idle", g)
+    for w in r.jammed:
+        out.add("jammed  " + "  ".join(w), "jammed", w[1], w[2])
+    for w in r.loose:
+        out.add("loose  " + "  ".join(w), "loose", w[0], w[1])
+    for g in r.unknown:
+        out.add(f"unknown  {g}  not in the gear table (geometry.TOOTHED)", "unknown", g, severity="note")
 
     def axis(v: tuple[float, float, float]) -> str:
         i = max(range(3), key=lambda c: abs(v[c]))
@@ -281,53 +364,61 @@ def _gears(model: Model) -> list[str]:
             return "(" + " ".join(f"{c:.2f}" for c in v) + ")"
         return ("+" if v[i] > 0 else "-") + "XYZ"[i]
 
-    out += [f"train  {t.port}  {t.motor} (output {axis(t.output)}) -> {' '.join(t.wheels) or 'its output'}  "
-            f"ratio {t.ratio} ({float(t.ratio):.2f})  {t.sense}, turns about {axis(t.omega)}" for t in r.trains]
-    return out + [f"{len(r.meshes)} mesh(es), {len(r.idle)} idle, {len(r.jammed)} jammed, {len(r.loose)} loose, "
-                  f"{len(r.trains)} train(s)"]
+    for t in r.trains:
+        out.add(f"train  {t.port}  {t.motor} (output {axis(t.output)}) -> {' '.join(t.wheels) or 'its output'}  "
+                f"ratio {t.ratio} ({float(t.ratio):.2f})  {t.sense}, turns about {axis(t.omega)}")
+    out.add(f"{len(r.meshes)} mesh(es), {len(r.idle)} idle, {len(r.jammed)} jammed, {len(r.loose)} loose, "
+            f"{len(r.trains)} train(s)")
 
 
-def _tracks(model: Model) -> list[str]:
+def _tracks(model: Model, out: Out) -> None:
     found = tracks([(p.levels[-1][0], p) for p in model.placements])
-    out = []
-    for t in found:
-        out.append(f"{t.name}: {t.links} links at ({t.centre[0]:.0f}, {t.centre[1]:.0f}, {t.centre[2]:.0f}), "
-                   f"pitch {t.pitch:g}, placed {t.spacing:.2f} apart")
-        for w in t.wheels:
-            out.append(f"  wheel {'+'.join(w.labels)} at ({w.at[0]:.0f}, {w.at[1]:.0f}, {w.at[2]:.0f}): "
-                       f"rim {w.rim:.1f}, links at {w.wrap:.1f} ({w.wrap_from})"
-                       + ("" if w.on_loop else ", inside the loop"))
-        if t.loop is None:
-            out.append(f"  loop unknown: {len(t.wheels)} wheel(s) found inside the links")
-        else:
-            state = "SHORT" if t.slack < 0 else "loose by more than a link" if t.slack >= t.pitch else "closes"
-            out.append(f"  loop {t.loop:.1f} LDU needs {t.loop / t.pitch:.2f} links; {t.links} x {t.pitch:g} = "
-                       f"{t.links * t.pitch:g}, slack {t.slack:.1f} LDU: {state}")
-        out += [f"  OPEN between {a} and {b}: {d:.1f} LDU apart" for a, b, d in t.gaps]
-        out += [f"  {'INTERFERE' if c.gap < 0 else 'close'} {c.a} x {c.b}: rims {c.gap:.1f} LDU apart"
-                for c in t.clashes]
-        out += [f"  IN BAND {i.label}: {i.vertices} vertices inside the links, {i.depth:.1f} LDU deep"
-                for i in t.intruders]
     if not found:
-        return ["no track: the model has no tread links (57518, 88323)"]
+        out.add("no track: the model has no tread links (57518, 88323)")
+        return
+    for t in found:
+        out.add(f"{t.name}: {t.links} links at ({t.centre[0]:.0f}, {t.centre[1]:.0f}, {t.centre[2]:.0f}), "
+                f"pitch {t.pitch:g}, placed {t.spacing:.2f} apart")
+        for w in t.wheels:
+            out.add(f"  wheel {'+'.join(w.labels)} at ({w.at[0]:.0f}, {w.at[1]:.0f}, {w.at[2]:.0f}): "
+                    f"rim {w.rim:.1f}, links at {w.wrap:.1f} ({w.wrap_from})"
+                    + ("" if w.on_loop else ", inside the loop"))
+        if t.loop is None:
+            out.add(f"  loop unknown: {len(t.wheels)} wheel(s) found inside the links", "loop-unknown", t.name,
+                    severity="note")
+        else:
+            state, kind = (("SHORT", "short") if t.slack < 0 else ("loose by more than a link", "loose")
+                           if t.slack >= t.pitch else ("closes", None))
+            out.add(f"  loop {t.loop:.1f} LDU needs {t.loop / t.pitch:.2f} links; {t.links} x {t.pitch:g} = "
+                    f"{t.links * t.pitch:g}, slack {t.slack:.1f} LDU: {state}", kind, t.name)
+        for a, b, d in t.gaps:
+            out.add(f"  OPEN between {a} and {b}: {d:.1f} LDU apart", "open", a, b)
+        for c in t.clashes:
+            if c.gap < 0:
+                out.add(f"  INTERFERE {c.a} x {c.b}: rims {c.gap:.1f} LDU apart", "interfere", c.a, c.b)
+            else:
+                out.add(f"  close {c.a} x {c.b}: rims {c.gap:.1f} LDU apart", "close", c.a, c.b, severity="note")
+        for i in t.intruders:
+            out.add(f"  IN BAND {i.label}: {i.vertices} vertices inside the links, {i.depth:.1f} LDU deep",
+                    "in-band", i.label)
     slack = ", ".join("unknown" if t.slack is None else f"{t.slack:.1f}" for t in found)
-    return out + [f"{len(found)} track(s), slack {slack} LDU; {sum(len(t.gaps) for t in found)} gap(s), "
-                  f"{sum(c.gap < 0 for t in found for c in t.clashes)} wheel interference(s), "
-                  f"{sum(len(t.intruders) for t in found)} part(s) in a tread band"]
+    out.add(f"{len(found)} track(s), slack {slack} LDU; {sum(len(t.gaps) for t in found)} gap(s), "
+            f"{sum(c.gap < 0 for t in found for c in t.clashes)} wheel interference(s), "
+            f"{sum(len(t.intruders) for t in found)} part(s) in a tread band")
 
 
-def _cables(model: Model) -> list[str]:
+def _cables(model: Model, out: Out) -> None:
     cables = cable_reach(model.text, [(p.levels[-1][0], p) for p in model.placements])
-    out = [f"hub {cables.hub}" if cables.hub else "no hub: no socket to reach"]
+    out.add(f"hub {cables.hub}" if cables.hub else "no hub: no socket to reach")
     short = unknown = 0
     for r in cables.reaches:
         head = f"{r.port} {r.part} ({r.kind or 'not a hub device'}, {r.role})"
         if r.device is None:
-            out.append(f"{head}: the model has no such device for this line")
+            out.add(f"{head}: the model has no such device for this line")
             continue
         exit = "" if r.exit_known else ", cable from the part's origin"
         if r.path is None:
-            out.append(f"{head} {r.device}{exit}: no socket to measure to")
+            out.add(f"{head} {r.device}{exit}: no socket to measure to")
             continue
         need = f"straight {r.straight:.0f} LDU, around the hub {r.path:.0f} LDU ({r.path / LDU_PER_MM:.0f} mm)"
         if r.margin is None:
@@ -338,14 +429,23 @@ def _cables(model: Model) -> list[str]:
             state = (f"cable {r.length:.0f} LDU ({r.length / LDU_PER_MM:.0f} mm), "
                      f"{'SHORT by' if r.margin < 0 else 'margin'} {abs(r.margin):.0f} LDU")
         turns = f"; turns with {', '.join(r.turns)}, so the cable twists" if r.turns else ""
-        out.append(f"{head} {r.device}{exit}: {need}; {state}{turns}")
+        out.add(f"{head} {r.device}{exit}: {need}; {state}{turns}")
+        if r.margin is None:
+            out.also("length-unknown", r.device)
+        elif r.margin < 0:
+            out.also("short", r.device)
+        if r.turns:
+            out.also("twists", r.device, *r.turns)
+        if not r.exit_known:
+            out.also("from-origin", r.device, severity="note")
     if not cables.reaches:
-        return out + ["no ports: the model has no 0 !LC PORT lines"]
-    return out + [f"{len(cables.reaches)} port(s): {short} short, {unknown} of unknown cable length"]
+        out.add("no ports: the model has no 0 !LC PORT lines")
+        return
+    out.add(f"{len(cables.reaches)} port(s): {short} short, {unknown} of unknown cable length")
 
 
 CHECKS: dict[str, Check] = {
-    "validate": Check(_validate, repo=True, fails=lambda model: any(i.level == "error" for i in model.issues)),
+    "validate": Check(_validate, repo=True),
     "insertions": Check(_insertions),
     "pins": Check(_pins),
     "overlap": Check(_overlap),
@@ -354,7 +454,7 @@ CHECKS: dict[str, Check] = {
     "balance": Check(_balance),
     "balance-motion": Check(_balance_motion),
     "steps": Check(_steps),
-    "clearance": Check(lambda model: clearance_report(model.parts)),
+    "clearance": Check(_clearance),
     "access": Check(_access),
     "joints": Check(_joints),
     "gears": Check(_gears),

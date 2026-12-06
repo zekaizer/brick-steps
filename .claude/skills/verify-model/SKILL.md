@@ -41,10 +41,18 @@ joints    19 joint finding(s); 21 rigid group(s), 0 hinge(s) declared by 0 !LC T
 gears     4 mesh(es), 0 idle, 0 jammed, 0 loose, 6 train(s)
 tracks    no track: the model has no tread links (57518, 88323)
 cables    2 port(s): 0 short, 0 of unknown cable length
+not accepted  insertions/blocked main.ldr 32123b 60484
+              main.ldr    step 13  line 87   32123b       from +Z  joint    wave 0  travel 119   onto 32073 (line 83)  BLOCKED by 60484 (line 78)
+...
+0 accepted finding(s), 0 note(s)
 evidence: .../.verify/model-plane-1
 ```
 
-- **Exit code:** 1 when `lc validate` reports an error, otherwise 0. A model change is done only at 0 errors (CLAUDE.md); the other checks never fail the run, and you read their reports.
+After the summaries come the findings that are not accepted, each as its key and below it the report line it came from, then the count of accepted findings and notes, then a `no longer found KEY (accepted N, found M)` line for each accepted key that occurs fewer times than accepted.
+
+- **Exit code:** 1 on an `error` (a `validate` error), on any finding that `models/<slug>/findings.yaml` does not accept, or on a malformed `findings.yaml`; otherwise 0. A model change is done only at 0 (CLAUDE.md). An `.mpd` file target has no accepted list, so all its findings count as not accepted.
+- **Severity:** an `error` can never be accepted. A finding is something to fix or to accept with a reason. A note (parts not checked, parts without geometry, a `close` wheel pair, a cable measured from a part's origin) never fails a run. Plain information (the clearance list, balance inside, a closing track loop, a gear `mesh` or `train`) is no finding; read it in the reports.
+- **Keys:** `<check>/<kind> <part> <part>`, the part labels without their `#<n>`, so a key stays the same when parts are added or moved elsewhere in the model. A `validate` warning's parts are the names in its message, without line numbers or angles; a balance `outside` names no part.
 - **Time:** plane-1 (456 parts) takes about 14 s, tank-5 about 7 s.
 - **Six views:** `views.py` renders `front-left.png`, `front.png`, `side.png`, `top.png`, `rear.png` and `below.png` in about 20 s for plane-1. In `side.png` the model's front (-Z) points right; in `top.png` it points down.
 
@@ -62,12 +70,34 @@ uv run python $M/views.py plane-1 --out .verify/model-plane-1/views --at 0 50 -3
 - `uv run python $M/views.py PART --part --out DIR` renders one part on its own, to see its shape before placing it.
 - `uv run python scripts/ldraw_measure.py line SLUG X Y Z AXIS` lists every hole and pin on a line, to see what a pin or axle passes through.
 
+## Accept a finding
+
+A finding that you looked at and that is fine goes into `models/<slug>/findings.yaml` with the reason:
+
+```yaml
+# Findings of `lc check` that were looked at and are fine, each with the reason (ADR 0008).
+- reason: The turret's turntable is drawn through the hub's top; the turret sits in the hub's holes.
+  findings:
+    overlap/candidate 45601c01 18938: 2
+    validate/turn-interference turret 18938.dat turret.ldr 45601c01.dat main.ldr: 1
+```
+
+- Copy the key as `lc check` printed it; it is already quoted where YAML needs it. The count is how many findings with that key the reason covers: more findings than that are not accepted, and fewer are reported as `no longer found` (a stale entry, which does not fail the run; take it out or lower the count).
+- A reason is a fact you checked, not a wish: a measurement (`ldraw_measure.py where`, `slice`, `line`), a close-up, or what `spec.md` or `docs/design-lessons.md` already established. "Should be fine" is not a reason.
+- A finding that only the real build can settle (does one pin's friction hold a part, where a rubber band hooks, how a child gets a sub-assembly on) is accepted once `spec.md` lists it under "Open questions"; its reason starts "Not shown to be fine" and names that question.
+- A defect the drawing itself shows (an axle with no stop on one side, a part with nothing to go onto, a pin in the wrong hole) is never accepted: fix the model. Until then `lc check` exits 1, and that is the right answer.
+- Each entry needs a non-empty `reason` and `findings`; a key appears in one entry only; a count is at least 1. Anything else fails the run with the entry named.
+- `.verify/model-NAME/findings.txt` lists every finding with its status (`error`, `not accepted`, `accepted`, `note`), key and report line.
+- `lc new SERIES --from SLUG` copies `findings.yaml`; check every entry still holds for the new model.
+
 ## What each check finds
+
+A key's kind is the word in the finding column, in lower case: `insertions/blocked`, `pins/shared-hole`, `overlap/candidate`, `axles/` `touches-only` `gear-free` `gear-play` `axle-free` `axle-play`, `assembly/` `floating` `pin-blocked` `no-slide`, `balance/outside`, `balance-motion/outside`, `steps/big-step`, `access/blocked`, `joints/` `floating` `hinge` `single-joint` `pin-in-axle-hole`, `gears/` `idle` `jammed` `loose`, `tracks/` `short` `loose` `open` `interfere` `in-band`, `cables/` `short` `length-unknown` `twists`, and for `validate` the issue code. The notes are `joints/not-checked`, `clearance/no-geometry`, `access/no-geometry`, `gears/unknown`, `tracks/close`, `tracks/loop-unknown` and `cables/from-origin`.
 
 | check | finding | what it means | what to do |
 |---|---|---|---|
-| validate | `error` lines | syntax, matrix, colour, part, kit, port, catalog or mission problem | fix; the model is not done until 0 errors |
-| validate | `turn-interference`, `ground-clearance` | a turning submodel hits a part, or a part is within a plate of the floor (boxes) | look at a close-up; fix or explain in `spec.md` |
+| validate | `error` lines | syntax, matrix, colour, part, kit, port, catalog or mission problem | fix; an error cannot be accepted |
+| validate | `warning` lines (kind is the code) | `turn-interference`, `ground-clearance`: a turning submodel hits a part, or a part is within a plate of the floor (boxes); `quantity-unknown`, `insert-blocked` and the others | look at a close-up; fix, or accept with the measured reason |
 | insertions | `BLOCKED by PART` | the 3D step view finds no clear way in for this part: earlier parts are in its path along its pins, or on every side | reorder the step so the part goes in before what closes it in, or set the side with `0 !LC INSERT FROM <side>` (ldraw-spike skill) |
 | insertions | a side that is not how the part really goes in | the guess is wrong (rays and hole walls, no fingers) | add `0 !LC INSERT FROM <side>` above the reference; `lc validate` checks it |
 | pins | `A x B along X at (…)` | two pins or axles drawn in the same hole | always real: use one long pin (6558) or move one to another hole |
@@ -147,9 +177,9 @@ Open the pictures of the steps an `assembly` finding names, and of every sub-ass
 - `.verify/` is ignored by git. To show a result to the maintainer, send the pictures and quote the summary lines.
 
 A proof that a model is ready shows these four things:
-- `validate` at 0 errors, with every warning explained.
-- `pins` at 0.
-- Every `axles`, `assembly`, `joints` and `gears` finding either fixed or written in `spec.md` as an open question.
+- `lc check SLUG` exiting 0: no error, and every finding accepted in `findings.yaml` with a checked reason.
+- No stale entry in `findings.yaml`.
+- `pins` at 0 and the `gears` trains matching `spec.md`.
 - The six views looked at for the model's signature features.
 
 ## Cleanup

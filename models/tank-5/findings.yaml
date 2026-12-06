@@ -1,0 +1,83 @@
+# Findings of `lc check` that were looked at and are fine, each with the reason (ADR 0008).
+- reason: >-
+    The tread links and sprockets are the third-party tank-tracks kit. inventory/tank-tracks.csv leaves their
+    quantity blank (owned, count not known); tank 5 uses 84 links and 8 sprockets, and spec.md's open question
+    "Link and sprocket count" records that the maintainer has at least 84 links and 10 sprockets.
+  findings:
+    validate/quantity-unknown 57518: 1
+    validate/quantity-unknown 57519: 1
+- reason: >-
+    The axle connectors on the 9L tie axles (y -120, z 120) and the half bushes on the 8L tie axles (y 0, z 120)
+    go on each axle's inner end from the middle of the hull, but the insertion check slides them 210 LDU from the
+    far side, through the opposite frame. Between the two connectors (x -30..30, y -129..-111, z 112..128) and
+    between the two half bushes (x -60..60, y -9..9, z 111..129) no part's box enters; whether fingers reach is
+    spec.md's open question "Inner stops of the tie axles".
+  findings:
+    insertions/blocked main.ldr 59443 39794: 2
+    insertions/blocked main.ldr 32123b 39794: 2
+- reason: >-
+    Each motor's box reaches into its frame, but only the output boss does. `ldraw_measure.py slice 54675 Y -50
+    -30.01` leaves only the boss's disc (local x and z within ±29) past local y -30, which is the frame's inner
+    face (world x ±70); that disc lies at world z 251..309, behind the frame's rear end at z 250.
+  findings:
+    overlap/candidate 54675 39794: 2
+- reason: >-
+    The drive sprocket (y -80, z 280) and the rear sprocket (y 0, z 360) are round and in one plane; only their
+    boxes' corners meet. `lc check tank-5 --only tracks` puts their rims 11.1 LDU apart (centres 113.1 apart,
+    rims 51), and the rear sprocket only moves further back when the carriage slides.
+  findings:
+    overlap/candidate 57519 57519: 2
+- reason: >-
+    The rear 5L beams meet the link under the rear sprocket (z 384..416) only as boxes: no vertex of either part
+    lies inside the other's own box, and their nearest surfaces are 13.8 LDU apart for the carriage's inner 5L
+    (x ±110..130) and 18.2 LDU for the rear bearing beam (x ±180..200), vertex to face from the placed triangles.
+    `tracks` finds no part in a tread band.
+  findings:
+    overlap/candidate 32316 track.ldr/57518: 2
+    overlap/candidate track.ldr/57518 32316: 2
+- reason: >-
+    The horn brace is a 7L sloping from the front post (y -40, z 0) to the horn idler's axle (y -120, z -60) at
+    x ±90..110, so its box is large; the links' boxes start at x ±102. No vertex of either part lies inside the
+    other's own box, and their nearest surfaces are 48.3 LDU apart (vertex to face from the placed triangles).
+  findings:
+    overlap/candidate 32524 track.ldr/57518: 4
+- reason: >-
+    Bearing beams held on two parallel axles that each turn in a round hole of the beam and are held in the inner
+    structure, so the beam cannot turn about either. The 11L (x ±180..200, y -120) sits on the horn idler's 8L
+    axle with a stop (z -60, also in the horn beam and the brace) and the 9L tie axle (z 120, through the frame).
+    The rear 5L (x ±180..200, y 0) sits on the rear wheel's 5L axle with a stop (z 360) and the 7L tie axle
+    (z 300), both also through the carriage's inner 5L (`ldraw_measure.py line tank-5 0 0 300 X`, `... 360 X`).
+  findings:
+    joints/hinge 32525 57519: 2
+    joints/hinge 32525 59443: 2
+    joints/hinge 32316 57519: 2
+    joints/hinge 32316 59443: 2
+- reason: >-
+    Axles that spin in their round holes with nothing locked on them but their own axle connector and bush,
+    which keep them from sliding: the 9L tie axles at y -120, z 120 (frame and 11L bearing beam), the 7L tie axles
+    at y 0, z 300 (carriage's inner 5L and rear bearing beam), and the outer guide axles along Z at x ±210, y -20
+    (cross blocks 6536 at z 240 and 32184 at z 280, connector in front at z 190..230, bush behind at z 290..310).
+    Their spin turns nothing else; the joints check counts the sliding carriage as fixed (spec.md, Mechanism).
+  findings:
+    joints/hinge 32524 32524 54675 59443: 6
+- reason: >-
+    The outer slide blocks 6536 (x ±200..220, z 320 and 340) are each held on two lines at right angles: their
+    axle hole on a friction axle pin along X (y 0) in the rear bearing beam, and their pin hole on the outer guide
+    axle along Z (y -20). Turning about the pin would tilt the hole on the guide axle, and turning about the guide
+    axle would tilt the pin (`ldraw_measure.py line tank-5 210 -20 0 Z`, `line tank-5 0 0 320 X`). The joints
+    check does not model their sliding (spec.md, Mechanism).
+  findings:
+    joints/hinge 32316 6536: 4
+    joints/hinge 59443 6536: 4
+- reason: >-
+    The LMS-ESP32 board's LPUP cable has no published length; the report asks for at least 229 LDU (92 mm) from
+    the board to port D around the hub. spec.md's open questions list it as for tank 4, whose "Board cable"
+    question asks to check its length.
+  findings:
+    cables/length-unknown board.ldr/lms-esp32v2: 1
+- reason: >-
+    Not shown to be fine: an open question for the real build. The rubber band is a flexible part drawn as a
+    rigid ring of radius 21 that runs 16 LDU into the rear carriage block (z 330..350); where it hooks on the
+    carriage is not drawn (spec.md, Open questions, "Tension").
+  findings:
+    overlap/candidate 42003 85543: 2

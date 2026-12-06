@@ -31,6 +31,7 @@ from .export import (
     write_assets,
 )
 from .fetch import download
+from .findings import FindingsFileError, describe, judge, parse_accepted, yaml_key
 from .geometry import Shapes
 from .ldraw import Library, flatten, parse
 from .rebrickable import extract_set_inventory
@@ -119,6 +120,8 @@ def cmd_new(root: Path, _lib: Library, args: argparse.Namespace) -> int:
         src = root / "models" / args.base
         shutil.copyfile(src / "model.mpd", d / "model.mpd")
         shutil.copyfile(src / "missions.yaml", d / "missions.yaml")
+        if (src / "findings.yaml").is_file():
+            shutil.copyfile(src / "findings.yaml", d / "findings.yaml")
     else:
         (d / "model.mpd").write_text(MPD_TEMPLATE.format(name=name, author=args.author), encoding="utf-8")
         (d / "missions.yaml").write_text(MISSIONS_TEMPLATE, encoding="utf-8")
@@ -163,7 +166,7 @@ def _slug_model(root: Path, lib: Library, slug: str) -> Model:
 def cmd_validate(root: Path, lib: Library, args: argparse.Namespace) -> int:
     report = run(_slug_model(root, lib, args.slug), "validate")
     print("\n".join(report.lines))
-    return 1 if report.failed else 0
+    return 1 if any(f.severity == "error" for f in report.findings) else 0
 
 
 def cmd_insertions(root: Path, lib: Library, args: argparse.Namespace) -> int:
@@ -177,23 +180,38 @@ def cmd_check(root: Path, lib: Library, args: argparse.Namespace) -> int:
         if not path.is_file():
             return _fail(f"no file {args.target}")
         name, model = path.stem, Model(path.read_text(encoding="utf-8"), Shapes(lib.roots), path.name)
+        accepted = {}
     else:
         if not (root / "models" / args.target / "model.mpd").is_file():
             return _fail(f"no model at models/{args.target}")
         name = args.target
         model = _slug_model(root, lib, args.target)
+        listed = root / "models" / args.target / "findings.yaml"
+        try:
+            accepted = parse_accepted(listed.read_text(encoding="utf-8")) if listed.is_file() else {}
+        except (FindingsFileError, yaml.YAMLError) as e:
+            print(f"error: {listed}: {e}", file=sys.stderr)
+            return 1
     out = (args.out or root / ".verify" / f"model-{name}").resolve()
     out.mkdir(parents=True, exist_ok=True)
-    failed = False
+    reports = []
     for check in (c for c in CHECKS if c in args.only):
         report = run(model, check)
         if not report.skipped:
             text = "\n".join([f"$ lc check {args.target} --only {check}", *report.lines]) + "\n"
             (out / f"{check}.txt").write_text(text, encoding="utf-8")
         print(f"{check:<9} {report.lines[-1]}")
-        failed |= report.failed
+        reports.append(report)
+    verdict = judge([f for r in reports for f in r.findings], accepted, [r.name for r in reports if not r.skipped])
+    for status, f in verdict.statuses:
+        if status in ("error", "not accepted"):
+            print(describe(status, f))
+    print(f"{verdict.count('accepted')} accepted finding(s), {verdict.count('note')} note(s)")
+    for key, n, found in verdict.stale:
+        print(f"no longer found  {yaml_key(key)}  (accepted {n}, found {found})")
+    (out / "findings.txt").write_text("".join(describe(s, f) + "\n" for s, f in verdict.statuses), encoding="utf-8")
     print(f"evidence: {out}")
-    return 1 if failed else 0
+    return 1 if verdict.failed else 0
 
 
 def _check_names(value: str) -> list[str]:
@@ -329,7 +347,8 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("slug")
     s.set_defaults(func=cmd_insertions)
 
-    s = sub.add_parser("check", help="run every model check, keep each report; exit 1 on a validate error")
+    s = sub.add_parser("check", help="run every model check, keep each report; exit 1 on an error or on a finding "
+                                     "that models/<slug>/findings.yaml does not accept")
     s.add_argument("target", metavar="SLUG|FILE.mpd", help="a model slug, or an .mpd file (lc validate is skipped)")
     s.add_argument("--only", type=_check_names, default=list(CHECKS), metavar="NAME,...",
                    help=f"run only these checks: {', '.join(CHECKS)}")

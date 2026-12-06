@@ -21,9 +21,9 @@ def model(*steps, extra=""):
     return f"0 FILE main.ldr\n0 test\n{body}0 NOFILE\n{extra}"
 
 
-def report(path: Path, name: str, out: Path) -> list[str]:
+def report(path: Path, name: str, out: Path, exit: int = 0) -> list[str]:
     """The lines `lc check FILE --only NAME` keeps, without the command line above them."""
-    assert main(["check", str(path), "--only", name, "--out", str(out)]) == 0
+    assert main(["check", str(path), "--only", name, "--out", str(out)]) == exit
     kept = out / f"{name}.txt"
     assert kept.is_file()
     return kept.read_text(encoding="utf-8").splitlines()[1:]
@@ -33,8 +33,9 @@ def report(path: Path, name: str, out: Path) -> list[str]:
 def test_check_keeps_every_report_of_a_model_and_prints_each_summary(tmp_path, capsys):
     assert main(["check", "tank-1", "--out", str(tmp_path)]) == 0
     out = capsys.readouterr().out.splitlines()
-    assert len(out) == len(CHECKS) + 1 and out[-1] == f"evidence: {tmp_path.resolve()}"
-    assert sorted(p.name for p in tmp_path.iterdir()) == sorted(f"{name}.txt" for name in CHECKS)
+    assert len(out) == len(CHECKS) + 2 and out[-1] == f"evidence: {tmp_path.resolve()}"
+    assert out[-2].endswith(" accepted finding(s), 1 note(s)")
+    assert sorted(p.name for p in tmp_path.iterdir()) == sorted([f"{name}.txt" for name in CHECKS] + ["findings.txt"])
     for name, line in zip(CHECKS, out):
         kept = (tmp_path / f"{name}.txt").read_text(encoding="utf-8").splitlines()
         assert kept[0] == f"$ lc check tank-1 --only {name}"
@@ -47,8 +48,8 @@ def test_check_keeps_every_report_of_a_model_and_prints_each_summary(tmp_path, c
 def test_only_runs_the_named_checks_in_their_order(tmp_path, capsys):
     assert main(["check", "tank-1", "--only", "steps,pins", "--out", str(tmp_path)]) == 0
     out = capsys.readouterr().out.splitlines()
-    assert [line.split()[0] for line in out] == ["pins", "steps", "evidence:"]
-    assert sorted(p.name for p in tmp_path.iterdir()) == ["pins.txt", "steps.txt"]
+    assert [line.split()[0] for line in out] == ["pins", "steps", "0", "evidence:"]  # no other check's key is stale
+    assert sorted(p.name for p in tmp_path.iterdir()) == ["findings.txt", "pins.txt", "steps.txt"]
 
 
 @needs_ldraw
@@ -60,10 +61,10 @@ def test_a_file_is_checked_without_validate_into_a_folder_named_after_it(tmp_pat
     assert main(["--root", str(root), "--ldraw", str(ROOT / "ldraw"), "check", str(path), "--only", only]) == 0
     out = capsys.readouterr().out.splitlines()
     evidence = (root / ".verify" / "model-variant").resolve()
-    assert len(out) == 4 and out[0] == "validate  skipped: variant is a file, not a slug"
+    assert len(out) == 5 and out[0] == "validate  skipped: variant is a file, not a slug"
     assert out[1].startswith("insertions 2 reference(s): ")
-    assert out[2:] == ["steps     2 steps, 0 above 10 parts", f"evidence: {evidence}"]
-    assert sorted(p.name for p in evidence.iterdir()) == ["insertions.txt", "steps.txt"]
+    assert out[2:] == ["steps     2 steps, 0 above 10 parts", "0 accepted finding(s), 0 note(s)", f"evidence: {evidence}"]
+    assert sorted(p.name for p in evidence.iterdir()) == ["findings.txt", "insertions.txt", "steps.txt"]
     assert (evidence / "steps.txt").read_text(encoding="utf-8").splitlines()[0] == f"$ lc check {path} --only steps"
 
 
@@ -101,7 +102,7 @@ def test_access_names_blocked_features_and_unused_ports(tmp_path):
     path = tmp_path / "hub.mpd"
     over = f"0 40 -120 90 {I} 32316.dat"  # 30 LDU above the Bluetooth button, inside its 40 LDU of room
     path.write_text(model([f"14 0 0 0 {I} 45601c01.dat", over]).replace("0 test\n", "0 test\n0 !LC PORT A 54675 x\n"))
-    out = report(path, "access", tmp_path / "hub")
+    out = report(path, "access", tmp_path / "hub", exit=1)
     assert "45601c01#0 Bluetooth button  BLOCKED by 32316#1 10.0 deep" in out
     assert out[-1] == "1 of 6 hub feature(s) blocked (Bluetooth button); port(s) B C D E F not used, not checked"
     (tmp_path / "loose.mpd").write_text(model([f"0 0 -50 0 {I} 32316.dat"]))
@@ -116,6 +117,138 @@ def test_balance_motion_names_the_pose_that_tips(tmp_path):
     corners = [f"16 {x} 0 {z} {I} block.ldr" for x in (-100, 100) for z in (-100, 100)]
     path = tmp_path / "boom.mpd"
     path.write_text(model(corners + [f"16 0 0 0 {I} boom.ldr"], extra=block + boom))
-    out = report(path, "balance-motion", tmp_path / "boom")
+    out = report(path, "balance-motion", tmp_path / "boom", exit=1)
     assert out[-1].startswith("worst of 7 pose(s), 15° apart, at boom.ldr#4 90°: centre of gravity x 0 z ")
     assert "OUTSIDE the contacts" in out[-1]
+
+
+def repo(tmp_path: Path, ldraw: Path, quantity: str = "1") -> tuple[Path, callable]:
+    """A repository with an empty model x-1 whose kit has one red 3001 (`quantity` blank: count unknown)."""
+    inv = tmp_path / "inventory"
+    inv.mkdir()
+    (inv / "45678-1.csv").write_text(f"part_num,color_id,quantity,name\n3001,4,{quantity},Brick\n")
+    (inv / "id-map.csv").write_text("ldraw_id,kit_part,qty,color,note\n")
+
+    def run(*args: str) -> int:
+        return main(["--root", str(tmp_path), "--ldraw", str(ldraw), *args])
+
+    run("new", "x", "--kit", "45678-1")
+    return tmp_path / "models" / "x-1", run
+
+
+def opened(out: str) -> list[tuple[str, str]]:
+    """The findings `lc check` prints as not accepted: (status, key line), each followed by its report line."""
+    lines = out.splitlines()
+    return [(line[:12].rstrip(), line[14:]) for line in lines if line.startswith(("error  ", "not accepted  "))]
+
+
+BRICK = "1 4 0 0 0 1 0 0 0 1 0 0 0 1 3001.dat\n"
+
+
+def test_a_finding_without_a_reason_fails_the_run_until_it_is_accepted(tmp_path, capsys):
+    d, run = repo(tmp_path, FIXTURE_LIB, quantity="")
+    (d / "model.mpd").write_text((d / "model.mpd").read_text() + BRICK)
+    capsys.readouterr()
+    assert run("check", "x-1", "--only", "validate") == 1
+    out = capsys.readouterr().out
+    assert opened(out) == [("not accepted", "validate/quantity-unknown 3001")]
+    assert "warning quantity-unknown     3001: owned count unknown, not checked" in out
+    kept = (tmp_path / ".verify" / "model-x-1" / "findings.txt").read_text()
+    assert "not accepted  validate/quantity-unknown 3001" in kept
+
+    (d / "findings.yaml").write_text("- reason: The kit's count of 3001 is not known.\n"
+                                     "  findings:\n    validate/quantity-unknown 3001: 1\n")
+    assert run("check", "x-1", "--only", "validate") == 0
+    out = capsys.readouterr().out
+    assert opened(out) == [] and "1 accepted finding(s), 0 note(s)" in out.splitlines()
+    kept = (tmp_path / ".verify" / "model-x-1" / "findings.txt").read_text()
+    assert "accepted      validate/quantity-unknown 3001" in kept
+
+
+def test_a_validate_error_fails_the_run_even_when_listed_as_accepted(tmp_path, capsys):
+    d, run = repo(tmp_path, FIXTURE_LIB)
+    (d / "model.mpd").write_text((d / "model.mpd").read_text() + BRICK * 2)
+    (d / "findings.yaml").write_text("- reason: Wishful.\n  findings:\n    validate/inventory-shortage 3001: 1\n")
+    capsys.readouterr()
+    assert run("check", "x-1", "--only", "validate") == 1
+    assert opened(capsys.readouterr().out) == [("error", "validate/inventory-shortage 3001")]
+
+
+def test_a_malformed_findings_file_fails_the_run_and_names_the_entry(tmp_path, capsys):
+    d, run = repo(tmp_path, FIXTURE_LIB)
+    (d / "findings.yaml").write_text("- reason: Fine.\n  findings:\n    a/b: 1\n- findings:\n    c/d: 1\n")
+    capsys.readouterr()
+    assert run("check", "x-1", "--only", "validate") == 1
+    assert "entry 2" in capsys.readouterr().err
+
+
+BEAM = "1 15 0 0 0 1 0 0 0 1 0 0 0 1 32316.dat\n"
+
+
+@needs_ldraw
+def test_accepted_findings_are_counted_by_key(tmp_path, capsys):
+    d, run = repo(tmp_path, ROOT / "ldraw")
+    (d / "model.mpd").write_text((d / "model.mpd").read_text() + BEAM * 3)  # three beams in one place: three pairs
+    key = "overlap/candidate 32316 32316"
+
+    def check(accepted: int) -> int:
+        (d / "findings.yaml").write_text(f"- reason: Drawn on purpose.\n  findings:\n    {key}: {accepted}\n")
+        capsys.readouterr()
+        return run("check", "x-1", "--only", "overlap")
+
+    assert check(2) == 1
+    out = capsys.readouterr().out
+    assert opened(out) == [("not accepted", key)] and "2 accepted finding(s), 0 note(s)" in out
+    assert check(3) == 0
+    assert "no longer found" not in capsys.readouterr().out
+    assert check(4) == 0
+    assert f"no longer found  {key}  (accepted 4, found 3)" in capsys.readouterr().out.splitlines()
+
+
+@needs_ldraw
+def test_an_accepted_finding_stays_accepted_when_a_part_is_added_above_it(tmp_path, capsys):
+    d, run = repo(tmp_path, ROOT / "ldraw")
+    head = (d / "model.mpd").read_text()
+    (d / "model.mpd").write_text(head + BEAM * 2)
+    (d / "findings.yaml").write_text("- reason: Drawn on purpose.\n"
+                                     "  findings:\n    overlap/candidate 32316 32316: 1\n")
+    assert run("check", "x-1", "--only", "overlap") == 0
+    (d / "model.mpd").write_text(head + "1 15 0 -400 0 1 0 0 0 1 0 0 0 1 3001.dat\n" + BEAM * 2)
+    capsys.readouterr()
+    assert run("check", "x-1", "--only", "overlap") == 0
+    out = capsys.readouterr().out
+    assert "1 accepted finding(s), 0 note(s)" in out and "no longer found" not in out
+
+
+@needs_ldraw
+def test_a_note_never_fails_the_run(tmp_path, capsys):
+    path = tmp_path / "link.mpd"
+    path.write_text(model([f"4 0 0 0 {I} 3001.dat", f"0 0 0 200 {I} 57518.dat"]))
+    assert main(["check", str(path), "--only", "joints", "--out", str(tmp_path / "out")]) == 0
+    out = capsys.readouterr().out
+    assert opened(out) == [] and "0 accepted finding(s), 1 note(s)" in out.splitlines()
+    assert "note          joints/not-checked flexible" in (tmp_path / "out" / "findings.txt").read_text()
+
+
+@needs_ldraw
+def test_a_hinge_stays_accepted_when_its_frame_grows(tmp_path, capsys):
+    d, run = repo(tmp_path, ROOT / "ldraw")
+    head = (d / "model.mpd").read_text()
+    up = "0 -1 0 1 0 0 0 0 1"  # a pin's axis X along Y, through the beams' holes
+
+    def frame(beams: int) -> str:
+        """`beams` 5L beams stacked into one rigid frame by 3L pins, and a 7L beam hung on it by one pin."""
+        rows = [f"15 0 {20 * k} 0 {I} 32316.dat" for k in range(beams)]
+        rows += [f"0 0 {20 * k + 20} {z} {up} 6558.dat" for k in range(beams - 2) for z in (-40, 40)]
+        return head + "".join(f"1 {row}\n" for row in rows + [f"15 0 -20 0 {I} 32524.dat", f"0 0 -10 0 {up} 3673.dat"])
+
+    (d / "model.mpd").write_text(frame(4))
+    (d / "findings.yaml").write_text("- reason: Meant to swing.\n  findings:\n"
+                                     "    joints/hinge 32316 32316 32316 32524: 1\n"
+                                     "    joints/single-joint 32524: 1\n")
+    assert run("check", "x-1", "--only", "joints") == 0
+    (d / "model.mpd").write_text(frame(5))
+    capsys.readouterr()
+    assert run("check", "x-1", "--only", "joints") == 0
+    out = capsys.readouterr().out
+    assert "2 accepted finding(s), 0 note(s)" in out and "no longer found" not in out

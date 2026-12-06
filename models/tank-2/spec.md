@@ -30,6 +30,7 @@ None of this has been built. To confirm on the real parts:
 - **Button room.** With the turret turned to a side, its 13L beams pass 40 LDU (16 mm) over the hub's buttons. Check that a child's finger reaches the centre button with the turret in any position.
 - **Rear cross beam.** It is held under the walls by hand while three pins go in from above; check that this works for a child.
 - **Turntable mount.** The base is held by six pins in a 5 x 7 frame, and the frame by two pairs of 7L beams to the hub's rear end. It may sag at the back; the medium motor below is not tied to it.
+- **Turntable assembly order.** `lc check tank-2 --only insertions` finds no clear way in for the turntable sub-assembly: its two pins go into the hub's rear face along Z, 20 LDU of travel, while the turret motor's output boss (radius 29) already stands in the base's open centre (radius 29.35 at that height). Check on the build how the sub-assembly really goes on; if it has to join the hub before the hub is set down, reorder the steps.
 - **Turret motor mount.** The medium motor hangs on its side pins through two beams per side. It sticks out about 45 LDU behind the tracks.
 - **Hub deck.** The two deck beams sit on 2L pins in the large motors' top holes; check that the hub does not rock. The turntable frame also pulls on the hub's rear end.
 - **Cables.** Port C's cable runs from the rear of the turret motor along the hull to the hub. It must stay below the turret.

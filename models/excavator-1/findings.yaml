@@ -1,0 +1,93 @@
+# Findings of `lc check` that were looked at and are fine, each with the reason (ADR 0008).
+- reason: >-
+    The tread links and sprockets are the third-party tank-tracks kit. inventory/tank-tracks.csv leaves their
+    quantity blank (owned, count not known) and says the kit holds enough for one two-track tank; excavator 1
+    uses 56 links and 4 sprockets, and whether the kit has 56 links is spec.md's open question "Link count".
+  findings:
+    validate/quantity-unknown 57518: 1
+    validate/quantity-unknown 57519: 1
+- reason: >-
+    The turn check rotates the swing axle's box against the turntable top's square box. Both are round about
+    their lines: the 4L axle with a stop 87083 stands at x -100, z 0 of the upper body, 100 from the turn axis,
+    with a radius of 8 (its box is ±8 across), and the top's farthest vertex is 76.8 from that axis (ldraw-spike
+    table: ring of radius 77), so they stay at least 15 LDU apart at every angle.
+  findings:
+    validate/turn-interference upper_body 87083.dat upper.ldr 18938.dat base.ldr: 1
+- reason: >-
+    The turntable top 18938 and base 18939 share one origin and matrix at (0, -100, 0), which is how the two
+    LDraw parts mate (ldraw-spike table: the base's flange of radius 67 runs inside the top's ring of radius
+    77). Past the flanges each half is only its block, x ±50 and z ±30 (`ldraw_measure.py slice 18938 Y -30
+    -10.5`, `slice 18939 Y 10.5 30`), which fills the opening of its 5 x 7 frame: the top's block at world
+    y -89..-70 in the frame at y -90..-70, the base's at y -130..-111 in the frame at y -130..-110.
+  findings:
+    overlap/candidate base.ldr/64179 base.ldr/18938: 1
+    overlap/candidate upper.ldr/64179 upper.ldr/18939: 1
+    overlap/candidate base.ldr/18938 upper.ldr/18939: 1
+- reason: >-
+    Below world y -90 the turntable top is only its block, x ±50 and z ±30 (`ldraw_measure.py slice 18938 Y
+    -30 -10.5`); its ring of radius 77 is at y -110..-90, above the tops of the drive motors and front track
+    frames (y -90) and of the 9L beam between the motors (y -89). The beam starts at z 51, the motors at z 70
+    and the frames at |x| 70, all outside the block; no triangle of the top crosses their boxes.
+  findings:
+    overlap/candidate drive.ldr/40490 base.ldr/18938: 1
+    overlap/candidate drive.ldr/54675 base.ldr/18938: 2
+    overlap/candidate base.ldr/18938 64179: 2
+- reason: >-
+    Each drive motor's box reaches through its side frames, but only the output boss does. Past local y -30,
+    the frames' inner face (world x ±70), `ldraw_measure.py slice 54675 Y -50 -30.5` leaves only the boss's
+    disc of radius 29 around the output at (±90, -40, 220); that disc (y -69..-11, z 191..249) lies in the rear
+    frame's opening (y -70..-10, z 150..250), and the front frame (z -30..110) meets only the motor body's
+    box, which ends at x ±70.
+  findings:
+    overlap/candidate drive.ldr/54675 64179: 4
+- reason: >-
+    Gears in mesh. `lc check excavator-1 --only gears` lists the swing gear 18575 on the turntable top's 60
+    teeth and both 12:36 stages of the boom train (32270 on 32498) at the book distance (+0.0 LDU); their boxes
+    overlap by the 4 LDU where the tip circles cross, as meshing teeth do (77 + 27 against 100 apart, 47 + 17
+    against 60).
+  findings:
+    overlap/candidate base.ldr/18938 upper.ldr/18575: 1
+    overlap/candidate upper.ldr/32498 upper.ldr/32270: 2
+- reason: >-
+    The 36-tooth road wheels are wheels of the track, wrapped like the sprockets (whose pairs with the links
+    the overlap check skips): `lc check excavator-1 --only tracks` lays the links around them at the hinge
+    radius 48.5 against their rim of 47.0 and finds no part in a tread band. Their tips reach at most 2 LDU into
+    the links' guides in the drawing (placed triangles), which is spec.md's open question "Road wheel and idler".
+  findings:
+    overlap/candidate 32498 track.ldr/57518: 10
+- reason: >-
+    The windscreen's box reaches down to world y -234 only because its curved glass does, in front of local z
+    -48 (`ldraw_measure.py slice 41751 Y 25.5 48` gives Z -140..-48). Its rear two stud rows are a brick-high
+    block whose underside is at local y 24 (`slice 41751 Z -20 20`: Y -4..24), world y -258: the top of the 2x8
+    plate 3738, whose studs stand inside that underside, while the board's frame and the board start at y -250.
+  findings:
+    overlap/candidate upper.ldr/board.ldr/64179 upper.ldr/roof.ldr/41751: 1
+    overlap/candidate upper.ldr/board.ldr/lms-esp32v2 upper.ldr/roof.ldr/41751: 1
+    overlap/candidate upper.ldr/roof.ldr/3738 upper.ldr/roof.ldr/41751: 1
+- reason: >-
+    The windscreen sits on four studs of the 2x8 plate 3738 at its rear left corner (world x -170 and -150, z
+    -10 and 10), whose top (y -258) is the windscreen's rear underside (local y 24). Three of those studs stand
+    between its underside walls and ribs at 6.0 LDU from their centres, the stud's radius, and the fourth in an
+    open pocket (spec.md, Open questions, "Cab and roof"). `joints` looks for the mating face at the bottom of
+    the part's whole box, local y 48 under the curved glass, 24 LDU lower, so it finds no stud joint.
+  findings:
+    joints/floating upper.ldr/roof.ldr/41751: 1
+- reason: >-
+    Each front idler sprocket is a wheel that turns with its 5L axle 32073 in one hole of the outer 9L beam
+    (`ldraw_measure.py line excavator-1 140 0 -40 X`: 40490 hole 0 at x 90..110); the verify-model table excepts
+    a wheel on its axle from single-joint, and spec.md's open question "Road wheel and idler" names the single
+    beam. Whether the axle can slide out of that hole is the separate axle-free finding.
+  findings:
+    joints/single-joint 57519: 2
+- reason: >-
+    The 36-tooth gears at (±150, 0, 100) are the road wheels: they stand in for a sprocket inside each track
+    loop (spec.md, Mechanism, "Track frames" and "Tracks") and mesh no gear by design; the verify-model table
+    expects idle for a gear used as a roller.
+  findings:
+    gears/idle 32498: 2
+- reason: >-
+    The LMS-ESP32 board's LPUP cable has no published length (ldraw-spike references/spike-parts.md, Cable
+    lengths). The report asks for at least 178 LDU (71 mm) from the board's origin to port D on the hub's front
+    face; that the board's cable has to reach D is in spec.md's open question "Cables through the slewing ring".
+  findings:
+    cables/length-unknown upper.ldr/board.ldr/lms-esp32v2: 1
