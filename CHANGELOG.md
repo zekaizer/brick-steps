@@ -12,6 +12,9 @@ All notable changes to this project are recorded here. The format follows
 ### Changed
 - 탱크 4호: an upright beam in front of each frame ties the horn beam to the beam below it, so the horn no longer hangs on two pins, and the front idler's axle now turns in two holes.
 
+### Fixed
+- A gamepad mission no longer drives at full speed when no gamepad is paired or the gamepad drops out: the `게임패드` My Block sets the stick variables to 0 when the board sends no gamepad. Download a gamepad mission's project again to get the fix.
+
 ## [0.0.2] - 2026-12-06
 
 ### Added

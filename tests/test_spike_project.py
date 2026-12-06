@@ -296,6 +296,14 @@ def test_the_my_block_turns_the_firmwares_colours_into_stick_values(green, blue,
     assert sticks(run_definition(green=green, blue=blue)) == want
 
 
+def test_the_my_block_stops_the_sticks_when_no_gamepad_is_connected():
+    # The firmware sends every raw colour as 0 until a gamepad pairs and after it drops out.
+    assert sticks(run_definition(red=0, green=0, blue=0)) == [0, 0, 0, 0]
+    # One stick pushed fully up and left reads 0 too, but the other stick at rest shows the pad is there.
+    assert sticks(run_definition(green=0)) == [100, -100, 0, 0]
+    assert sticks(run_definition(blue=0)) == [0, 0, 100, -100]
+
+
 def test_the_my_block_reads_the_high_byte_with_floor_not_round():
     # The vendor's round(x / 256) reads 128 as 129 when the low byte is 128 or more.
     assert sticks(run_definition(green=127 * 256 + 255)) == [0, 99, 0, 0]
