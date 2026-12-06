@@ -35,6 +35,7 @@ ROTATIONS: dict[str, Matrix] = {
     "frame on edge": ((0, 1, 0), (0, 0, 1), (1, 0, 0)),
     "T or L beam on edge": ((0, -1, 0), (0, 0, -1), (1, 0, 0)),
     "curved panel as a leading edge": ((0, 0, -1), (-1, 0, 0), (0, 1, 0)),
+    "beam 4 down 3 back": ((0, -1, 0), (0.6, 0, 0.8), (-0.8, 0, 0.6)),
 }
 
 

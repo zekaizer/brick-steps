@@ -7,10 +7,12 @@ All notable changes to this project are recorded here. The format follows
 ## [Unreleased]
 
 ### Added
-- 탱크 5호 (draft, in the lab): tank 4 rebuilt to stay together. Every wheel is a sprocket and every wheel axle is held on both sides of its wheel, by beams hidden inside the track loops; two cross beams join the frames in front; the rear wheel moves behind the drive sprocket, so the ground run grows from 200 to 360 LDU and the tank no longer tips back; a rubber band presses a shoe on a thin arm, inside the track, into the run behind each drive sprocket that goes slack when the track runs backwards. 42 links a side.
+- 탱크 5호 (draft, in the lab): tank 4 rebuilt to stay together. Every wheel is a sprocket and every wheel axle is held on both sides of its wheel, by beams hidden inside the track loops; two cross beams join the frames in front; the rear wheel moves behind the drive sprocket, so the ground run grows from 200 to 360 LDU and the tank no longer tips back; each rear wheel slides back on two guide axles, held on both sides by a carriage, and a rubber band inside the track pulls it back to take up the slack when the track runs backwards. 42 links a side.
 - The `게임패드` My Block also sets `L2` and `R2` to 0 or 1 while the triggers are pressed. Download a gamepad mission's project again to get them.
 
 ### Changed
+- 탱크 5호: a diagonal 7L from each front post up to the horn idler's axle makes horn beam, post and brace a triangle, and gives that axle a second bearing next to the horn beam.
+- 탱크 5호: the horn idlers and the rear wheels turn on axles with a stop instead of axles held by a half bush, and a bush fills the gap between each horn beam and its brace.
 - 탱크 4호: an upright beam in front of each frame ties the horn beam to the beam below it, so the horn no longer hangs on two pins, and the front idler's axle now turns in two holes.
 
 ### Fixed
