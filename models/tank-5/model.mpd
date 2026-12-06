@@ -198,9 +198,10 @@
 1 322 190 0 60 0 -1 0 1 0 0 0 0 1 32524.dat
 1 322 -190 0 60 0 -1 0 1 0 0 0 0 1 32524.dat
 0 STEP
-0 // A 5L stands on the drive axle down to y 0, and a 5L lies on the rear wheel's axle.
-1 26 190 -40 280 0 1 0 0 0 -1 -1 0 0 32316.dat
-1 26 -190 -40 280 0 1 0 0 0 -1 -1 0 0 32316.dat
+0 // A 3 x 5 L-beam hangs from the drive axle down to y 0, its short arm forward along the bottom, and a 5L lies
+0 // on the rear wheel's axle.
+1 322 190 -80 280 0 -1 0 0 0 1 -1 0 0 32526.dat
+1 322 -190 -80 280 0 -1 0 0 0 1 -1 0 0 32526.dat
 1 26 190 0 340 0 -1 0 1 0 0 0 0 1 32316.dat
 1 26 -190 0 340 0 -1 0 1 0 0 0 0 1 32316.dat
 0 STEP
@@ -231,10 +232,36 @@
 1 15 -90 0 280 0 0 1 0 1 0 -1 0 0 59443.dat
 1 15 90 0 300 0 0 1 0 1 0 -1 0 0 59443.dat
 1 15 -90 0 300 0 0 1 0 1 0 -1 0 0 59443.dat
-1 71 210 0 280 0 0 1 0 1 0 -1 0 0 3713.dat
-1 71 -210 0 280 0 0 1 0 1 0 -1 0 0 3713.dat
 1 71 210 0 300 0 0 1 0 1 0 -1 0 0 3713.dat
 1 71 -210 0 300 0 0 1 0 1 0 -1 0 0 3713.dat
+0 STEP
+0 // Outer rail: the rear bearing beam slides with the carriage, so it rides on a guide axle of its own just outside
+0 // the track (x 200..220). Cross blocks hold the axle on the L-beam (z 240, axle pin) and on the tie axle at z 280;
+0 // two more on axle pins in the rear bearing beam (z 320, 340) slide on it.
+1 19 200.25 0 240 1 0 0 0 1 0 0 0 1 3749.dat
+1 19 -200.25 0 240 -1 0 0 0 1 0 0 0 -1 3749.dat
+1 19 200.25 0 320 1 0 0 0 1 0 0 0 1 3749.dat
+1 19 -200.25 0 320 -1 0 0 0 1 0 0 0 -1 3749.dat
+1 19 200.25 0 340 1 0 0 0 1 0 0 0 1 3749.dat
+1 19 -200.25 0 340 -1 0 0 0 1 0 0 0 -1 3749.dat
+0 STEP
+1 0 210 0 240 1 0 0 0 -1 0 0 0 -1 6536.dat
+1 0 210 0 280 1 0 0 0 -1 0 0 0 -1 6536.dat
+1 0 210 0 320 1 0 0 0 -1 0 0 0 -1 6536.dat
+1 0 210 0 340 1 0 0 0 -1 0 0 0 -1 6536.dat
+1 0 -210 0 240 1 0 0 0 -1 0 0 0 -1 6536.dat
+1 0 -210 0 280 1 0 0 0 -1 0 0 0 -1 6536.dat
+1 0 -210 0 320 1 0 0 0 -1 0 0 0 -1 6536.dat
+1 0 -210 0 340 1 0 0 0 -1 0 0 0 -1 6536.dat
+0 STEP
+0 // The guide axle goes in from the front through a bush behind the fixed blocks; an axle connector on its front end
+0 // and the bush keep it in place.
+1 71 210 -20 300 1 0 0 0 1 0 0 0 1 3713.dat
+1 71 -210 -20 300 1 0 0 0 1 0 0 0 1 3713.dat
+1 71 210 -20 290 0 0 1 0 1 0 -1 0 0 60485.dat
+1 71 -210 -20 290 0 0 1 0 1 0 -1 0 0 60485.dat
+1 15 210 -20 210 1 0 0 0 1 0 0 0 1 59443.dat
+1 15 -210 -20 210 1 0 0 0 1 0 0 0 1 59443.dat
 0 STEP
 0 // Board deck behind the hub: a 7L beam on each motor's top holes (x +-20, z 260 and 300) carries the
 0 // gamepad board's frame on the holes at z 280 and 360, 40 LDU behind the hub's rear face (ADR 0007).
