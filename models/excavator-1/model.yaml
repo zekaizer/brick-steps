@@ -7,7 +7,7 @@ kits:
   tank-tracks: 1
   lms-esp32v2: 1
 status: ready
-version: 2
+version: 3
 created: '2026-12-01'
 revisions:
 - version: 1
@@ -17,5 +17,11 @@ revisions:
   date: '2026-12-07'
   note: Front idlers on 5L axles with a stop put in from the inside, and a bush between
     the boom motor and its gearbox block, so these axles cannot slide out
+- version: 3
+  date: '2026-12-07'
+  note: Road wheel axles held by a half bush between the track frame and the 9L beam,
+    which moves 10 LDU out on 3L pins; the swing axle becomes an 8L axle with a stop
+    through the motor with a half bush on top, and the windscreen rises on a second
+    2x8 plate
 story:
   intro: 굴착기 1호는 게임패드로 궤도를 몰고 붐을 들어 올려요.

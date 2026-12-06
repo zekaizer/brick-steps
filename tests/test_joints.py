@@ -1,5 +1,6 @@
 """Joints and gear trains (lego_creator.joints). Skipped until `lc fetch-ldraw` has run."""
 
+import re
 from fractions import Fraction
 from pathlib import Path
 
@@ -313,7 +314,8 @@ def test_excavator_swing_motor_walks_the_upper_body_around_the_fixed_ring():
         pytest.skip("excavator-1 is not on this branch")
     r = gear_report(real("excavator-1"))
     assert r.jammed == []
-    [swing] = [t for t in r.trains if t.port == "C" and t.wheels == ("upper.ldr#62",)]
+    [swing] = [t for t in r.trains if t.port == "C" and len(t.wheels) == 1
+               and re.fullmatch(r"upper\.ldr#\d+", t.wheels[0])]
     assert swing.ratio == Fraction(1, 3) and swing.sense == "same"
 
 

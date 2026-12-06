@@ -5,7 +5,8 @@
 0 // Axes: +X right, -Y up, -Z front. Ground at y 62 under the wheel axles at y 0.
 0 // Track per side around the front idler (y 0, z -40), the rear drive sprocket on the motor output
 0 // (y -40, z 220) and the road wheel (y 0, z 100); the ground run is z -40..100.
-0 // Track frames: upright 5x7 frames at x +-70..90 (z -30..110 and 130..270) and 9L beams at x +-90..110, y 0.
+0 // Track frames: upright 5x7 frames at x +-70..90 (z -30..110 and 130..270) and 9L beams at x +-100..120, y 0;
+0 // a half bush on each road wheel axle fills the gap between them (x +-90..100).
 0 // Between the frames nothing comes below y 10; the frames and beams stay above y 10.
 0 // Turntable centre (0, -100, 0): the upper body turns about the y axis.
 1 16 0 0 0 1 0 0 0 1 0 0 0 1 drive.ldr
@@ -29,19 +30,24 @@
 1 1 -60 -80 -20 1 0 0 0 1 0 0 0 1 6558.dat
 1 1 -60 -80 20 1 0 0 0 1 0 0 0 1 6558.dat
 0 STEP
-1 0 90 0 -20 1 0 0 0 1 0 0 0 1 61332.dat
-1 0 90 0 20 1 0 0 0 1 0 0 0 1 61332.dat
-1 0 90 0 60 1 0 0 0 1 0 0 0 1 61332.dat
+1 1 90 0 -20 1 0 0 0 1 0 0 0 1 6558.dat
+1 1 90 0 20 1 0 0 0 1 0 0 0 1 6558.dat
+1 1 90 0 60 1 0 0 0 1 0 0 0 1 6558.dat
 1 0 70 0 220 1 0 0 0 1 0 0 0 1 61332.dat
 1 0 70 0 140 1 0 0 0 1 0 0 0 1 61332.dat
-1 0 -90 0 -20 1 0 0 0 1 0 0 0 1 61332.dat
-1 0 -90 0 20 1 0 0 0 1 0 0 0 1 61332.dat
-1 0 -90 0 60 1 0 0 0 1 0 0 0 1 61332.dat
+1 1 -90 0 -20 1 0 0 0 1 0 0 0 1 6558.dat
+1 1 -90 0 20 1 0 0 0 1 0 0 0 1 6558.dat
+1 1 -90 0 60 1 0 0 0 1 0 0 0 1 6558.dat
 1 0 -70 0 220 1 0 0 0 1 0 0 0 1 61332.dat
 1 0 -70 0 140 1 0 0 0 1 0 0 0 1 61332.dat
 0 STEP
-1 0 100 0 40 0 -1 0 1 0 0 0 0 1 40490.dat
-1 0 -100 0 40 0 -1 0 1 0 0 0 0 1 40490.dat
+1 14 120 0 100 1 0 0 0 1 0 0 0 1 44294.dat
+1 14 95 0 100 0 0 1 0 1 0 -1 0 0 32123b.dat
+1 14 -120 0 100 1 0 0 0 1 0 0 0 1 44294.dat
+1 14 -95 0 100 0 0 1 0 1 0 -1 0 0 32123b.dat
+0 STEP
+1 0 110 0 40 0 -1 0 1 0 0 0 0 1 40490.dat
+1 0 -110 0 40 0 -1 0 1 0 0 0 0 1 40490.dat
 0 STEP
 1 14 120 -40 220 1 0 0 0 1 0 0 0 1 44294.dat
 1 71 100 -40 220 0 0 1 0 1 0 -1 0 0 3713.dat
@@ -57,28 +63,22 @@
 1 0 -150 -40 220 0 0 1 0 1 0 -1 0 0 57519.dat
 1 71 -170 -40 220 0 0 1 0 1 0 -1 0 0 3713.dat
 0 STEP
-1 14 120 0 100 1 0 0 0 1 0 0 0 1 44294.dat
-1 71 120 0 100 0 0 1 0 1 0 -1 0 0 3713.dat
+1 71 130 0 100 0 0 1 0 1 0 -1 0 0 3713.dat
 0 !LC INSERT FROM -X
-1 70 138.25 0 -40 -1 0 0 0 1 0 0 0 -1 15462.dat
-1 71 120 0 -40 0 0 1 0 1 0 -1 0 0 3713.dat
-1 14 -120 0 100 1 0 0 0 1 0 0 0 1 44294.dat
-1 71 -120 0 100 0 0 1 0 1 0 -1 0 0 3713.dat
+1 70 148.25 0 -40 -1 0 0 0 1 0 0 0 -1 15462.dat
+1 71 130 0 -40 0 0 1 0 1 0 -1 0 0 3713.dat
+1 71 -130 0 100 0 0 1 0 1 0 -1 0 0 3713.dat
 0 !LC INSERT FROM +X
-1 70 -138.25 0 -40 1 0 0 0 1 0 0 0 1 15462.dat
-1 71 -120 0 -40 0 0 1 0 1 0 -1 0 0 3713.dat
+1 70 -148.25 0 -40 1 0 0 0 1 0 0 0 1 15462.dat
+1 71 -130 0 -40 0 0 1 0 1 0 -1 0 0 3713.dat
 0 STEP
-1 14 135 0 100 0 0 1 0 1 0 -1 0 0 32123b.dat
 1 0 150 0 100 0 0 1 0 1 0 -1 0 0 32498.dat
 1 71 170 0 100 0 0 1 0 1 0 -1 0 0 3713.dat
-1 14 -135 0 100 0 0 1 0 1 0 -1 0 0 32123b.dat
 1 0 -150 0 100 0 0 1 0 1 0 -1 0 0 32498.dat
 1 71 -170 0 100 0 0 1 0 1 0 -1 0 0 3713.dat
 0 STEP
-1 14 135 0 -40 0 0 1 0 1 0 -1 0 0 32123b.dat
 1 0 150 0 -40 0 0 1 0 1 0 -1 0 0 57519.dat
 1 71 170 0 -40 0 0 1 0 1 0 -1 0 0 3713.dat
-1 14 -135 0 -40 0 0 1 0 1 0 -1 0 0 32123b.dat
 1 0 -150 0 -40 0 0 1 0 1 0 -1 0 0 57519.dat
 1 71 -170 0 -40 0 0 1 0 1 0 -1 0 0 3713.dat
 0 STEP
@@ -174,14 +174,15 @@
 0 STEP
 1 71 100 -200 20 1 0 0 0 1 0 0 0 1 32073.dat
 0 STEP
-1 72 -100 -138 0 0 -1 0 1 0 0 0 0 1 87083.dat
-1 19 -100 -110 0 1 0 0 0 0 -1 0 1 0 18575.dat
-1 14 -100 -125 0 1 0 0 0 0 -1 0 1 0 32123b.dat
-0 STEP
 1 0 -120 -150 0 0 -1 0 1 0 0 0 0 1 61332.dat
 1 0 -100 -150 20 0 -1 0 1 0 0 0 0 1 61332.dat
 1 0 -80 -150 0 0 -1 0 1 0 0 0 0 1 61332.dat
 1 322 -100 -180 0 -1 0 0 0 1 0 0 0 -1 54696p01.dat
+0 STEP
+1 72 -100 -178 0 0 -1 0 1 0 0 0 0 1 55013.dat
+1 19 -100 -110 0 1 0 0 0 0 -1 0 1 0 18575.dat
+1 14 -100 -125 0 1 0 0 0 0 -1 0 1 0 32123b.dat
+1 14 -100 -235 0 1 0 0 0 0 -1 0 1 0 32123b.dat
 0 STEP
 1 0 -100 -150 60 0 -1 0 1 0 0 0 0 1 61332.dat
 1 0 -100 -150 100 0 -1 0 1 0 0 0 0 1 61332.dat
@@ -235,10 +236,12 @@
 0 운전석 지붕
 0 Name: roof.ldr
 0 Author: Brick Steps
-0 // A 2x8 Technic plate along Z on the board frame's top edge; the windscreen's rear block sits on its studs.
+0 // Two 2x8 Technic plates stacked along Z on the board frame's top edge; the windscreen's rear block sits on
+0 // the upper one's studs, 8 LDU higher than on one plate so the swing axle's top end (y -258) clears it.
 1 0 -160 -258 60 0 0 1 0 1 0 -1 0 0 3738.dat
+1 0 -160 -266 60 0 0 1 0 1 0 -1 0 0 3738.dat
 0 STEP
-1 322 -120 -282 0 1 0 0 0 1 0 0 0 1 41751.dat
+1 322 -120 -290 0 1 0 0 0 1 0 0 0 1 41751.dat
 0 STEP
 0 NOFILE
 0 FILE boom.ldr
