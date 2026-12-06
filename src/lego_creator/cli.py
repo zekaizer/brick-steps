@@ -15,20 +15,13 @@ import shutil
 import sys
 import tomllib
 import zipfile
-from collections import Counter
 from pathlib import Path
 
 import yaml
 
-from .bom import (
-    Bom,
-    left,
-    load_id_map,
-    load_inventory,
-    load_unknown_parts,
-    to_kit_space,
-)
-from .catalog import check_catalog, model_slug, new_meta, next_number, revise, updated
+from .bom import left, load_id_map, load_kits, to_kit_space
+from .catalog import all_metas, kit_counts, load_model, model_slug, new_meta, next_number, revise, updated
+from .check import CHECKS, Model, Repo, run
 from .export import (
     ExportEnv,
     build_manual,
@@ -38,16 +31,12 @@ from .export import (
     write_assets,
 )
 from .fetch import download
-from .geometry import PIN_LIKE, Shapes
-from .insertion import FROM_ABOVE, insertions
-from .instructions import plan
-from .ldraw import Library, flatten, parse, part_id
-from .missions import check_missions, parse_missions
-from .ports import DEVICES, parse_ports
+from .findings import FindingsFileError, describe, judge, parse_accepted, yaml_key
+from .geometry import Shapes
+from .ldraw import Library, flatten, parse
 from .rebrickable import extract_set_inventory
 from .release import check_release, release_notes
 from .render import RenderCache
-from .validate import validate
 
 # Editable install: src/lego_creator/cli.py -> repo root.
 DEFAULT_ROOT = Path(__file__).resolve().parents[2]
@@ -89,37 +78,11 @@ def _fail(msg: str) -> int:
     return 2
 
 
-def _load_model(root: Path, slug: str) -> tuple[dict, Path]:
-    d = root / "models" / slug
-    meta = yaml.safe_load((d / "model.yaml").read_text(encoding="utf-8")) or {}
-    return meta, d / "model.mpd"
-
-
-def _kit_counts(kits: dict[str, int] | list[str] | None) -> dict[str, int]:
-    """Normalize model.yaml `kits` ({set: qty} or a list with repeats) to {set: qty}."""
-    if isinstance(kits, dict):
-        return {str(k): int(v) for k, v in kits.items()}
-    return dict(Counter(kits or []))
-
-
 def _owned_kits(root: Path) -> dict[str, int]:
     owned = root / ".local" / "owned.yaml"
     if owned.exists():
-        return _kit_counts((yaml.safe_load(owned.read_text(encoding="utf-8")) or {}).get("kits"))
+        return kit_counts((yaml.safe_load(owned.read_text(encoding="utf-8")) or {}).get("kits"))
     return {"45678-1": 1}
-
-
-def _load_kits(root: Path, kits: dict[str, int]) -> Bom:
-    available: Bom = Counter()
-    for k, qty in kits.items():
-        for key, n in load_inventory(root / "inventory" / f"{k}.csv").items():
-            available[key] += n * qty
-    return available
-
-
-def _all_metas(root: Path) -> dict[str, dict]:
-    return {p.parent.name: yaml.safe_load(p.read_text(encoding="utf-8")) or {}
-            for p in sorted((root / "models").glob("*/model.yaml"))}
 
 
 def _write_meta(d: Path, meta: dict) -> None:
@@ -138,7 +101,7 @@ def _numbered_name(name: str | None, base_name: str | None, series: str, number:
 def cmd_new(root: Path, _lib: Library, args: argparse.Namespace) -> int:
     if not SLUG_RE.match(args.series):
         return _fail(f"series must match {SLUG_RE.pattern}")
-    metas = _all_metas(root)
+    metas = all_metas(root)
     base = metas.get(args.base) if args.base else None
     if args.base and base is None:
         return _fail(f"--from {args.base}: no such model")
@@ -149,14 +112,16 @@ def cmd_new(root: Path, _lib: Library, args: argparse.Namespace) -> int:
     d.mkdir(parents=True)
     name = _numbered_name(args.name, base and base.get("name"), args.series, number)
     if args.kit:
-        kits = _kit_counts(args.kit)
+        kits = kit_counts(args.kit)
     else:
-        kits = _kit_counts(base.get("kits")) if base else _owned_kits(root)
+        kits = kit_counts(base.get("kits")) if base else _owned_kits(root)
     _write_meta(d, new_meta(name, args.series, number, kits, datetime.date.today().isoformat(), args.base))
     if base:
         src = root / "models" / args.base
         shutil.copyfile(src / "model.mpd", d / "model.mpd")
         shutil.copyfile(src / "missions.yaml", d / "missions.yaml")
+        if (src / "findings.yaml").is_file():
+            shutil.copyfile(src / "findings.yaml", d / "findings.yaml")
     else:
         (d / "model.mpd").write_text(MPD_TEMPLATE.format(name=name, author=args.author), encoding="utf-8")
         (d / "missions.yaml").write_text(MISSIONS_TEMPLATE, encoding="utf-8")
@@ -178,7 +143,7 @@ def cmd_revise(root: Path, _lib: Library, args: argparse.Namespace) -> int:
 
 def cmd_list(root: Path, _lib: Library, args: argparse.Namespace) -> int:
     rows = [("MODEL", "NAME", "STATUS", "REV", "UPDATED", "BASED ON")]
-    metas = _all_metas(root)
+    metas = all_metas(root)
     for slug in sorted(metas, key=lambda s: (str(metas[s].get("series", s)), int(metas[s].get("number", 0)))):
         m = metas[slug]
         if args.series and m.get("series") != args.series:
@@ -193,65 +158,76 @@ def cmd_list(root: Path, _lib: Library, args: argparse.Namespace) -> int:
     return 0
 
 
+def _slug_model(root: Path, lib: Library, slug: str) -> Model:
+    mpd = root / "models" / slug / "model.mpd"
+    return Model(mpd.read_text(encoding="utf-8"), Shapes(lib.roots), mpd.name, Repo(root, lib, slug))
+
+
 def cmd_validate(root: Path, lib: Library, args: argparse.Namespace) -> int:
-    meta, mpd = _load_model(root, args.slug)
-    doc = parse(mpd.read_text(encoding="utf-8"), default_name=mpd.name)
-    kits = _kit_counts(meta.get("kits"))
-    available = _load_kits(root, kits)
-    unknown = set().union(*(load_unknown_parts(root / "inventory" / f"{k}.csv") for k in kits))
-    issues = validate(doc, lib, available, load_id_map(root / "inventory" / "id-map.csv"), unknown)
-    issues += check_catalog(args.slug, _all_metas(root))
-    missions_file = mpd.parent / "missions.yaml"
-    if missions_file.exists():
-        missions, mission_issues = parse_missions(yaml.safe_load(missions_file.read_text(encoding="utf-8")) or [])
-        assignments = parse_ports(doc)[0]
-        boards = {a.port for a in assignments if DEVICES.get(a.part) == "lms_esp32"}
-        issues += mission_issues + check_missions(missions, {a.port for a in assignments}, boards)
-    for i in issues:
-        print(f"{i.level:7} {i.code:20} {i.message}")
-    errors = sum(i.level == "error" for i in issues)
-    print(f"{args.slug}: {errors} error(s), {len(issues) - errors} warning(s)")
-    return 1 if errors else 0
+    report = run(_slug_model(root, lib, args.slug), "validate")
+    print("\n".join(report.lines))
+    return 1 if any(f.severity == "error" for f in report.findings) else 0
 
 
 def cmd_insertions(root: Path, lib: Library, args: argparse.Namespace) -> int:
-    _, mpd = _load_model(root, args.slug)
-    doc = parse(mpd.read_text(encoding="utf-8"), default_name=mpd.name)
-    arrivals = insertions(doc, Shapes(lib.roots))
-    sections = plan(doc)
-    width = max(len(s.submodel) for s in sections)
-    rows = []
-    for section in sections:
-        sub = doc.models[section.submodel]
-        here = arrivals[sub.name]
-        label = [f"{part_id(ref.name)} (line {ref.line})" for ref in sub.refs]
-        for i in sorted(range(len(sub.refs)), key=lambda i: (sub.refs[i].step, here[i].order)):
-            ref, a = sub.refs[i], here[i]
-            part = part_id(ref.name)
-            row = (f"{sub.name:{width}} step {ref.step + 1:<3} line {ref.line:<4} {part:12} from {a.side.name}  "
-                   f"{a.rule:8} wave {a.wave}  travel {a.travel:<4.0f}")
-            if a.partners:
-                row += f"  {'into' if part in PIN_LIKE else 'onto'} {', '.join(label[p] for p in a.partners)}"
-            if a.blocked_by is not None:
-                row += f"  BLOCKED by {label[a.blocked_by]}"
-            if a.note:
-                row += f"  ({a.note})"
-            print(row.rstrip())
-            rows.append(a)
-    above = sum(a.side == FROM_ABOVE for a in rows)
-    print(f"{len(rows)} reference(s): {above} from above, {len(rows) - above} from the side, "
-          f"{sum(a.blocked_by is not None for a in rows)} blocked, "
-          f"{sum(a.rule == 'override' for a in rows)} set by 0 !LC INSERT")
+    print("\n".join(run(_slug_model(root, lib, args.slug), "insertions").lines))
     return 0
 
 
+def cmd_check(root: Path, lib: Library, args: argparse.Namespace) -> int:
+    if args.target.endswith(".mpd"):
+        path = Path(args.target)
+        if not path.is_file():
+            return _fail(f"no file {args.target}")
+        name, model = path.stem, Model(path.read_text(encoding="utf-8"), Shapes(lib.roots), path.name)
+        accepted = {}
+    else:
+        if not (root / "models" / args.target / "model.mpd").is_file():
+            return _fail(f"no model at models/{args.target}")
+        name = args.target
+        model = _slug_model(root, lib, args.target)
+        listed = root / "models" / args.target / "findings.yaml"
+        try:
+            accepted = parse_accepted(listed.read_text(encoding="utf-8")) if listed.is_file() else {}
+        except (FindingsFileError, yaml.YAMLError) as e:
+            print(f"error: {listed}: {e}", file=sys.stderr)
+            return 1
+    out = (args.out or root / ".verify" / f"model-{name}").resolve()
+    out.mkdir(parents=True, exist_ok=True)
+    reports = []
+    for check in (c for c in CHECKS if c in args.only):
+        report = run(model, check)
+        if not report.skipped:
+            text = "\n".join([f"$ lc check {args.target} --only {check}", *report.lines]) + "\n"
+            (out / f"{check}.txt").write_text(text, encoding="utf-8")
+        print(f"{check:<9} {report.lines[-1]}")
+        reports.append(report)
+    verdict = judge([f for r in reports for f in r.findings], accepted, [r.name for r in reports if not r.skipped])
+    for status, f in verdict.statuses:
+        if status in ("error", "not accepted"):
+            print(describe(status, f))
+    print(f"{verdict.count('accepted')} accepted finding(s), {verdict.count('note')} note(s)")
+    for key, n, found in verdict.stale:
+        print(f"no longer found  {yaml_key(key)}  (accepted {n}, found {found})")
+    (out / "findings.txt").write_text("".join(describe(s, f) + "\n" for s, f in verdict.statuses), encoding="utf-8")
+    print(f"evidence: {out}")
+    return 1 if verdict.failed else 0
+
+
+def _check_names(value: str) -> list[str]:
+    names = value.split(",")
+    if unknown := [n for n in names if n not in CHECKS]:
+        raise argparse.ArgumentTypeError(f"no check {', '.join(unknown)}; the checks are {', '.join(CHECKS)}")
+    return names
+
+
 def cmd_bom(root: Path, lib: Library, args: argparse.Namespace) -> int:
-    meta, mpd = _load_model(root, args.slug)
+    meta, mpd = load_model(root, args.slug)
     bom = flatten(parse(mpd.read_text(encoding="utf-8"), default_name=mpd.name))
     if args.left:
         required = to_kit_space(bom, load_id_map(root / "inventory" / "id-map.csv"))
         print("kit_part,color,have,used,left")
-        for row in left(required, _load_kits(root, _kit_counts(meta.get("kits")))):
+        for row in left(required, load_kits(root, kit_counts(meta.get("kits")))):
             print(",".join(map(str, row)))
         return 0
     print("part,color,qty,title")
@@ -313,7 +289,7 @@ def cmd_site(root: Path, _lib: Library, args: argparse.Namespace) -> int:
 
 
 def cmd_instructions(root: Path, _lib: Library, args: argparse.Namespace) -> int:
-    meta, mpd = _load_model(root, args.slug)
+    meta, mpd = load_model(root, args.slug)
     out = args.out or root / "models" / args.slug / "out" / "manual"
     env = _export_env(root, args)
     write_assets(out / "assets", env.tokens)
@@ -370,6 +346,14 @@ def build_parser() -> argparse.ArgumentParser:
     s = sub.add_parser("insertions", help="how the 3D step view brings each part in, in build order")
     s.add_argument("slug")
     s.set_defaults(func=cmd_insertions)
+
+    s = sub.add_parser("check", help="run every model check, keep each report; exit 1 on an error or on a finding "
+                                     "that models/<slug>/findings.yaml does not accept")
+    s.add_argument("target", metavar="SLUG|FILE.mpd", help="a model slug, or an .mpd file (lc validate is skipped)")
+    s.add_argument("--only", type=_check_names, default=list(CHECKS), metavar="NAME,...",
+                   help=f"run only these checks: {', '.join(CHECKS)}")
+    s.add_argument("--out", type=Path, help="where the reports go (default: <root>/.verify/model-<slug or file name>)")
+    s.set_defaults(func=cmd_check)
 
     s = sub.add_parser("bom", help="print flattened BOM in LDraw ids")
     s.add_argument("slug")

@@ -1,0 +1,97 @@
+# Findings of `lc check` that were looked at and are fine, each with the reason (ADR 0008).
+- reason: >-
+    Each leading-edge panel 11954 is pinned by its upper rail (y 0..20, z -110..-90) on top of the wing frame
+    39369 and the ribs (9L 40490, and the tip's 7L 32524), and its lower rail lies in front of them at
+    z -150..-130. Sampling the panel's triangles finds none inside the box it shares with the frame or a rib
+    (y 20..40, z -110..-90), the hollow side of its curve (spec.md, Checks done, Curved panels).
+  findings:
+    overlap/candidate 39369 wing-r.ldr/11954: 1
+    overlap/candidate 39369 wing-l.ldr/11954: 1
+    overlap/candidate wing-r.ldr/40490 wing-r.ldr/11954: 1
+    overlap/candidate wing-l.ldr/40490 wing-l.ldr/11954: 1
+    overlap/candidate wing-r.ldr/32524 wing-r.ldr/11954: 2
+    overlap/candidate wing-l.ldr/32524 wing-l.ldr/11954: 2
+- reason: >-
+    The 11 x 7 nose frame 39794 (z -330..-110) has its 9 x 5 opening at x -50..50, z -310..-130, and the gun
+    motor, the four 5L beams that hold it, the two 5L posts at z -140 and the rear gun T-beam 60484 stand in
+    that opening. Sampling the frame's triangles finds none inside the box it shares with any of them.
+  findings:
+    overlap/candidate 39794 32316: 6
+    overlap/candidate 39794 60484: 1
+    overlap/candidate 39794 54696p01: 1
+- reason: >-
+    Each fin's 7 x 5 frame 64179 has its 5 x 3 opening at y -160..-60, z 390..450, and the filler H-beam 14720
+    (y -159..-61, z 391..449) stands in it; sampling the frame's triangles finds none inside their shared box.
+  findings:
+    overlap/candidate 64179 14720: 2
+- reason: >-
+    Each main-gear T-beam 60484 (x ±150..170) hangs in the notch between the legs of its H-beam 14720 (spec.md,
+    Checks done, Connections); sampling the H-beam's triangles finds none inside the box they share
+    (x ±150..169, y 41..59, z 31..89).
+  findings:
+    overlap/candidate 14720 60484: 2
+- reason: >-
+    The motors' boxes reach their neighbours but their bodies do not: the gun motor 54696p01 has no triangle
+    inside the box it shares with the rear gun T-beam 60484 (y 1..20, z -150..-130), and the fan motor 54675
+    none inside the boxes it shares with the two 9L pylon beams 40490 (x ±31..49, y -80..-60).
+  findings:
+    overlap/candidate 60484 54696p01: 1
+    overlap/candidate 54675 40490: 2
+- reason: >-
+    `gears` reports both 12-tooth bevel pairs 32270 as crossed meshes and the 36-tooth gear 32498 with each
+    28-tooth gear 46372 as parallel meshes, all at the book distance (+0.0 LDU); the boxes meet where the teeth
+    interleave.
+  findings:
+    overlap/candidate 32270 32270: 2
+    overlap/candidate 32498 46372: 2
+- reason: >-
+    The 11L fan drive axle 23948 at x 0, y -110 runs along Z through hole 6 of both 13L beams 41239 (z 130..150
+    and 290..310) and through the axle holes of the bevel gear 32270 (z 250..270) and the 36-tooth gear 32498
+    (z 310..330), as `ldraw_measure.py line plane-1 0 -110 220 Z` lists.
+  findings:
+    overlap/candidate 41239 23948: 2
+    overlap/candidate 23948 32270: 1
+    overlap/candidate 23948 32498: 1
+- reason: >-
+    Each wheel.ldr is the rim 56903 inside its tyre 61254, and each fan.ldr the wedge belt wheel 4185a inside
+    its tyre 2815, both placed at the same origin; a tyre sits on its rim.
+  findings:
+    overlap/candidate wheel.ldr/56903 wheel.ldr/61254: 3
+    overlap/candidate fan.ldr/4185a fan.ldr/2815: 2
+- reason: >-
+    Every pair is a stud connection: the deck plates 3738 and 4032a (top y -68) carry the two 2 x 4 bricks 39789,
+    the windscreen 41751 and the slopes 41749 and 41750; the bricks (top y -92) carry the shells, the shells (top
+    y -116) the round plate 4032a, and that plate the dish 44375b. Inside each shared box the upper part's
+    triangles lie only in the lower part's 4 LDU stud layer, and none inside a stud's cylinder except the slopes'
+    stud recesses resting on the rear 3738's studs (y -71.8 on stud tops at -72); the dish's surface in the
+    shells' stud layer is only its rim, 57 to 60 LDU from its centre, and the shells' studs are within 38.
+  findings:
+    overlap/candidate 4032a cockpit.ldr/41751: 3
+    overlap/candidate 3738 cockpit.ldr/41751: 3
+    overlap/candidate 3738 cockpit.ldr/39789: 4
+    overlap/candidate 3738 cockpit.ldr/41749: 4
+    overlap/candidate 3738 cockpit.ldr/41750: 4
+    overlap/candidate cockpit.ldr/39789 cockpit.ldr/41751: 2
+    overlap/candidate cockpit.ldr/39789 cockpit.ldr/41749: 1
+    overlap/candidate cockpit.ldr/39789 cockpit.ldr/41750: 1
+    overlap/candidate cockpit.ldr/41751 cockpit.ldr/4032a: 1
+    overlap/candidate cockpit.ldr/41750 cockpit.ldr/4032a: 1
+    overlap/candidate cockpit.ldr/41749 cockpit.ldr/4032a: 1
+    overlap/candidate cockpit.ldr/41751 cockpit.ldr/44375b: 1
+    overlap/candidate cockpit.ldr/41750 cockpit.ldr/44375b: 1
+    overlap/candidate cockpit.ldr/41749 cockpit.ldr/44375b: 1
+    overlap/candidate cockpit.ldr/4032a cockpit.ldr/44375b: 1
+- reason: >-
+    Not shown to be fine: an open question for the real build. Each 5 x 3 H-beam that fills a fin hangs on one
+    friction long pin 6558 on the fore-and-aft line at x ±140, y -110, the only line its holes share with the
+    fin's frame, and can tilt about 10° before it meets the frame's rails; whether the pin's friction holds it
+    is asked in spec.md (Open questions, "Fin fillers").
+  findings:
+    mechanisms/free-motion 14720: 2
+- reason: >-
+    Not shown to be fine: an open question for the real build. Each main wheel turns on a 3L axle held in one
+    T-beam hole only, 30 LDU beyond its face (lever 5.14 c), and the nose wheel on one held in one L-beam hole,
+    20 LDU beyond it (lever 3.05 c); how far they tilt is spec.md's open question "Wheel axles".
+  findings:
+    play/lever wheel.ldr/56903 60484: 2
+    play/lever wheel.ldr/56903 32526: 1

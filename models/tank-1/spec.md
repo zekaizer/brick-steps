@@ -25,8 +25,9 @@ None of this has been built. To confirm on the real parts:
 - **Track length.** The loop is 864.7 LDU and 29 links of 30 LDU are 870, so the track should be slightly loose. The 30 LDU pitch and the third-party links are unverified; the count may be 28 or 30.
 - **Drive axle depth.** The 7L axle is drawn 40 LDU deep in the motor. If the motor accepts less, the sprocket sits further out.
 - **Frame rigidity.** Each frame hangs on three pins at its front end, and the idler is 200 LDU behind them. It may need a brace to the hub beams.
+- **Idler axle.** Each rear idler (sprocket 57519 at x ±150, y 0, z 280) is on a 7L axle that turns in one 20 LDU hole of its side frame at x ±70..90; the bushes, the half bush and the sprocket on the line are on the axle (`ldraw_measure.py line tank-1 150 0 280 X`). The sprocket's centre is 60 LDU beyond the frame's outer face, so `lc check tank-1 --only play` reads a lever of 7.0 c (1 + 2 x 60 / 20), where c is the play of an axle in a beam hole. Check on the build how far the idler tilts when the track pulls on it.
 - **Motor direction.** The left motor is mirrored, which is what the app's movement blocks expect for A+B. If the tank drives backwards on "forward", swap the ports in `set_movement_motors`.
 - **Turning.** Mission 3 assumes one rotation turns the tank roughly a quarter; the child finds the real number. Write the measured value back into the mission once a build shows it.
 - **Cables.** The motors are drawn without cables. Both cables have to reach ports A and B at the hub.
 - **Turret.** One plain pin holds it; it may be too loose.
-- `scripts/ldraw_measure.py overlap tank-1` reports each motor against its frame. That is the box of the output boss; the motor body ends at the frame's inner face.
+- `lc check tank-1 --only overlap` reports each motor against its frame. That is the box of the output boss; the motor body ends at the frame's inner face.

@@ -1,0 +1,82 @@
+# Findings of `lc check` that were looked at and are fine, each with the reason (ADR 0008).
+- reason: >-
+    The tread links and sprockets are the third-party tank-tracks kit. inventory/tank-tracks.csv leaves their
+    quantity blank (owned, count not known) and says the kit holds enough for one two-track tank; tank 2 uses
+    58 links and 4 sprockets.
+  findings:
+    validate/quantity-unknown 57518: 1
+    validate/quantity-unknown 57519: 1
+- reason: >-
+    The turn check rotates the turntable top's box, whose corners reach past the hub at 15°. The top is round:
+    its farthest vertex is 76.8 from its centre (ldraw-spike table: ring of radius 77), and the hub's rear face
+    (z 150) is 90 from the turret's axis at z 240, so the top clears the hub by 13 LDU at every angle (spec.md,
+    Mechanism).
+  findings:
+    validate/turn-interference turret 18938.dat turret.ldr 45601c01.dat main.ldr: 1
+- reason: >-
+    Each motor's box reaches through its side frame, but only the output boss does. `ldraw_measure.py slice
+    54675 Y` shows the motor body ending at local y -30, the frame's inner face (world x ±70); from there to the
+    frame's outer face only the boss's disc of radius 29 around the output remains, at z -29..29, and the frame
+    starts at z 70. The lower hull's lines are tank 1's.
+  findings:
+    overlap/candidate 54675 39794: 2
+- reason: >-
+    Only the medium motor's output boss reaches into the turntable mount: `slice 54696p01 Y` shows a disc of
+    radius 29 at world y -110..-90 around (0, 240), and the body below it starts at y -90, the bottom face of
+    the base and its frame. The disc sits in the base's open centre (inner radius 29.4 at those heights) and
+    the frame's opening (x ±50, z 210..270).
+  findings:
+    overlap/candidate turret-motor.ldr/54696p01 turntable.ldr/64179: 1
+    overlap/candidate turret-motor.ldr/54696p01 turntable.ldr/18939: 1
+- reason: >-
+    The turntable base sits in its 5 x 7 frame as the ldraw-spike table gives: `slice 18939 Y` shows the base's
+    radius-67 flange ending at world y -110, the frame's top face, and below it a block x ±50, z ±30, the
+    frame's opening. The 7L beam at z 170..190 lies under the flange's height (beam top y -109) and 20 LDU in
+    front of the block (z 210).
+  findings:
+    overlap/candidate turntable.ldr/64179 turntable.ldr/18939: 1
+    overlap/candidate turntable.ldr/32524 turntable.ldr/18939: 1
+- reason: >-
+    The turntable top and base are placed at the same origin, which is how the two LDraw parts mate (ldraw-spike
+    table: the base's flange of radius 67 runs inside the top's ring). The turret's 5 x 7 frame lies around the
+    top's centre block: `slice 18938 Y` shows the block x ±50, z ±30 from world y -150 to -130, the frame's
+    opening and height, and the ring only below y -130.
+  findings:
+    overlap/candidate turntable.ldr/18939 turret.ldr/18938: 1
+    overlap/candidate turret.ldr/18938 turret.ldr/64179: 1
+- reason: >-
+    The curved panels lean over the side walls and the roof frame without touching them. `slice 11954 Y` shows
+    each panel's lower 40 LDU (world y -250..-210) at |x| 110..130, outside the 9L walls (|x| 91..109) and the
+    roof frame's ends (|x| up to 110); only its upper part (y -269..-251) reaches inward, above the walls and
+    the roof (top y -250).
+  findings:
+    overlap/candidate turret.ldr/40490 turret.ldr/11954: 2
+    overlap/candidate turret.ldr/39794 turret.ldr/11954: 2
+- reason: >-
+    The 4L turret axle joins the medium motor's output (axle hole, y -110..-90) to the 28-tooth gear (axle hole,
+    y -170..-150), 20 LDU in each (`ldraw_measure.py line tank-2 0 -130 240 Y`). Its upper end meets the 7L
+    beam's lower face under an empty hole, which stops it rising; spec.md (Mechanism) describes this.
+  findings:
+    axles/touches-only turret.ldr/3705: 1
+- reason: >-
+    No gear mesh is meant in the turret drive: the motor's axle turns the 28-tooth gear, which is pinned to the
+    turret and through it to the turntable top, so both turn as one with the motor (spec.md, Mechanism; port
+    C's train in the gears report lists both at ratio 1). The gear is a coupler and the top's 60 teeth are
+    unused.
+  findings:
+    gears/idle turret.ldr/18938: 1
+    gears/idle turret.ldr/46372: 1
+- reason: >-
+    Not shown to be fine: an open question for the real build. The turntable sub-assembly's two pins go
+    into the hub's rear face along Z (20 LDU of travel) after the turret motor is in, and the motor's output
+    boss (radius 29) fills the base's open centre (radius 29.35), so the 3D step view finds no way in
+    (spec.md, Open questions, "Turntable assembly order").
+  findings:
+    insertions/blocked main.ldr turntable.ldr turret-motor.ldr: 1
+- reason: >-
+    Not shown to be fine: an open question for the real build. Each rear idler sprocket turns on a 7L axle held
+    in one hole of its side frame only, its centre 60 LDU beyond the frame's outer face (lever 1 + 2 x 60 / 20 =
+    7.0 c); how far it tilts under the track's pull is spec.md's open question "Idler axle". The lower hull is
+    tank 1's.
+  findings:
+    play/lever 57519 39794: 2

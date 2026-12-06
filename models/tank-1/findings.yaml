@@ -1,0 +1,21 @@
+# Findings of `lc check` that were looked at and are fine, each with the reason (ADR 0008).
+- reason: >-
+    The tread links and sprockets are the third-party tank-tracks kit. inventory/tank-tracks.csv leaves their
+    quantity blank (owned, count not known) and says the kit holds enough for one two-track tank; tank 1 uses
+    58 links and 4 sprockets.
+  findings:
+    validate/quantity-unknown 57518: 1
+    validate/quantity-unknown 57519: 1
+- reason: >-
+    Each motor's box reaches through its side frame, but only the output boss does. `ldraw_measure.py slice
+    54675 Y` shows the motor body ending at local y -30, the frame's inner face (world x ±70); from there to the
+    frame's outer face only the boss's disc of radius 29 around the output remains, at z -29..29, and the frame
+    starts at z 70 (spec.md, design-lessons "A box overlap is a question").
+  findings:
+    overlap/candidate 54675 39794: 2
+- reason: >-
+    Not shown to be fine: an open question for the real build. Each rear idler sprocket turns on a 7L axle held
+    in one hole of its side frame only, its centre 60 LDU beyond the frame's outer face (lever 1 + 2 x 60 / 20 =
+    7.0 c); how far it tilts under the track's pull is spec.md's open question "Idler axle".
+  findings:
+    play/lever 57519 39794: 2

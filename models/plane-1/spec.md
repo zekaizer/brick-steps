@@ -26,8 +26,8 @@ Declared in `model.mpd` as `0 !LC PORT` lines; `lc validate` checks them.
 ## Checks done on the drawing
 
 - `lc validate`: 0 errors. The only warnings are for the `run_motor_for`, `wait` and `repeat` blocks, whose wording has not been compared with the app.
-- `ldraw_measure.py pins`: 0 pins or axles sharing a hole.
-- `ldraw_measure.py overlap`: 73 lines, all explained.
+- `lc check plane-1 --only pins`: 0 pins or axles sharing a hole.
+- `lc check plane-1 --only overlap`: 73 lines, all explained.
   - **Inside openings.** Parts stand inside an open frame (posts, uprights, the rear gun T-beam, the H-beams in the fins).
   - **Motor bosses.** A motor's box reaches as far as its output boss: the medium motor against the rear T-beam, the large motor against the pylon beams.
   - **Connections.** Bevel and spur gears mesh. Axles run through holes. Studs sit in the deck, the bricks and the canopy plate. Rims sit in tyres. The main-gear T-beams sit in the notch of their H-beams.
@@ -41,8 +41,9 @@ None of this has been built. To confirm on the real parts:
 - **Wing stiffness.** Every wing pin is vertical. A 42 cm span held by pins in a 19 x 11 frame and four ribs may sag at the tips or pull apart when the plane is lifted by a wing; the tip hangs on the six friction pins of its two splices.
 - **Bevel gears.** Both 12-tooth pairs are drawn 20 LDU from where their axles cross, which comes from the gears' outlines, not from a build.
 - **Gun.** The barrels are 3L axle pins in a 6 LDU web and may be loose. The stop on the motor's axle is drawn 2 LDU above the gun axle.
-- **Fin fillers.** Each H-beam inside a fin hangs on one long pin, on the fore-and-aft line through the fin's middle (`joints` reports it as a hinge and a single joint). The fin's and the filler's holes share no second line. Going by the two parts' boxes, the filler can tilt about 11° before its corners meet the fin's top and bottom rails; whether the friction pin holds it straight is for the real build.
+- **Fin fillers.** Each H-beam inside a fin hangs on one long pin, on the fore-and-aft line through the fin's middle (`mechanisms` reports it as a free motion about that line). The fin's and the filler's holes share no second line. Going by the two parts' boxes, the filler can tilt about 11° before its corners meet the fin's top and bottom rails; whether the friction pin holds it straight is for the real build.
 - **Gear faces.** The 36-tooth gear's back face turns against the tail bulkhead and may rub.
+- **Wheel axles.** Each wheel turns on a 3L axle held in one hole only (`ldraw_measure.py line`). A main wheel (x ±200, y 90, z 60) is 30 LDU beyond the outer face of its T-beam's hole (x ±150..170), in which the axle is engaged 14.5 LDU because it starts at x ±155.5; the nose wheel (x 50, y 90, z -220) is 20 LDU beyond its L-beam's hole (x 70..90), engaged 19.5 LDU. `lc check plane-1 --only play` reads levers of 5.14 c and 3.05 c (1 + 2 x 30 / 14.5 and 1 + 2 x 20 / 19.5), where c is the play of an axle in a beam hole. Check on the build how far the wheels tilt when the plane stands and rolls on them.
 - **Engine pods.** Each pod hangs on three pins into its pylon and the pins through the two 13L beams. The three gears turn just behind the rear 13L beam, the pylons and the fan motor, touching their rear faces in the drawing; they may rub.
 - **Canopy.** The dish's rim is drawn level with the top of the curved shells; it may rest on them rather than on its centre studs. The shells sit on the deck by their front lips and on the bricks by their rear blocks; how firmly is unknown.
 - **Balance.** The weights are guesses (hub 155 g, large motor 55 g, medium motor 38 g, beams 0.23 g a hole). If the plane sits on its tail, move the main gear's H-beams one hole back.

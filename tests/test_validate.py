@@ -116,6 +116,15 @@ def test_turn_and_ground_checks_are_included(tmp_path):
     assert codes(validate(bad, lib, None, {})) == ["turn-malformed"]
 
 
+def test_a_malformed_slide_is_an_error_and_a_wellformed_one_passes():
+    def issues(slide):
+        return validate(parse(f"0 FILE main.ldr\n1 16 0 0 0 1 0 0 0 1 0 0 0 1 cart.ldr\n0 FILE cart.ldr\n{slide}\n"
+                              "1 4 0 0 0 1 0 0 0 1 0 0 0 1 3001.dat\n"), LIB, None, {})
+
+    assert issues("0 !LC SLIDE 0 0 1 -20 20 carriage") == []
+    assert codes(issues("0 !LC SLIDE 0 0 1 carriage")) == ["slide-malformed"]
+
+
 def insert_errors(text):
     return [(i.code, i.message) for i in validate(parse(text), LIB, None, {}) if i.level == "error"]
 

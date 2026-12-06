@@ -31,7 +31,7 @@ from .geometry import (
     compose,
 )
 from .ldraw import parse
-from .motion import parse_turns
+from .motion import parse_slides, parse_turns
 from .ports import DEVICES, parse_ports
 
 PIN_FREE, PIN_FRICTION = "pin-free-rotating", "pin-friction"
@@ -108,12 +108,22 @@ class Turn:
     role: str
 
 
+@dataclass(frozen=True)
+class Slide:
+    """A `0 !LC SLIDE` submodel instance in model coordinates: it slides along `axis`, drawn through its origin."""
+
+    instance: int
+    axis: Line
+    role: str
+
+
 @dataclass
 class Model:
     parts: dict[str, Solid]  # label -> placed part; labels as ldraw_measure.py prints them
     within: dict[str, tuple[int, ...]]  # label -> the submodel instances it sits in, outermost first
     instances: list[tuple[str, Matrix, Vec, str]]  # submodel, rotation, position, label prefix
     turns: list[Turn] = field(default_factory=list)
+    slides: list[Slide] = field(default_factory=list)
     ports: dict[str, str] = field(default_factory=dict)  # motor label -> port letter
 
 
@@ -126,6 +136,7 @@ class Joint:
     kind: str
     line: Line | None  # what it turns about; None when it cannot turn
     length: float  # how far a pin or axle reaches into `b`
+    span: tuple[float, float] | None = None  # a pin's or axle's: where it is engaged in `b`, model LDU along its line
 
 
 @dataclass
@@ -173,6 +184,10 @@ def load(text: str, shapes: Shapes) -> Model:
             if name == t.submodel:
                 axis = Line(apply(rot, pos, t.pivot), _unit(apply(rot, (0, 0, 0), t.axis)))
                 model.turns.append(Turn(n, axis, t.role))
+    for slide in parse_slides(doc)[0]:
+        for n, (name, rot, pos, _) in enumerate(model.instances):
+            if name == slide.submodel:
+                model.slides.append(Slide(n, Line(pos, _unit(apply(rot, (0, 0, 0), slide.axis))), slide.role))
     assignments, _ = parse_ports(doc)
     prefixes = {doc.main.name: [""]}
     for name, _, _, prefix in model.instances:
@@ -277,13 +292,16 @@ def find_joints(model: Model) -> tuple[list[Joint], list[tuple[str, str]]]:
             length = sum(reach.values())
             if length <= TOUCH:
                 continue
+            over = [(max(s0, lo), min(s1, hi)) for s0, s1, _ in segments for lo, hi in spans
+                    if min(s1, hi) > max(s0, lo)]
             kind = max(reach, key=reach.__getitem__)
             axle_hole = any(h.axle for h in hs if any(lo - 1.5 <= h.t <= hi + 1.5 for lo, hi in spans))
             if kind == "axle":
                 kind = AXLE_LOCKED if axle_hole else AXLE_ROUND
             else:
                 kind = PIN_IN_AXLE if axle_hole else (PIN_FRICTION if kind == "friction" else PIN_FREE)
-            joints.append(Joint(label, node, kind, Line(p.pos, direction), length))  # type: ignore[arg-type]
+            joints.append(Joint(label, node, kind, Line(p.pos, direction), length,  # type: ignore[arg-type]
+                                (min(lo for lo, _ in over), max(hi for _, hi in over))))
     by_part: dict[str, list[str]] = defaultdict(list)
     for label, p in model.parts.items():
         if label not in skip:
@@ -444,16 +462,6 @@ def _describe(model: Model, members: list[str], most: int = 3) -> str:
     return text + (f" and {len(body) - most} more" if len(body) > most else "")
 
 
-def _via(items: list[tuple[Line, tuple[Joint, ...]]]) -> str:
-    out = []
-    for _, js in items:
-        for jt in js:
-            text = f"{jt.a} ({jt.kind}) in {jt.b}"
-            if text not in out:
-                out.append(text)
-    return ", ".join(out)
-
-
 def _main(model: Model, s: Structure) -> int:
     hub = next((g for m, g in s.group.items() if m in model.parts and model.parts[m].part in HUBS), None)
     if hub is not None:
@@ -461,37 +469,10 @@ def _main(model: Model, s: Structure) -> int:
     return max(s.members, key=lambda g: (g not in s.connector_only, len(s.members[g])))
 
 
-def _turns_with(model: Model, s: Structure, g: int) -> bool:
-    """Group g holds a gear, a wheel or a motor's output: it turns on purpose."""
-    return any(m not in model.parts or model.parts[m].part in GEARS or model.parts[m].part in TOOTHED
-               for m in s.members[g])
-
-
-def _declared(model: Model, s: Structure, a: int, b: int, line: Line) -> bool:
-    """A `0 !LC TURN` on this line has one side's parts all in its submodel and none of the other's."""
-    sides = [[m for m in _body(model, s.members[g]) if m in model.parts] for g in (a, b)]
-    for turn in model.turns:
-        if not (turn.axis.parallel(line) and line.distance(turn.axis.point) <= 2):
-            continue
-        inside = [[turn.instance in model.within[m] for m in side] for side in sides]
-        for x in (0, 1):
-            if inside[x] and all(inside[x]) and not any(inside[1 - x]):
-                return True
-    return False
-
-
-def _frame(model: Model, s: Structure) -> set[int]:
-    """Groups that stand still: the hub's (or the largest) and each motor housing's."""
-    return {_main(model, s)} | {s.group[m] for m, p in model.parts.items() if m in s.group and is_motor(p.part)}
-
-
-def joint_report(model: Model) -> list[tuple[str, ...]]:
+def joint_report(model: Model, s: Structure) -> list[tuple[str, ...]]:
     """("floating", parts) for groups joined to nothing that leads to the hub (or the largest group);
-    ("hinge", side, side, line, joints) for two groups left free to turn about one line, unless a `0 !LC TURN`
-    declares it or one side holds a gear, wheel or motor output and turns in the frame (the hub's group or a motor
-    housing's); ("single-joint", group, joint) for a group held by one
-    joint alone; ("pin-in-axle-hole", pin, part); ("not-checked", reason, labels); then ("summary", text)."""
-    s = structure(model)
+    ("pin-in-axle-hole", pin, part); ("not-checked", reason, labels); then ("summary", text). Which groups can
+    move against each other is the mechanisms check's (`structure`)."""
     out: list[tuple[str, ...]] = []
     main = _main(model, s)
     links: dict[int, set[int]] = defaultdict(set)
@@ -511,23 +492,6 @@ def joint_report(model: Model) -> list[tuple[str, ...]]:
         seen |= component
         if main not in component:
             out.append(("floating", _describe(model, [m for g in sorted(component) for m in s.members[g]], 8)))
-    declared = shafts = 0
-    frame = _frame(model, s)
-    for (a, b), items in sorted(s.hinges.items()):
-        line = items[0][0]
-        if _declared(model, s, a, b, line):
-            declared += 1
-        elif (_turns_with(model, s, a) and b in frame) or (_turns_with(model, s, b) and a in frame):
-            shafts += 1
-        else:
-            out.append(("hinge", _describe(model, s.members[a]), _describe(model, s.members[b]), str(line),
-                        _via(items)))
-    for g in sorted(s.members):
-        if g == main or g in s.connector_only:
-            continue
-        items = [item for (a, b), its in s.hinges.items() if g in (a, b) for item in its]
-        if len(items) == 1 and all(jt.kind not in (MOTOR, TURNTABLE) for jt in items[0][1]):
-            out.append(("single-joint", _describe(model, s.members[g]), _via(items)))
     for jt in s.joints:
         if jt.kind == PIN_IN_AXLE:
             out.append((PIN_IN_AXLE, jt.a, jt.b))
@@ -537,10 +501,7 @@ def joint_report(model: Model) -> list[tuple[str, ...]]:
     for why, labels in reasons.items():
         out.append(("not-checked", why, f"{len(labels)} part(s): " + " ".join(labels[:4])
                     + (" ..." if len(labels) > 4 else "")))
-    bodies = len(s.members) - len(s.connector_only)
-    summary = (f"{bodies} rigid group(s), {declared} hinge(s) declared by 0 !LC TURN, "
-               f"{shafts} turning on purpose (gears, wheels, motor outputs)")
-    out.append(("summary", summary))
+    out.append(("summary", f"{len(s.members) - len(s.connector_only)} rigid group(s)"))
     return out
 
 
@@ -649,9 +610,8 @@ def _sense(omega: Omega, out: Vec) -> str:
     return "same" if s * Fraction(round(_dot(u, out))) > 0 else "opposite"
 
 
-def gear_report(model: Model) -> GearReport:
+def gear_report(model: Model, s: Structure) -> GearReport:
     """Meshes, gears meshing nothing, jammed and loose pairs, and each motor's train to every shaft it turns."""
-    s = structure(model)
     report = GearReport()
     gs = [g for g in gears(model) if g.label in s.group]
     for label, p in model.parts.items():

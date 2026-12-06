@@ -9,7 +9,7 @@ Every number below was measured from the official library in `ldraw/` (fetched 2
 
 ## Ground rules
 
-- `models/<slug>/model.mpd` is the source of truth. After every edit run `uv run lc validate <slug>`; the model is not done until it reports 0 errors.
+- `models/<slug>/model.mpd` is the source of truth. After every edit run `uv run lc validate <slug>`, the quick gate; the model is done only when `uv run lc check <slug>` exits 0 (CLAUDE.md).
 - Never reference an alias file (title `~Moved to ...`). The validator rejects it and names the target.
 - Electronics use the cabled shortcuts so the BOM matches the kit: `45601c01` (hub, includes battery), `54675c01`, `54696p01c01`, `37308c01`, `37316c01`, `37312c01`. Details in [references/spike-parts.md](references/spike-parts.md).
 - Parts must be in the kits listed in `model.yaml`. `uv run lc bom <slug>` shows what the model uses.
@@ -97,9 +97,7 @@ uv run python scripts/ldraw_measure.py bbox 39794 54675
 uv run python scripts/ldraw_measure.py holes 54675
 uv run python scripts/ldraw_measure.py slice 54675 Z 60 150
 uv run python scripts/ldraw_measure.py profile 57519        # width ring by ring and the hub a bush meets
-uv run python scripts/ldraw_measure.py overlap <slug>
-uv run python scripts/ldraw_measure.py pins <slug>
-uv run python scripts/ldraw_measure.py tracks <slug>             # loop, links and slack of each track, wheels and parts in its way
+uv run lc check <slug> --only overlap,pins,tracks   # box overlaps, pins drawn in one hole, each track's loop, links and slack
 ```
 
 Hub, motor, frame and track holes are in [references/spike-parts.md](references/spike-parts.md).
@@ -121,7 +119,7 @@ Two parallel gears mesh when their axle centers are 1.25·(T1+T2) LDU apart:
 | 28+36 | 80 | 4 |
 | 36+36 | 90 | 4.5 |
 
-Half-stud distances cannot sit on a straight beam. They need diagonal placement or offset beams. Perpendicular (bevel) meshing is in [references/spike-parts.md](references/spike-parts.md) (12-tooth double bevels). `ldraw_measure.py gears SLUG` checks every pair of gears in a model against both rules (tooth counts in `geometry.TOOTHED`) and gives each motor's ratio and turning sense to every shaft it drives.
+Half-stud distances cannot sit on a straight beam. They need diagonal placement or offset beams. Perpendicular (bevel) meshing is in [references/spike-parts.md](references/spike-parts.md) (12-tooth double bevels). `lc check SLUG --only gears` checks every pair of gears in a model against both rules (tooth counts in `geometry.TOOTHED`) and gives each motor's ratio and turning sense to every shaft it drives.
 
 ## Hub ports
 
@@ -145,9 +143,17 @@ A part group that turns (a turret, an arm, a gate) is its own submodel, and that
 
 Axis (x y z), pivot (x y z) in the submodel's own coordinates, the range in degrees (from to), then a snake_case role. Declare only the range it should really turn: `-30 90` for an arm that stops against a beam. `lc validate` turns the submodel through the range in 15° steps and warns `turn-interference` for each part it newly runs into, with the first angle. Parts already touching at 0° (an axle in its hole) are joints and are skipped. Tracks and chains moving with a wheel are not modelled, so do not declare drive wheels.
 
+A part group that slides (a carriage on guide axles) is its own submodel too, and declares the axis it slides along:
+
+```
+0 !LC SLIDE 0 0 1 -20 20 carriage
+```
+
+Axis (x y z) in the submodel's own coordinates, the travel in LDU (from to), then a snake_case role; one slide per placed instance, so a submodel placed on both sides slides on each. `lc validate` checks only its form. `lc check SLUG --only mechanisms` lets the joints that cross the submodel's boundary along that axis slide, an axle locked in an axle hole there included; everywhere else sliding along a pin or axle is held, so an undeclared slide reads as held. A declared turn or slide that its joints do not allow is reported `blocked`.
+
 Submodels whose parts touch the floor (tracks, wheels) declare `0 !LC GROUND`. Every other part must stay a plate (8 LDU) above the lowest of them, or `lc validate` warns `ground-clearance`. `ldraw_measure.py clearance SLUG [between | X0 X1 Z0 Z1]` gives every other part's height above that floor from its triangles, over the whole model or a region.
 
-`ldraw_measure.py balance-motion SLUG` turns each declared submodel through its range and reports where the centre of gravity comes closest to the edge of the floor contacts. Both `lc validate` checks compare oriented bounding boxes, so they over-report around round parts. Treat a warning as a place to look in a viewer, not as proof.
+`lc check SLUG --only balance-motion` turns each declared submodel through its range and reports where the centre of gravity comes closest to the edge of the floor contacts. Both `lc validate` checks compare oriented bounding boxes, so they over-report around round parts. Treat a warning as a place to look in a viewer, not as proof.
 
 ## How a part comes in
 

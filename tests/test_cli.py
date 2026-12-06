@@ -53,8 +53,10 @@ def test_new_from_copies_the_base_model_and_records_it(tmp_path):
     base = root / "models" / "tank-1"
     (base / "model.mpd").write_text("0 FILE main.ldr\n0 탱크\n1 4 0 0 0 1 0 0 0 1 0 0 0 1 3001.dat\n")
     (base / "missions.yaml").write_text("# base missions\n[]\n")
+    (base / "findings.yaml").write_text("# base findings\n[]\n")
     assert run(root, "new", "tank", "--from", "tank-1") == 0
     d = root / "models" / "tank-2"
+    assert (d / "findings.yaml").is_file() and (d / "findings.yaml").read_text() == "# base findings\n[]\n"
     meta = yaml.safe_load((d / "model.yaml").read_text(encoding="utf-8"))
     assert meta["name"] == "탱크 2호" and meta["based_on"] == "tank-1"
     assert "3001.dat" in (d / "model.mpd").read_text() and (d / "missions.yaml").read_text() == "# base missions\n[]\n"
