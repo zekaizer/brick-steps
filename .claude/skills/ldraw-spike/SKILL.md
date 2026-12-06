@@ -67,6 +67,7 @@ Parts turned onto a side as well as around, or sloped, need two turns at once. T
 | T or L beam on edge | `0 -1 0 0 0 -1 1 0 0` | +Z | -X | -Y (up) | 60484 or 32526 in the side (YZ) plane, holes along X, local Z arm pointing up |
 | curved panel as a leading edge | `0 0 -1 -1 0 0 0 1 0` | -Y (up) | +Z | -X | 11954 lengthwise along X, rounded edge forward and down (plane-1's wings) |
 | beam 4 down 3 back | `0 -1 0 0.6 0 0.8 -0.8 0 0.6` | (0, 0.6, -0.8) | -X | (0, 0.8, 0.6): 4 down, 3 back | a diagonal brace in the side (YZ) plane, holes along X. A beam's holes 5 apart land 80 down and 60 back of each other, both on the 20 LDU grid (a 3-4-5 triangle); its other holes fall between grid points. Tank 5's horn braces |
+| L beam down, arm forward | `0 -1 0 0 0 1 -1 0 0` | -Z | -X | +Y (down) | 32526 or 60484 in the side (YZ) plane, holes along X: the long arm (local Z) hangs down to the corner, the short arm (local X) points forward. Tank 5's outer rail mount on the drive axle |
 
 ## Part frames (measured bounding boxes)
 
@@ -79,6 +80,7 @@ Parts turned onto a side as well as around, or sloped, need two turns at once. T
 | pin 61332 / plain pin 3673 / axle pin 3749 / long pin 6558 | center. Along **X**, length 40 / 40 / 40 / 60. The kit's 2L friction pin is 61332, not 2780. The axle pin's pin end is towards local -X, its axle end towards +X (`joints` reports the other way round as pin-in-axle-hole) |
 | bush 3713 / half bush 32123b | center. Axis along **Z**, 20 / 10 long |
 | smooth axle connector 59443 | center. Axis along **Z**, 40 long (2L), 18 across: on an axle end it reaches 20 past the end |
+| cross blocks for a slide: 42003, 6536, 48989 | 42003 (1 x 3): an axle hole along X at local y -20 and pin holes along Z at y 0 and 20, so it rides on two guide axles and is fixed to a beam by an axle pin. 6536 (1 x 2): an axle hole along X at y 0 and a pin hole along Z at y 20, one guide axle. 48989 (1 x 3 with 4 pins): round holes both ways, but its pins stand 20 out along Z. Turned Rx180 the guide holes sit above the axle pin. Tank 5's rear wheel slide |
 | thin triangle beam 99773 | 10 thick (local Y). Base row along local X: axle holes at x ±40, pin holes at x -20, 0, 20; apex pin holes at (0, 0, 20) and (0, 0, 40). With the `T or L beam on edge` turn it stands in the YZ plane, base along +Z, apex up. The only 10 LDU beam in the kits: it fits between a large motor's output face and a track's links |
 | gears 32270, 18575, 46372, 32498 | center. Axis along **Z**, so a gear on an X axle needs Ry+90 or Ry-90 |
 | any wheel, gear or sprocket | its box width is not its hub width: sprocket 57519 is 36 wide at the rim and 20 at the hub. Space bushes from the hub (`ldraw_measure.py profile PART`), never from the box |
