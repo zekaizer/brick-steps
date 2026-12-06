@@ -1,0 +1,26 @@
+# SPIKE App word-block missions shown after the finished model (ADR 0003).
+# Block ids and arguments: src/lego_creator/missions.py
+# Port A is the left motor, B the right one and D the LMS-ESP32 board (model.mpd).
+# The gamepad mission needs the board running the BluePad32 LPF2 firmware and a paired gamepad (ADR 0007, spec.md).
+- title: 앞뒤로 달리기
+  goal: 앞으로 갔다가 돌아와요.
+  blocks:
+  - [when_program_starts]
+  - [set_movement_motors, A, B]
+  - [move_for, forward, 2, rotations]
+  - [move_for, backward, 2, rotations]
+  try: 2를 4로 바꾸면 어떻게 될까요?
+- title: 빙글빙글 돌기
+  goal: 제자리에서 빙글 돌아요.
+  blocks:
+  - [when_program_starts]
+  - [set_movement_motors, A, B]
+  - [repeat, 4, [[move_for, clockwise, 1, rotations], [wait, 1]]]
+  try: ↻를 ↺로 바꾸면 어디로 돌까요?
+- title: 게임패드로 운전하기
+  goal: 왼쪽 스틱은 왼쪽 궤도, 오른쪽 스틱은 오른쪽 궤도를 움직여요.
+  blocks:
+  - [when_program_starts]
+  - [set_movement_motors, A, B]
+  - [forever, [[gamepad, D], [start_moving_at, {var: 왼쪽위아래}, {var: 오른쪽위아래}]]]
+  try: 두 스틱을 똑같이 밀어서 낮은 턱을 넘어 봐요.

@@ -1,0 +1,323 @@
+0 FILE main.ldr
+0 탱크
+0 Name: main.ldr
+0 Author: Brick Steps
+0 // Axes: +X right, -Y up, -Z front. Ground at y 62. Between the frames nothing comes below y -30 (92 LDU of
+0 // clearance); the frames and the beams beside the tracks stay above y 10 (52 LDU).
+0 // Track around four sprockets per side: horn idler (y -120, z -60), drive sprocket (-80, 280), rear wheel
+0 // (0, 360), front idler (0, 0). The ground run reaches from z 0 to z 360.
+0 // The motors sit high at the rear with their outputs on the drive axle, behind the frames (z 30..250).
+0 // Every wheel axle turns in a bearing inside its wheel and in a bearing beam inside the track loop (x +-180..200),
+0 // which tie axles through the inner frames hold. Only the tie axles' bushes stand past the links (x +-198).
+0 !LC PORT A 54675 drive_left
+0 !LC PORT B 54675 drive_right
+1 322 0 -120 220 0 -1 0 1 0 0 0 0 1 32524.dat
+1 1 0 -120 160 1 0 0 0 1 0 0 0 1 6558.dat
+1 1 0 -120 280 1 0 0 0 1 0 0 0 1 6558.dat
+1 322 0 -40 220 0 -1 0 1 0 0 0 0 1 32524.dat
+1 1 0 -40 160 1 0 0 0 1 0 0 0 1 6558.dat
+1 1 0 -40 280 1 0 0 0 1 0 0 0 1 6558.dat
+0 STEP
+1 322 -40 -80 280 0 1 0 1 0 0 0 0 -1 54675.dat
+1 322 40 -80 280 0 -1 0 -1 0 0 0 0 -1 54675.dat
+0 STEP
+0 // Each frame is pinned to its motor on the top row (z 160, 200), behind the output.
+1 26 80 -60 140 0 -1 0 1 0 0 0 0 1 39794.dat
+1 0 70 -120 160 1 0 0 0 1 0 0 0 1 61332.dat
+1 0 70 -120 200 1 0 0 0 1 0 0 0 1 61332.dat
+1 26 -80 -60 140 0 -1 0 1 0 0 0 0 1 39794.dat
+1 0 -70 -120 160 1 0 0 0 1 0 0 0 1 61332.dat
+1 0 -70 -120 200 1 0 0 0 1 0 0 0 1 61332.dat
+0 // A pin in each frame's rear end (y -80, z 240) will take the tensioner's rubber band.
+1 0 90 -80 240 1 0 0 0 1 0 0 0 1 61332.dat
+1 0 -90 -80 240 1 0 0 0 1 0 0 0 1 61332.dat
+0 STEP
+0 // Two cross beams in front of the frames, pinned into their front end holes, keep the frames from spreading.
+1 0 80 -60 30 0 0 1 0 1 0 -1 0 0 61332.dat
+1 0 -80 -60 30 0 0 1 0 1 0 -1 0 0 61332.dat
+1 0 80 -100 30 0 0 1 0 1 0 -1 0 0 61332.dat
+1 0 -80 -100 30 0 0 1 0 1 0 -1 0 0 61332.dat
+0 STEP
+1 0 0 -60 20 0 0 1 1 0 0 0 1 0 40490.dat
+1 0 0 -100 20 0 0 1 1 0 0 0 1 0 40490.dat
+0 STEP
+0 // Drive axles: from inside each motor out through the tensioner arm, bushes and the sprocket to the bearing beam.
+0 // The tensioner arm (a thin triangle beam) turns freely on the axle between the motor and the track's links.
+1 14 130 -80 280 1 0 0 0 1 0 0 0 1 44294.dat
+1 16 100 -80 280 1 0 0 0 1 0 0 0 1 tensioner-r.ldr
+1 14 105 -80 280 0 0 1 0 1 0 -1 0 0 32123b.dat
+1 71 120 -80 280 0 0 1 0 1 0 -1 0 0 3713.dat
+1 14 -130 -80 280 1 0 0 0 1 0 0 0 1 44294.dat
+1 16 -100 -80 280 1 0 0 0 1 0 0 0 1 tensioner-l.ldr
+1 14 -105 -80 280 0 0 1 0 1 0 -1 0 0 32123b.dat
+1 71 -120 -80 280 0 0 1 0 1 0 -1 0 0 3713.dat
+0 STEP
+1 14 135 -80 280 0 0 1 0 1 0 -1 0 0 32123b.dat
+1 0 150 -80 280 0 0 1 0 1 0 -1 0 0 57519.dat
+1 71 170 -80 280 0 0 1 0 1 0 -1 0 0 3713.dat
+1 14 -135 -80 280 0 0 1 0 1 0 -1 0 0 32123b.dat
+1 0 -150 -80 280 0 0 1 0 1 0 -1 0 0 57519.dat
+1 71 -170 -80 280 0 0 1 0 1 0 -1 0 0 3713.dat
+0 STEP
+0 // A small rubber band from the pin in each frame's rear end (y -80, z 240) to the arm's pin above the drive axle
+0 // turns the arm so that its shoe presses up into the run from the drive sprocket down to the rear wheel, the
+0 // run that goes slack when the track runs backwards.
+1 15 105 -90 270 0 0 1 0 1 0 -1 0 0 85543.dat
+1 15 -105 -90 270 0 0 1 0 1 0 -1 0 0 85543.dat
+0 STEP
+0 // Beams below, pinned to the frames' bottom row (z 40, 80, 200, 240): a 13L carries the front idler (z 0), and
+0 // a 9L outside it on the 3L pins at z 200 and 240 reaches back to the rear wheel (z 360).
+1 0 90 0 40 1 0 0 0 1 0 0 0 1 61332.dat
+1 0 90 0 80 1 0 0 0 1 0 0 0 1 61332.dat
+1 1 100 0 200 1 0 0 0 1 0 0 0 1 6558.dat
+1 1 100 0 240 1 0 0 0 1 0 0 0 1 6558.dat
+1 0 -90 0 40 1 0 0 0 1 0 0 0 1 61332.dat
+1 0 -90 0 80 1 0 0 0 1 0 0 0 1 61332.dat
+1 1 -100 0 200 1 0 0 0 1 0 0 0 1 6558.dat
+1 1 -100 0 240 1 0 0 0 1 0 0 0 1 6558.dat
+0 STEP
+1 322 100 0 120 0 -1 0 1 0 0 0 0 1 41239.dat
+1 322 -100 0 120 0 -1 0 1 0 0 0 0 1 41239.dat
+0 STEP
+1 0 120 0 280 0 -1 0 1 0 0 0 0 1 40490.dat
+1 0 -120 0 280 0 -1 0 1 0 0 0 0 1 40490.dat
+0 STEP
+0 // Front posts: an upright 7L beam inside each outer beam at z 0, from the front idler (y 0) up to the horn
+0 // beam (y -120), closes the frame, horn beam and outer beam into a rectangle. The front idler axle turns in
+0 // the outer beam and the post, with a half bush inside the post.
+1 322 80 -60 0 0 1 0 0 0 -1 -1 0 0 32524.dat
+1 322 -80 -60 0 0 1 0 0 0 -1 -1 0 0 32524.dat
+1 14 130 0 0 1 0 0 0 1 0 0 0 1 44294.dat
+1 14 65 0 0 0 0 1 0 1 0 -1 0 0 32123b.dat
+1 14 -130 0 0 1 0 0 0 1 0 0 0 1 44294.dat
+1 14 -65 0 0 0 0 1 0 1 0 -1 0 0 32123b.dat
+0 STEP
+1 71 120 0 0 0 0 1 0 1 0 -1 0 0 3713.dat
+1 14 135 0 0 0 0 1 0 1 0 -1 0 0 32123b.dat
+1 0 150 0 0 0 0 1 0 1 0 -1 0 0 57519.dat
+1 71 170 0 0 0 0 1 0 1 0 -1 0 0 3713.dat
+1 71 -120 0 0 0 0 1 0 1 0 -1 0 0 3713.dat
+1 14 -135 0 0 0 0 1 0 1 0 -1 0 0 32123b.dat
+1 0 -150 0 0 0 0 1 0 1 0 -1 0 0 57519.dat
+1 71 -170 0 0 0 0 1 0 1 0 -1 0 0 3713.dat
+0 STEP
+0 // Rear wheel axles turn in the 9L beam (z 360); a bearing beam takes their outer end.
+1 71 150 0 360 1 0 0 0 1 0 0 0 1 32073.dat
+1 71 -150 0 360 1 0 0 0 1 0 0 0 1 32073.dat
+0 STEP
+1 14 135 0 360 0 0 1 0 1 0 -1 0 0 32123b.dat
+1 0 150 0 360 0 0 1 0 1 0 -1 0 0 57519.dat
+1 71 170 0 360 0 0 1 0 1 0 -1 0 0 3713.dat
+1 14 -135 0 360 0 0 1 0 1 0 -1 0 0 32123b.dat
+1 0 -150 0 360 0 0 1 0 1 0 -1 0 0 57519.dat
+1 71 -170 0 360 0 0 1 0 1 0 -1 0 0 3713.dat
+0 STEP
+0 STEP
+0 // Horn beams: a 9L beam inside each frame on its top row (z 40, 80) and the front post's top (z 0) reaches
+0 // forward to the horn idler.
+1 0 70 -120 0 1 0 0 0 1 0 0 0 1 61332.dat
+1 0 70 -120 40 1 0 0 0 1 0 0 0 1 61332.dat
+1 0 70 -120 80 1 0 0 0 1 0 0 0 1 61332.dat
+1 0 60 -120 20 0 -1 0 1 0 0 0 0 1 40490.dat
+1 0 -70 -120 0 1 0 0 0 1 0 0 0 1 61332.dat
+1 0 -70 -120 40 1 0 0 0 1 0 0 0 1 61332.dat
+1 0 -70 -120 80 1 0 0 0 1 0 0 0 1 61332.dat
+1 0 -60 -120 20 0 -1 0 1 0 0 0 0 1 40490.dat
+0 STEP
+0 // Horn idlers: a joiner and a bush fill the axle between the beam and the gear.
+1 14 45 -120 -60 0 0 1 0 1 0 -1 0 0 32123b.dat
+1 0 120 -120 -60 1 0 0 0 1 0 0 0 1 3707.dat
+1 4 90 -120 -60 0 0 1 0 1 0 -1 0 0 59443.dat
+1 71 120 -120 -60 0 0 1 0 1 0 -1 0 0 3713.dat
+1 14 -45 -120 -60 0 0 1 0 1 0 -1 0 0 32123b.dat
+1 0 -120 -120 -60 1 0 0 0 1 0 0 0 1 3707.dat
+1 4 -90 -120 -60 0 0 1 0 1 0 -1 0 0 59443.dat
+1 71 -120 -120 -60 0 0 1 0 1 0 -1 0 0 3713.dat
+0 STEP
+1 14 135 -120 -60 0 0 1 0 1 0 -1 0 0 32123b.dat
+1 0 150 -120 -60 0 0 1 0 1 0 -1 0 0 57519.dat
+1 71 170 -120 -60 0 0 1 0 1 0 -1 0 0 3713.dat
+1 14 -135 -120 -60 0 0 1 0 1 0 -1 0 0 32123b.dat
+1 0 -150 -120 -60 0 0 1 0 1 0 -1 0 0 57519.dat
+1 71 -170 -120 -60 0 0 1 0 1 0 -1 0 0 3713.dat
+0 STEP
+1 0 0 -140 60 0 0 1 0 1 0 -1 0 0 40490.dat
+1 0 80 -130 60 0 -1 0 1 0 0 0 0 1 61332.dat
+1 0 -80 -130 60 0 -1 0 1 0 0 0 0 1 61332.dat
+1 0 0 -140 180 0 0 1 0 1 0 -1 0 0 40490.dat
+1 0 80 -130 180 0 -1 0 1 0 0 0 0 1 61332.dat
+1 0 -80 -130 180 0 -1 0 1 0 0 0 0 1 61332.dat
+0 STEP
+1 0 60 -150 60 0 -1 0 1 0 0 0 0 1 61332.dat
+1 0 -60 -150 60 0 -1 0 1 0 0 0 0 1 61332.dat
+1 0 60 -150 180 0 -1 0 1 0 0 0 0 1 61332.dat
+1 0 -60 -150 180 0 -1 0 1 0 0 0 0 1 61332.dat
+1 14 0 -150 120 1 0 0 0 1 0 0 0 1 45601c01.dat
+0 STEP
+1 16 150 0 0 1 0 0 0 1 0 0 0 1 track.ldr
+1 16 -150 0 0 1 0 0 0 1 0 0 0 1 track.ldr
+0 STEP
+0 // Bearing beams inside each track loop (x +-180..200), clear of the links, take the outer ends of the wheel
+0 // axles: an 11L on the horn idler (y -120) and a 7L on the front idler (y 0).
+1 26 190 -120 40 0 -1 0 1 0 0 0 0 1 32525.dat
+1 26 -190 -120 40 0 -1 0 1 0 0 0 0 1 32525.dat
+1 322 190 0 60 0 -1 0 1 0 0 0 0 1 32524.dat
+1 322 -190 0 60 0 -1 0 1 0 0 0 0 1 32524.dat
+0 STEP
+0 // A 5L stands on the drive axle down to y 0, and a 5L lies on the rear wheel's axle.
+1 26 190 -40 280 0 1 0 0 0 -1 -1 0 0 32316.dat
+1 26 -190 -40 280 0 1 0 0 0 -1 -1 0 0 32316.dat
+1 26 190 0 340 0 -1 0 1 0 0 0 0 1 32316.dat
+1 26 -190 0 340 0 -1 0 1 0 0 0 0 1 32316.dat
+0 STEP
+0 // Tie axles through free holes of the frames (z 120) hold the upper and front bearing beams: a stop inside the
+0 // frame, a bush outside the beam.
+1 71 130 -120 120 1 0 0 0 1 0 0 0 1 60485.dat
+1 71 -130 -120 120 1 0 0 0 1 0 0 0 1 60485.dat
+1 0 140 0 120 1 0 0 0 1 0 0 0 1 3707.dat
+1 0 -140 0 120 1 0 0 0 1 0 0 0 1 3707.dat
+0 STEP
+1 71 60 -120 120 0 0 1 0 1 0 -1 0 0 3713.dat
+1 71 -60 -120 120 0 0 1 0 1 0 -1 0 0 3713.dat
+1 14 65 0 120 0 0 1 0 1 0 -1 0 0 32123b.dat
+1 14 -65 0 120 0 0 1 0 1 0 -1 0 0 32123b.dat
+1 71 210 -120 120 0 0 1 0 1 0 -1 0 0 3713.dat
+1 71 -210 -120 120 0 0 1 0 1 0 -1 0 0 3713.dat
+1 71 210 0 120 0 0 1 0 1 0 -1 0 0 3713.dat
+1 71 -210 0 120 0 0 1 0 1 0 -1 0 0 3713.dat
+0 STEP
+0 // Tie axles through the 9L beams (z 280, 300) hold the rear bearing beams the same way.
+1 14 150 0 280 1 0 0 0 1 0 0 0 1 44294.dat
+1 14 -150 0 280 1 0 0 0 1 0 0 0 1 44294.dat
+1 14 150 0 300 1 0 0 0 1 0 0 0 1 44294.dat
+1 14 -150 0 300 1 0 0 0 1 0 0 0 1 44294.dat
+0 STEP
+1 71 100 0 280 0 0 1 0 1 0 -1 0 0 3713.dat
+1 71 -100 0 280 0 0 1 0 1 0 -1 0 0 3713.dat
+1 71 100 0 300 0 0 1 0 1 0 -1 0 0 3713.dat
+1 71 -100 0 300 0 0 1 0 1 0 -1 0 0 3713.dat
+1 71 210 0 280 0 0 1 0 1 0 -1 0 0 3713.dat
+1 71 -210 0 280 0 0 1 0 1 0 -1 0 0 3713.dat
+1 71 210 0 300 0 0 1 0 1 0 -1 0 0 3713.dat
+1 71 -210 0 300 0 0 1 0 1 0 -1 0 0 3713.dat
+0 STEP
+0 // Board deck behind the hub: a 7L beam on each motor's top holes (x +-20, z 260 and 300) carries the
+0 // gamepad board's frame on the holes at z 280 and 360, 40 LDU behind the hub's rear face (ADR 0007).
+1 0 20 -130 260 0 -1 0 1 0 0 0 0 1 61332.dat
+1 0 20 -130 300 0 -1 0 1 0 0 0 0 1 61332.dat
+1 0 -20 -130 260 0 -1 0 1 0 0 0 0 1 61332.dat
+1 0 -20 -130 300 0 -1 0 1 0 0 0 0 1 61332.dat
+0 STEP
+1 322 20 -140 300 1 0 0 0 1 0 0 0 1 32524.dat
+1 322 -20 -140 300 1 0 0 0 1 0 0 0 1 32524.dat
+0 STEP
+1 0 20 -150 280 0 -1 0 1 0 0 0 0 1 61332.dat
+1 0 20 -150 360 0 -1 0 1 0 0 0 0 1 61332.dat
+1 0 -20 -150 280 0 -1 0 1 0 0 0 0 1 61332.dat
+1 0 -20 -150 360 0 -1 0 1 0 0 0 0 1 61332.dat
+0 STEP
+1 16 0 -160 320 0 0 1 0 1 0 -1 0 0 board.ldr
+0 STEP
+0 NOFILE
+0 FILE board.ldr
+0 게임패드 보드
+0 Name: board.ldr
+0 Author: Brick Steps (from templates/lms-esp32v2-mount.mpd)
+0 // LMS-ESP32 v2 on a 5x7 frame; its cable socket faces the rear. Frame top face is y = -10.
+0 // Axle pins: pin end in the frame, axle end through the board, bush clamps the board.
+0 !LC PORT D lms-esp32v2 remote
+1 0 0 0 0 1 0 0 0 1 0 0 0 1 64179.dat
+0 STEP
+1 19 40 -10 60 0 1 0 -1 0 0 0 0 1 3749.dat
+1 19 -40 -10 60 0 1 0 -1 0 0 0 0 1 3749.dat
+1 19 40 -10 -60 0 1 0 -1 0 0 0 0 1 3749.dat
+1 19 -40 -10 -60 0 1 0 -1 0 0 0 0 1 3749.dat
+0 STEP
+1 16 0 -10 0 1 0 0 0 1 0 0 0 1 lms-esp32v2.dat
+0 STEP
+1 71 40 -24 60 1 0 0 0 0 -1 0 1 0 3713.dat
+1 71 -40 -24 60 1 0 0 0 0 -1 0 1 0 3713.dat
+1 71 40 -24 -60 1 0 0 0 0 -1 0 1 0 3713.dat
+1 71 -40 -24 -60 1 0 0 0 0 -1 0 1 0 3713.dat
+0 STEP
+0 NOFILE
+0 FILE tensioner-r.ldr
+0 오른쪽 텐셔너
+0 Name: tensioner-r.ldr
+0 Author: Brick Steps
+0 // Origin on the drive axle, 5 LDU outside the arm. The arm turns on the axle in its pin hole; the axle pin in its
+0 // far axle hole is a shoe that slides on the links, and the plain pin above the axle takes the rubber band.
+0 !LC TURN 1 0 0 0 0 0 -10 0 tensioner
+1 14 -5 0 20 0 -1 0 0 0 -1 1 0 0 99773.dat
+0 STEP
+1 19 -0.25 0 60 -1 0 0 0 1 0 0 0 -1 3749.dat
+1 71 10 -20 20 1 0 0 0 1 0 0 0 1 3673.dat
+0 STEP
+0 NOFILE
+0 FILE tensioner-l.ldr
+0 왼쪽 텐셔너
+0 Name: tensioner-l.ldr
+0 Author: Brick Steps
+0 // Origin on the drive axle, 5 LDU outside the arm. The arm turns on the axle in its pin hole; the axle pin in its
+0 // far axle hole is a shoe that slides on the links, and the plain pin above the axle takes the rubber band.
+0 !LC TURN 1 0 0 0 0 0 -10 0 tensioner
+1 14 5 0 20 0 -1 0 0 0 -1 1 0 0 99773.dat
+0 STEP
+1 19 0.25 0 60 1 0 0 0 1 0 0 0 1 3749.dat
+1 71 -10 -20 20 1 0 0 0 1 0 0 0 1 3673.dat
+0 STEP
+0 NOFILE
+0 FILE track.ldr
+0 마름모 궤도
+0 Name: track.ldr
+0 Author: Brick Steps (generated by scripts/gen_tank_rhombus_track.py)
+0 // 42 links around a 1254.4 LDU loop, pitch 29.87
+0 !LC GROUND
+1 0 0 -168.168 -54.333 -1.00000 0 0 0 0.99315 -0.11684 0 -0.11684 -0.99315 57518.dat
+1 0 0 -164.678 -24.672 -1.00000 0 0 0 0.99315 -0.11684 0 -0.11684 -0.99315 57518.dat
+1 0 0 -161.189 4.990 -1.00000 0 0 0 0.99315 -0.11684 0 -0.11684 -0.99315 57518.dat
+1 0 0 -157.699 34.652 -1.00000 0 0 0 0.99315 -0.11684 0 -0.11684 -0.99315 57518.dat
+1 0 0 -154.209 64.313 -1.00000 0 0 0 0.99315 -0.11684 0 -0.11684 -0.99315 57518.dat
+1 0 0 -150.720 93.975 -1.00000 0 0 0 0.99315 -0.11684 0 -0.11684 -0.99315 57518.dat
+1 0 0 -147.230 123.637 -1.00000 0 0 0 0.99315 -0.11684 0 -0.11684 -0.99315 57518.dat
+1 0 0 -143.741 153.298 -1.00000 0 0 0 0.99315 -0.11684 0 -0.11684 -0.99315 57518.dat
+1 0 0 -140.251 182.960 -1.00000 0 0 0 0.99315 -0.11684 0 -0.11684 -0.99315 57518.dat
+1 0 0 -136.761 212.622 -1.00000 0 0 0 0.99315 -0.11684 0 -0.11684 -0.99315 57518.dat
+0 STEP
+1 0 0 -133.272 242.283 -1.00000 0 0 0 0.99315 -0.11684 0 -0.11684 -0.99315 57518.dat
+1 0 0 -129.782 271.945 -1.00000 0 0 0 0.97889 -0.20440 0 -0.20440 -0.97889 57518.dat
+1 0 0 -123.713 301.010 -1.00000 0 0 0 0.76923 -0.63897 0 -0.63897 -0.76923 57518.dat
+1 0 0 -104.746 323.843 -1.00000 0 0 0 0.70711 -0.70711 0 -0.70711 -0.70711 57518.dat
+1 0 0 -83.627 344.962 -1.00000 0 0 0 0.70711 -0.70711 0 -0.70711 -0.70711 57518.dat
+1 0 0 -62.509 366.080 -1.00000 0 0 0 0.70711 -0.70711 0 -0.70711 -0.70711 57518.dat
+1 0 0 -41.390 387.199 -1.00000 0 0 0 0.60507 -0.79617 0 -0.79617 -0.60507 57518.dat
+1 0 0 -17.832 405.103 -1.00000 0 0 0 0.06855 -0.99765 0 -0.99765 -0.06855 57518.dat
+1 0 0 11.495 407.118 -1.00000 0 0 0 -0.52029 -0.85399 0 -0.85399 0.52029 57518.dat
+1 0 0 36.600 391.823 -1.00000 0 0 0 -0.91799 -0.39659 0 -0.39659 0.91799 57518.dat
+0 STEP
+1 0 0 48.258 364.837 -1.00000 0 0 0 -0.99997 -0.00810 0 -0.00810 0.99997 57518.dat
+1 0 0 48.500 334.979 -1.00000 0 0 0 -1.00000 -0.00000 0 -0.00000 1.00000 57518.dat
+1 0 0 48.500 305.113 -1.00000 0 0 0 -1.00000 -0.00000 0 -0.00000 1.00000 57518.dat
+1 0 0 48.500 275.247 -1.00000 0 0 0 -1.00000 -0.00000 0 -0.00000 1.00000 57518.dat
+1 0 0 48.500 245.381 -1.00000 0 0 0 -1.00000 -0.00000 0 -0.00000 1.00000 57518.dat
+1 0 0 48.500 215.514 -1.00000 0 0 0 -1.00000 -0.00000 0 -0.00000 1.00000 57518.dat
+1 0 0 48.500 185.648 -1.00000 0 0 0 -1.00000 -0.00000 0 -0.00000 1.00000 57518.dat
+1 0 0 48.500 155.782 -1.00000 0 0 0 -1.00000 -0.00000 0 -0.00000 1.00000 57518.dat
+1 0 0 48.500 125.916 -1.00000 0 0 0 -1.00000 -0.00000 0 -0.00000 1.00000 57518.dat
+1 0 0 48.500 96.050 -1.00000 0 0 0 -1.00000 -0.00000 0 -0.00000 1.00000 57518.dat
+0 STEP
+1 0 0 48.500 66.183 -1.00000 0 0 0 -1.00000 -0.00000 0 -0.00000 1.00000 57518.dat
+1 0 0 48.500 36.317 -1.00000 0 0 0 -1.00000 -0.00000 0 -0.00000 1.00000 57518.dat
+1 0 0 48.500 6.451 -1.00000 0 0 0 -0.98218 0.18796 0 0.18796 0.98218 57518.dat
+1 0 0 42.957 -22.516 -1.00000 0 0 0 -0.70336 0.71084 0 0.71084 0.70336 57518.dat
+1 0 0 22.060 -43.192 -1.00000 0 0 0 -0.44727 0.89440 0 0.89440 0.44727 57518.dat
+1 0 0 -4.652 -56.551 -1.00000 0 0 0 -0.44721 0.89443 0 0.89443 0.44721 57518.dat
+1 0 0 -31.365 -69.907 -1.00000 0 0 0 -0.44721 0.89443 0 0.89443 0.44721 57518.dat
+1 0 0 -58.078 -83.264 -1.00000 0 0 0 -0.44721 0.89443 0 0.89443 0.44721 57518.dat
+1 0 0 -84.791 -96.620 -1.00000 0 0 0 -0.37897 0.92541 0 0.92541 0.37897 57518.dat
+1 0 0 -112.298 -107.884 -1.00000 0 0 0 0.14787 0.98901 0 0.98901 -0.14787 57518.dat
+0 STEP
+1 0 0 -141.371 -103.538 -1.00000 0 0 0 0.69197 0.72193 0 0.72193 -0.69197 57518.dat
+1 0 0 -162.593 -83.196 -1.00000 0 0 0 0.98185 0.18963 0 0.18963 -0.98185 57518.dat
+0 STEP
+0 NOFILE

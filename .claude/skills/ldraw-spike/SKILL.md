@@ -75,8 +75,10 @@ Parts turned onto a side as well as around need two turns at once. These were ch
 | plate 3020 (2x4) | top center. Body spans y 0..8 |
 | Technic beam 1xN thick (32523 3L, 32316 5L, 32524 7L, 40490 9L, 32525 11L, 41239 13L, 32278 15L) | center. Length along **Z**, hole axis along **Y** (vertical), 18 wide (X) by 20 deep (Y). Hole i (0-based) sits at z = (i − (N−1)/2)·20. Use Rz+90 for holes along X, Ry+90 for a beam along X with vertical holes |
 | axle N (3705 = 4L) | center. Along **X**, length N·20 |
-| pin 61332 / plain pin 3673 / axle pin 3749 / long pin 6558 | center. Along **X**, length 40 / 40 / 40 / 60. The kit's 2L friction pin is 61332, not 2780 |
+| pin 61332 / plain pin 3673 / axle pin 3749 / long pin 6558 | center. Along **X**, length 40 / 40 / 40 / 60. The kit's 2L friction pin is 61332, not 2780. The axle pin's pin end is towards local -X, its axle end towards +X (`joints` reports the other way round as pin-in-axle-hole) |
 | bush 3713 / half bush 32123b | center. Axis along **Z**, 20 / 10 long |
+| smooth axle connector 59443 | center. Axis along **Z**, 40 long (2L), 18 across: on an axle end it reaches 20 past the end |
+| thin triangle beam 99773 | 10 thick (local Y). Base row along local X: axle holes at x ±40, pin holes at x -20, 0, 20; apex pin holes at (0, 0, 20) and (0, 0, 40). With the `T or L beam on edge` turn it stands in the YZ plane, base along +Z, apex up. The only 10 LDU beam in the kits: it fits between a large motor's output face and a track's links |
 | gears 32270, 18575, 46372, 32498 | center. Axis along **Z**, so a gear on an X axle needs Ry+90 or Ry-90 |
 | any wheel, gear or sprocket | its box width is not its hub width: sprocket 57519 is 36 wide at the rim and 20 at the hub. Space bushes from the hub (`ldraw_measure.py profile PART`), never from the box |
 | wheels 39367p01, 56903 | center. Axis along **Z** |

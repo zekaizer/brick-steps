@@ -7,6 +7,7 @@ All notable changes to this project are recorded here. The format follows
 ## [Unreleased]
 
 ### Added
+- 탱크 5호 (draft, in the lab): tank 4 rebuilt to stay together. Every wheel is a sprocket and every wheel axle is held on both sides of its wheel, by beams hidden inside the track loops; two cross beams join the frames in front; the rear wheel moves behind the drive sprocket, so the ground run grows from 200 to 360 LDU and the tank no longer tips back; a rubber band presses a shoe on a thin arm, inside the track, into the run behind each drive sprocket that goes slack when the track runs backwards. 42 links a side.
 - The `게임패드` My Block also sets `L2` and `R2` to 0 or 1 while the triggers are pressed. Download a gamepad mission's project again to get them.
 
 ### Changed
