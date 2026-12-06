@@ -193,6 +193,20 @@ def test_rotations_match_the_ldraw_spike_tables():
     assert table == ROTATIONS
 
 
+def test_an_l_beam_stands_with_its_short_arm_forward_along_the_bottom():
+    # 3 x 5 L-beam: long arm down from (y -80) to the corner (y 0), short arm forward (-Z) at y 0.
+    assert "L beam down, arm forward" in ROTATIONS
+    report = measure.place_report(measure.model_text("tank-5"), "32526", hole=hole("32526", 0, 0, 80),
+                                  at=(190, 0, 280), axis="X", rot="L beam down, arm forward", color="15")
+    [line] = [line for _, line in report["placements"]]
+    assert line == "1 15 190 -80 280 0 -1 0 0 0 1 -1 0 0 32526.dat"
+    first = measure.place_report(measure.model_text("tank-5"), "32526", hole=hole("32526", 0, 0, 0),
+                                 at=(190, -80, 280), axis="X", rot="L beam down, arm forward", color="15")
+    tip = measure.place_report(measure.model_text("tank-5"), "32526", hole=hole("32526", 40, 0, 80),
+                               at=(190, 0, 240), axis="X", rot="L beam down, arm forward", color="15")
+    assert [line for _, line in first["placements"]] == [line] == [line for _, line in tip["placements"]]
+
+
 def test_a_3_4_5_slope_puts_a_beam_hole_five_along_on_the_grid():
     # A brace from a hole to another 60 back and 80 down: holes 0 and 5 of a 7L beam, 100 apart.
     assert "beam 4 down 3 back" in ROTATIONS
