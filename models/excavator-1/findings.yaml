@@ -79,7 +79,7 @@
   findings:
     gears/idle 32498: 2
 - reason: >-
-    The LMS-ESP32 board's LPUP cable has no published length (ldraw-spike references/spike-parts.md, Cable
+    Not shown to be fine: an open question for the real build. The LMS-ESP32 board's LPUP cable has no published length (ldraw-spike references/spike-parts.md, Cable
     lengths). The report asks for at least 178 LDU (71 mm) from the board's origin to port D on the hub's front
     face; that the board's cable has to reach D is in spec.md's open question "Cables through the slewing ring".
   findings:

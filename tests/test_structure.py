@@ -178,6 +178,15 @@ def test_tank_5s_bearing_beams_and_slide_blocks_are_held():
     assert analyse(real("tank-5")).free == []
 
 
+def test_tank_5_without_a_horn_tie_axle_lets_that_bearing_beam_turn_about_the_horn_axle():
+    tie_axle = "1 71 130 -120 120 1 0 0 0 1 0 0 0 1 60485.dat\n"
+    text = real("tank-5")
+    assert text.count(tie_axle) == 1
+    [free] = analyse(text.replace(tie_axle, "")).free
+    assert [b.split("#")[0] for b in free.bodies] == ["32525"]
+    assert (free.count, free.turns, str(free.line)) == (1, True, "X at y -120 z -60")
+
+
 def test_plane_1s_fin_fillers_each_turn_on_their_one_long_pin():
     # spec.md (plane-1), Fin fillers: each H-beam hangs on one long pin on the fore-and-aft line at x ±140, y -110.
     m = analyse(real("plane-1"))

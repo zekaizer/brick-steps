@@ -67,7 +67,7 @@
     gears/idle turret.ldr/18938: 1
     gears/idle turret.ldr/46372: 1
 - reason: >-
-    The LMS-ESP32 board's LPUP cable has no published length (ldraw-spike references/spike-parts.md, Cable
+    Not shown to be fine: an open question for the real build. The LMS-ESP32 board's LPUP cable has no published length (ldraw-spike references/spike-parts.md, Cable
     lengths). The report asks for at least 381 LDU (152 mm) from the board's origin at (0, -100, 410) to port D
     around the hub; whether the cable reaches port D is the "Cable" open question in spec.md.
   findings:

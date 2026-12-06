@@ -7,7 +7,7 @@
     validate/quantity-unknown 57518: 1
     validate/quantity-unknown 57519: 1
 - reason: >-
-    The axle connectors on the 9L tie axles (y -120, z 120) and the half bushes on the 8L tie axles (y 0, z 120)
+    Not shown to be fine: an open question for the real build. The axle connectors on the 9L tie axles (y -120, z 120) and the half bushes on the 8L tie axles (y 0, z 120)
     go on each axle's inner end from the middle of the hull, but the insertion check slides them 210 LDU from the
     far side, through the opposite frame. Between the two connectors (x -30..30, y -129..-111, z 112..128) and
     between the two half bushes (x -60..60, y -9..9, z 111..129) no part's box enters; whether fingers reach is
@@ -42,7 +42,7 @@
   findings:
     overlap/candidate 32524 track.ldr/57518: 4
 - reason: >-
-    The LMS-ESP32 board's LPUP cable has no published length; the report asks for at least 229 LDU (92 mm) from
+    Not shown to be fine: an open question for the real build. The LMS-ESP32 board's LPUP cable has no published length; the report asks for at least 229 LDU (92 mm) from
     the board to port D around the hub. spec.md's open questions list it as for tank 4, whose "Board cable"
     question asks to check its length.
   findings:
