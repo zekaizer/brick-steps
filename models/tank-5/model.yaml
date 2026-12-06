@@ -8,7 +8,7 @@ kits:
   tank-tracks: 1
   lms-esp32v2: 1
 status: draft
-version: 2
+version: 3
 created: '2026-12-06'
 revisions:
 - version: 1
@@ -18,5 +18,9 @@ revisions:
   date: '2026-12-06'
   note: A 3-4-5 brace from each front post to the horn idler's axle makes a triangle
     with the horn beam and the post.
+- version: 3
+  date: '2026-12-06'
+  note: A bush fills the gap between the horn beam and its brace on the horn idler's
+    axle.
 story:
   intro: 탱크 5호는 바퀴를 양쪽에서 꽉 잡아서 궤도가 잘 안 빠지고, 길어진 궤도로 뒤로 넘어지지 않아요.
