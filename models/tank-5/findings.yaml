@@ -21,7 +21,7 @@
 - reason: >-
     The rear 5L beams meet the link under the rear sprocket (z 384..416) only as boxes: no vertex of either part
     lies inside the other's own box, and their nearest surfaces are 13.8 LDU apart for the carriage's inner 5L
-    (x ±110..130) and 18.2 LDU for the rear bearing beam (x ±180..200), vertex to face from the placed triangles.
+    (x ±110..130) and for the rear bearing beam (x ±170..190) alike, vertex to face from the placed triangles.
     `tracks` finds no part in a tread band.
   findings:
     overlap/candidate 32316 track.ldr/57518: 2
