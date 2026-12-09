@@ -53,3 +53,13 @@
     carriage is not drawn (spec.md, Open questions, "Tension").
   findings:
     overlap/candidate 42003 85543: 2
+- reason: >-
+    Not shown to be fine: an open question for the real build. The front idler's outer bearing beam (7L 32524,
+    x ±180..200) sits only on the idler's axle (y 0, z 0) and the 8L tie axle (y 0, z 120), and the horn
+    idler's (11L 32525) only on the idler's axle (y -120, z -60) and the 9L tie axle (y -120, z 120). Without
+    the idler's axle each beam turns about its tie axle, so it holds the outer end of the axle along Z and not
+    along Y; the inner bearings hold it both ways. How far the idlers tilt up and down is spec.md's open
+    question "Bearing beams".
+  findings:
+    bearings/one-way 57519 32524: 2
+    bearings/one-way 57519 32525: 2

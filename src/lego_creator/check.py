@@ -410,6 +410,18 @@ def _play(model: Model, out: Out) -> None:
     out.add(summary)
 
 
+def _bearings(model: Model, out: Out) -> None:
+    from . import structure
+
+    b = structure.bearings(model.bodies)
+    for w in b.one_way:
+        out.add(f"{w.wheel}  {_axis(w.side)} side held along {_axis(w.along).lstrip('+-')} only by "
+                f"{' '.join(w.bearings)}; free along {_axis(w.free).lstrip('+-')}", "one-way", w.wheel, w.bearings[0])
+        for part in w.bearings[1:]:
+            out.also("one-way", w.wheel, part)
+    out.add(f"{b.wheels} wheel(s), {b.bearings} bearing(s), {len(b.one_way)} side(s) held one way only")
+
+
 def _gears(model: Model, out: Out) -> None:
     r = joints.gear_report(model.joint_model, model.structure)
     for a, b, kind, error in r.meshes:
@@ -518,6 +530,7 @@ CHECKS: dict[str, Check] = {
     "joints": Check(_joints),
     "mechanisms": Check(_mechanisms),
     "play": Check(_play),
+    "bearings": Check(_bearings),
     "gears": Check(_gears),
     "tracks": Check(_tracks),
     "cables": Check(_cables),

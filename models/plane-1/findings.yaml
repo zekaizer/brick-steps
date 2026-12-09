@@ -95,3 +95,11 @@
   findings:
     play/lever wheel.ldr/56903 60484: 2
     play/lever wheel.ldr/56903 32526: 1
+- reason: >-
+    Not shown to be fine: an open question for the real build. The rear gun T-beam 60484 (z -150..-130) hangs
+    on one friction pin 61332 in the nose frame's rear end wall at x 0, y 10, straight below the gun axle at
+    y 50. Without the gun axle it turns about that pin, so behind the lower bevel gear it holds the axle up and
+    down (Y) and not sideways (X); whether the pin's friction holds it is spec.md's open question "Rear gun
+    T-beam".
+  findings:
+    bearings/one-way 32270 60484: 1

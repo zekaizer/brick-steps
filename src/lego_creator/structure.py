@@ -142,6 +142,24 @@ class Lever:
     total: float  # with every joint with play at c
 
 
+@dataclass(frozen=True)
+class OneWay:
+    """The bearings on one side of a wheel that together hold its axle along one line across it only."""
+
+    wheel: str
+    side: tuple[float, float, float]  # unit, along the axle from the wheel's centre to that side
+    bearings: tuple[str, ...]  # the part of each bearing that the wheel's body turns in or on
+    along: tuple[float, float, float]  # the one direction across the axle they hold
+    free: tuple[float, float, float]  # the direction across the axle their holes move in without the wheel's body
+
+
+@dataclass
+class Bearings:
+    one_way: list[OneWay]
+    wheels: int
+    bearings: int  # joints with play between a wheel's body and another body that holds it some way across
+
+
 def _part(node: str) -> str:
     return node.removesuffix(":output")
 
@@ -459,8 +477,9 @@ def _line(point: np.ndarray, d: np.ndarray) -> Line:
                 tuple(float(x) + 0.0 for x in np.round(d, 9)))  # type: ignore[arg-type]
 
 
-def play(s: Bodies) -> list[Lever]:
-    """The lever of every wheel, gear and sprocket whose body turns on joints of one direction (ADR 0008)."""
+def _wheels(s: Bodies) -> list[tuple[int, str, np.ndarray]]:
+    """Every wheel, gear and sprocket whose body turns on joints of one direction, one per place: its body, its label
+    and that direction."""
     directions: dict[int, set[tuple[float, ...]]] = defaultdict(set)
     for link in s.links:
         if link.joint.kind not in LOCKED:
@@ -474,7 +493,28 @@ def play(s: Bodies) -> list[Lever]:
         for n in body.nodes:
             if n in s.model.parts and s.model.parts[n].part in WHEELS:
                 at.setdefault(s.model.parts[n].pos, n)
-        wheels += [(b, n, np.array(pos) / UNIT, _across(np.array(next(iter(directions[b]))))) for pos, n in at.items()]
+        wheels += [(b, n, np.array(next(iter(directions[b])))) for n in at.values()]
+    return wheels
+
+
+def _drawn(link: Link) -> list[Row]:
+    """`rows(link)`, with a slide held where it is drawn."""
+    return rows(link) + ([Row(link.a, link.b, link.direction, link.point)] if link.slides else [])
+
+
+def _held_turns(s: Bodies) -> list[Row]:
+    """Each declared turn held where it is drawn: the links across its boundary do not turn."""
+    held = []
+    for motion in s.declared:
+        if motion.kind == "turn":
+            inside = {k for k, body in enumerate(s.bodies) if any(_part(n) in motion.parts for n in body.nodes)}
+            held += [Row(lk.a, lk.b, lk.direction) for lk in s.links if (lk.a in inside) != (lk.b in inside)]
+    return held
+
+
+def play(s: Bodies) -> list[Lever]:
+    """The lever of every wheel, gear and sprocket whose body turns on joints of one direction (ADR 0008)."""
+    wheels = [(b, n, np.array(s.model.parts[n].pos) / UNIT, _across(d)) for b, n, d in _wheels(s)]
     if not wheels:
         return []
     t = Twists(s.bodies, s.fixed)
@@ -490,11 +530,8 @@ def play(s: Bodies) -> list[Lever]:
                 loose += [Row(a, b, e, q) for e in _across(d)]
                 owner += [n, n]
         else:
-            held += rows(link) + ([Row(a, b, d, p)] if link.slides else [])
-    for motion in s.declared:
-        if motion.kind == "turn":
-            inside = {k for k, body in enumerate(s.bodies) if any(_part(n) in motion.parts for n in body.nodes)}
-            held += [Row(lk.a, lk.b, lk.direction) for lk in s.links if (lk.a in inside) != (lk.b in inside)]
+            held += _drawn(link)
+    held += _held_turns(s)
     a_eq, a_loose = t.sparse(held), t.sparse(loose)
     a_ub = stack([a_loose, -a_loose]) if loose else None
     of = np.array(owner, dtype=int)
@@ -534,3 +571,75 @@ def play(s: Bodies) -> list[Lever]:
                     lever, joint, direction = x, s.links[n].joint, e
         out.append(Lever(wheel, lever, joint, tuple(float(x) for x in direction), total))  # type: ignore[arg-type]
     return out
+
+
+def bearings(s: Bodies) -> Bearings:
+    """For every wheel, gear and sprocket that `play` measures, the sides of it whose bearings hold its axle along one
+    line across it only. A bearing is a body joined to the wheel's body by a joint with play. Without the wheel's body,
+    every other joint held as `mechanisms` holds it and declared turns and slides held where drawn, a bearing whose
+    hole stays put holds the axle both ways, one whose hole moves along one line holds it square to that line, and
+    one whose hole moves both ways is carried on the axle and holds nothing. A side with no bearing is left to `play`.
+    """
+    wheels = _wheels(s)
+    if not wheels:
+        return Bearings([], 0, 0)
+    t = Twists(s.bodies, s.fixed)
+    held = [r for link in s.links for r in _drawn(link)] + _held_turns(s)
+    a_all, ends = t.sparse(held), np.array([(r.a, r.b) for r in held])
+    holes: dict[int, list[tuple[str, float, np.ndarray]]] = {}  # wheel's body -> (part, middle along the axle, holds)
+    out = []
+    for b, wheel, d in wheels:
+        i = int(np.argmax(np.abs(d)))
+        e = np.array(_across(d))
+        if b not in holes:
+            a_eq = a_all[np.flatnonzero((ends != b).all(axis=1))]
+            holes[b] = []
+            for link in s.links:
+                if link.joint.kind not in CLEARANCE or b not in (link.a, link.b):
+                    continue
+                o, part = (link.b, link.joint.b) if link.a == b else (link.a, link.joint.a)
+                mid = sum(link.joint.span) / 2
+                p = link.point.copy()
+                p[i] = mid / UNIT
+                way = np.eye(2) if o == s.fixed else _holds(a_eq, t.matrix([Row(o, -1, x, p) for x in e]))
+                if way.shape[1]:
+                    holes[b].append((part, mid, way))
+        centre = s.model.parts[wheel].pos[i]
+        for sign in (-1.0, 1.0):
+            here = [(part, way) for part, mid, way in holes[b] if (mid - centre) * sign > 0]
+            if not here:
+                continue
+            u, sv, _ = np.linalg.svd(np.hstack([way for _, way in here]))
+            if np.sum(sv > ROUNDING) < 2:
+                out.append(OneWay(wheel, tuple(float(x) + 0.0 for x in sign * d),  # type: ignore[arg-type]
+                                  tuple(dict.fromkeys(part for part, _ in here)),
+                                  _direction(u[:, 0] @ e), _direction(u[:, 1] @ e)))
+    return Bearings(out, len(wheels), sum(len(h) for h in holes.values()))
+
+
+def _holds(a_eq: csr_array, g: np.ndarray) -> np.ndarray:
+    """The directions across the axle that a hole whose velocity is `g` (two rows across the axle) cannot move along
+    while `a_eq` holds: both (the identity), the one square to the line it moves along, or none (two columns, one
+    or none)."""
+    def most(c: np.ndarray) -> np.ndarray:
+        """The hole's velocity furthest along c, each of its two components within 1."""
+        r = linprog(-(c @ g), A_ub=np.vstack([g, -g]), b_ub=np.ones(4), A_eq=a_eq, b_eq=np.zeros(a_eq.shape[0]),
+                    bounds=(None, None), method="highs")
+        if r.status != 0:
+            raise RuntimeError(f"bearings: {r.message}")
+        return g @ r.x
+
+    v = most(np.array([1.0, 0.0]))
+    if np.linalg.norm(v) <= ROUNDING:
+        v = most(np.array([0.0, 1.0]))
+    if np.linalg.norm(v) <= ROUNDING:
+        return np.eye(2)
+    n = np.array([-v[1], v[0]]) / np.linalg.norm(v)
+    return np.zeros((2, 0)) if n @ most(n) > ROUNDING else n.reshape(2, 1)
+
+
+def _direction(v: np.ndarray) -> tuple[float, float, float]:
+    """`v` turned so that its largest component is positive, as `_line` turns a line's direction."""
+    if v[int(np.argmax(np.abs(v)))] < 0:
+        v = -v
+    return tuple(float(x) + 0.0 for x in np.round(v, 9))  # type: ignore[return-value]

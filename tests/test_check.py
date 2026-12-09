@@ -12,7 +12,7 @@ from lego_creator.cli import main
 ROOT = Path(__file__).resolve().parents[1]
 FIXTURE_LIB = Path(__file__).parent / "fixtures" / "ldraw"
 CHECKS = ["validate", "insertions", "pins", "overlap", "axles", "assembly", "balance", "balance-motion", "steps",
-          "clearance", "access", "joints", "mechanisms", "play", "gears", "tracks", "cables"]
+          "clearance", "access", "joints", "mechanisms", "play", "bearings", "gears", "tracks", "cables"]
 needs_ldraw = pytest.mark.skipif(not (ROOT / "ldraw" / "parts" / "3001.dat").is_file(),
                                  reason="LDraw library not fetched")
 
@@ -272,12 +272,15 @@ def test_mechanisms_names_a_free_motion_and_a_declared_turn_that_is_blocked(tmp_
     assert "not accepted  mechanisms/blocked lid.ldr" in kept
 
 
+# A hub with a 5 x 7 frame under it on two friction pins, at x -60 and 20.
+HUB = [f"0 0 0 0 {I} 45601.dat", f"0 -20 10 -40 {I} 64179.dat", *(f"0 {x} 0 -100 {UP} 61332.dat" for x in (-60, 20))]
+GEAR_Y = "1 0 0 0 0 -1 0 1 0"  # a gear's axle hole along Y
+
+
 def wheel(arm: int, pins: int = 2) -> str:
-    """A hub with a 5 x 7 frame under it on `pins` friction pins, and a 12-tooth gear on a 6L axle that turns in
-    the frame's pin hole at x 20, z -60 (y 0..20), `arm` beyond that hole's lower face."""
-    frame = [f"0 0 0 0 {I} 45601.dat", f"0 -20 10 -40 {I} 64179.dat",
-             *(f"0 {x} 0 -100 {UP} 61332.dat" for x in (-60, 20)[:pins])]
-    return model(frame + [f"0 20 50 -60 {UP} 3706.dat", f"0 20 {20 + arm} -60 1 0 0 0 0 -1 0 1 0 32270.dat"])
+    """`HUB` on `pins` of its pins, and a 12-tooth gear on a 6L axle that turns in the frame's pin hole at x 20,
+    z -60 (y 0..20), `arm` beyond that hole's lower face."""
+    return model(HUB[:2 + pins] + [f"0 20 50 -60 {UP} 3706.dat", f"0 20 {20 + arm} -60 {GEAR_Y} 32270.dat"])
 
 
 @needs_ldraw
@@ -309,6 +312,31 @@ def test_play_reports_a_wheel_on_a_part_that_turns_freely_without_a_finding(tmp_
                    "0 wheel(s) measured, 0 with a lever of 2.5 c or more, 1 free to move"]
 
 
+def tied(*ties: int) -> str:
+    """`HUB` and a 12-tooth gear on a 4L axle that turns in the frame's hole at x 20, z -60 (y 0..20) and in a 7L
+    beam along Z at y 40..60 beyond the gear, with a 3L tie axle from the frame's hole at x 20 to that beam's at
+    each z of `ties`."""
+    axle = [f"0 20 30 -60 {UP} 3705.dat", f"0 20 30 -60 {GEAR_Y} 32270.dat", f"0 20 50 -40 {I} 32524.dat"]
+    return model(HUB + axle + [f"0 20 30 {z} {UP} 4519.dat" for z in ties])
+
+
+@needs_ldraw
+def test_bearings_names_the_side_of_a_wheel_held_one_way(tmp_path):
+    path = tmp_path / "one-way.mpd"
+    path.write_text(tied(-20))
+    out = report(path, "bearings", tmp_path / "one-way", exit=1)
+    assert out == ["32270#5  +Y side held along Z only by 32524#6; free along X",
+                   "1 wheel(s), 2 bearing(s), 1 side(s) held one way only"]
+    assert "not accepted  bearings/one-way 32270 32524" in (tmp_path / "one-way" / "findings.txt").read_text()
+
+
+@needs_ldraw
+def test_bearings_finds_nothing_when_the_outer_beam_has_a_second_tie(tmp_path):
+    path = tmp_path / "two-ties.mpd"
+    path.write_text(tied(-20, 20))
+    assert report(path, "bearings", tmp_path / "two-ties") == ["1 wheel(s), 2 bearing(s), 0 side(s) held one way only"]
+
+
 def loaded(tmp_path: Path, *args: str) -> list[str]:
     """Which of numpy and scipy an `lc` run in its own process imports, on the empty model x-1."""
     tmp_path.mkdir()
@@ -321,4 +349,4 @@ def loaded(tmp_path: Path, *args: str) -> list[str]:
 
 def test_validate_does_not_load_numpy_or_scipy(tmp_path):
     assert loaded(tmp_path / "validate", "validate", "x-1") == []
-    assert loaded(tmp_path / "check", "check", "x-1", "--only", "mechanisms,play") == ["numpy", "scipy"]
+    assert loaded(tmp_path / "check", "check", "x-1", "--only", "mechanisms,play,bearings") == ["numpy", "scipy"]

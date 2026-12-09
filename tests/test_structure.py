@@ -276,6 +276,76 @@ def test_a_wheel_on_a_frame_that_turns_on_one_pin_moves_without_bound():
     assert math.isinf(lv.lever) and lv.joint is None
 
 
+# Bearings. The 12-tooth gear turns on a 4L axle in the frame's hole at x 20, z -60 (y 0..20) and, beyond the gear, in
+# a 7L beam along Z at y 40..60 (holes z -100..20). The frame holds its hole both ways across the axle.
+
+GEARED = [f"0 20 30 -60 {UP} 3705.dat", f"0 20 30 -60 {GEAR_Y} 32270.dat"]
+OUTER = f"0 20 50 -40 {I} 32524.dat"
+
+
+def tie(z):
+    """A 3L axle from the frame's hole at x 20, `z` to the outer beam's."""
+    return f"0 20 30 {z} {UP} 4519.dat"
+
+
+def one_way(text):
+    """`bearings` on `text`: each side held one way as (wheel, side, bearings, along, free), and the counts."""
+    m = joints.load(text, SHAPES)
+    got = structure.bearings(structure.bodies(m, *joints.find_joints(m)))
+
+    def r(v):
+        return tuple(round(x, 6) + 0.0 for x in v)
+
+    return [(w.wheel, r(w.side), w.bearings, r(w.along), r(w.free)) for w in got.one_way], got.wheels, got.bearings
+
+
+def test_a_beam_on_the_wheel_axle_and_one_tie_axle_holds_it_only_along_the_line_between_them():
+    # Without the wheel's axle the outer beam turns about the tie axle at z -20, so its hole at z -60 moves along X.
+    assert one_way(model(*HUB, *hub_pins(), *GEARED, OUTER, tie(-20))) == (
+        [("32270#5", (0.0, 1.0, 0.0), ("32524#6",), (0.0, 0.0, 1.0), (1.0, 0.0, 0.0))], 1, 2)
+
+
+def test_a_second_tie_axle_on_another_line_holds_the_outer_beam_both_ways():
+    assert one_way(model(*HUB, *hub_pins(), *GEARED, OUTER, tie(-20), tie(20))) == ([], 1, 2)
+
+
+def test_a_bearing_held_one_way_beside_one_held_both_ways_on_the_same_side_is_no_finding():
+    # The gear hangs at y 80, beyond the outer beam: the frame and the outer beam are both on its -Y side.
+    assert one_way(model(*HUB, *hub_pins(), *overhung(80), OUTER, tie(-20))) == ([], 1, 2)
+
+
+def test_a_sloping_outer_beam_holds_along_the_line_to_its_tie_axle_and_is_free_square_to_it():
+    # A 7L along X at y 20..40, z 20 (holes x -80..40), pinned to the frame at x -60 and 20, holds a 2L tie axle at
+    # x -40. The outer 7L slopes from the wheel's axle (x 20, z -60) to that tie axle (x -40, z 20): holes 0 and 5,
+    # 100 LDU apart along (-0.6 0 0.8). Turning about the tie axle, its hole at the wheel moves along (0.8 0 0.6).
+    base = ["0 -20 30 20 0 0 1 0 1 0 -1 0 0 32524.dat", *(f"0 {x} 20 20 {UP} 61332.dat" for x in (-60, 20))]
+    outer = ["0 -16 50 -12 0.8 0 -0.6 0 1 0 0.6 0 0.8 32524.dat", f"0 -40 40 20 {UP} 32062.dat"]
+    assert one_way(model(*HUB, *hub_pins(), *base, *GEARED, *outer)) == (
+        [("32270#8", (0.0, 1.0, 0.0), ("32524#9",), (-0.6, 0.0, 0.8), (0.8, 0.0, 0.6))], 1, 2)
+
+
+# The bearings each real model holds one way, as `bearings` found them when it came in. tank-5 at 07c4bbe: each outer
+# bearing beam of the front and the horn idler sits on its wheel's axle and one tie axle (spec.md, Bearing beams).
+# plane-1: the rear gun T-beam hangs on one friction pin besides the gun axle (spec.md, Rear gun T-beam).
+ONE_WAY = {
+    "tank-5": [("57519#84", (1.0, 0.0, 0.0), ("32524#133",)), ("57519#88", (-1.0, 0.0, 0.0), ("32524#134",)),
+               ("57519#113", (1.0, 0.0, 0.0), ("32525#131",)), ("57519#116", (-1.0, 0.0, 0.0), ("32525#132",))],
+    "plane-1": [("32270#64", (0.0, 0.0, 1.0), ("60484#59",))],
+    "tank-1": [], "tank-2": [], "tank-3": [], "tank-4": [], "excavator-1": [],
+}
+WAYS = {"tank-5": ((0.0, 0.0, 1.0), (0.0, 1.0, 0.0)), "plane-1": ((0.0, 1.0, 0.0), (1.0, 0.0, 0.0))}
+
+
+@pytest.mark.parametrize("slug", ONE_WAY)
+def test_the_real_models_hold_these_bearings_one_way(slug):
+    text = history("07c4bbe", slug) if slug == "tank-5" else real(slug)
+    if text is None:
+        pytest.skip("07c4bbe is not in this checkout")
+    got, _, _ = one_way(text)
+    assert sorted(w[:3] for w in got) == sorted(ONE_WAY[slug])
+    assert all(w[3:] == WAYS[slug] for w in got)
+
+
 def history(rev, slug):
     """models/<slug>/model.mpd at `rev`, or None outside a git checkout that has it (a shallow clone)."""
     try:
