@@ -7,15 +7,6 @@
     validate/quantity-unknown 57518: 1
     validate/quantity-unknown 57519: 1
 - reason: >-
-    Not shown to be fine: an open question for the real build. The axle connectors on the 9L tie axles (y -120, z 120) and the half bushes on the 8L tie axles (y 0, z 120)
-    go on each axle's inner end from the middle of the hull, but the insertion check slides them 210 LDU from the
-    far side, through the opposite frame. Between the two connectors (x -30..30, y -129..-111, z 112..128) and
-    between the two half bushes (x -60..60, y -9..9, z 111..129) no part's box enters; whether fingers reach is
-    spec.md's open question "Inner stops of the tie axles".
-  findings:
-    insertions/blocked main.ldr 59443 39794: 2
-    insertions/blocked main.ldr 32123b 39794: 2
-- reason: >-
     Each motor's box reaches into its frame, but only the output boss does. `ldraw_measure.py slice 54675 Y -50
     -30.01` leaves only the boss's disc (local x and z within ±29) past local y -30, which is the frame's inner
     face (world x ±70); that disc lies at world z 251..309, behind the frame's rear end at z 250.
@@ -30,7 +21,7 @@
 - reason: >-
     The rear 5L beams meet the link under the rear sprocket (z 384..416) only as boxes: no vertex of either part
     lies inside the other's own box, and their nearest surfaces are 13.8 LDU apart for the carriage's inner 5L
-    (x ±110..130) and 18.2 LDU for the rear bearing beam (x ±180..200), vertex to face from the placed triangles.
+    (x ±110..130) and for the rear bearing beam (x ±170..190) alike, vertex to face from the placed triangles.
     `tracks` finds no part in a tread band.
   findings:
     overlap/candidate 32316 track.ldr/57518: 2
@@ -53,13 +44,3 @@
     carriage is not drawn (spec.md, Open questions, "Tension").
   findings:
     overlap/candidate 42003 85543: 2
-- reason: >-
-    Not shown to be fine: an open question for the real build. The front idler's outer bearing beam (7L 32524,
-    x ±180..200) sits only on the idler's axle (y 0, z 0) and the 8L tie axle (y 0, z 120), and the horn
-    idler's (11L 32525) only on the idler's axle (y -120, z -60) and the 9L tie axle (y -120, z 120). Without
-    the idler's axle each beam turns about its tie axle, so it holds the outer end of the axle along Z and not
-    along Y; the inner bearings hold it both ways. How far the idlers tilt up and down is spec.md's open
-    question "Bearing beams".
-  findings:
-    bearings/one-way 57519 32524: 2
-    bearings/one-way 57519 32525: 2

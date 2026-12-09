@@ -8,7 +8,7 @@ kits:
   tank-tracks: 1
   lms-esp32v2: 1
 status: ready
-version: 7
+version: 9
 created: '2026-12-06'
 revisions:
 - version: 1
@@ -37,5 +37,13 @@ revisions:
   date: '2026-12-07'
   note: Slide blocks on friction axle pins; the outer rail's rear block is held at
     two points.
+- version: 8
+  date: '2026-12-10'
+  note: The front and horn idlers' bearing beams are pinned to the frames through
+    3 x 3 connector blocks, in place of tie axles.
+- version: 9
+  date: '2026-12-10'
+  note: The drive axle's L-beam is pinned to the frame through two 5L beams, and every
+    bearing beam sits 10 LDU further in.
 story:
   intro: 탱크 5호는 바퀴를 양쪽에서 꽉 잡아서 궤도가 잘 안 빠지고, 길어진 궤도로 뒤로 넘어지지 않아요.
