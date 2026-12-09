@@ -7,8 +7,9 @@
 0 // Track around four sprockets per side: horn idler (y -120, z -60), drive sprocket (-80, 280), rear wheel
 0 // (0, 360), front idler (0, 0). The ground run reaches from z 0 to z 360.
 0 // The motors sit high at the rear with their outputs on the drive axle, behind the frames (z 30..250).
-0 // Every wheel axle turns in a bearing inside its wheel and in a bearing beam inside the track loop (x +-180..200),
-0 // which tie axles through the inner frames hold. Only the tie axles' bushes stand past the links (x +-198).
+0 // Every wheel axle turns in a bearing inside its wheel and in a bearing beam inside the track loop. The idlers'
+0 // beams (x +-170..190) are pinned to the frames through 3 x 3 connector blocks; tie axles hold the rear ones
+0 // (x +-180..200), and only their bushes stand past the links (x +-198).
 0 !LC PORT A 54675 drive_left
 0 !LC PORT B 54675 drive_right
 1 322 0 -120 220 0 -1 0 1 0 0 0 0 1 32524.dat
@@ -21,12 +22,13 @@
 1 322 -40 -80 280 0 1 0 1 0 0 0 0 -1 54675.dat
 1 322 40 -80 280 0 -1 0 -1 0 0 0 0 -1 54675.dat
 0 STEP
-0 // Each frame is pinned to its motor on the top row (z 160, 200), behind the output.
+0 // Each frame is pinned to its motor on the top row (z 160, 200), behind the output. The pin at z 160 is a 3L:
+0 // its outer end takes the 5L that the horn idler's connector block is pinned to.
 1 26 80 -60 140 0 -1 0 1 0 0 0 0 1 39794.dat
-1 0 70 -120 160 1 0 0 0 1 0 0 0 1 61332.dat
+1 1 80 -120 160 1 0 0 0 1 0 0 0 1 6558.dat
 1 0 70 -120 200 1 0 0 0 1 0 0 0 1 61332.dat
 1 26 -80 -60 140 0 -1 0 1 0 0 0 0 1 39794.dat
-1 0 -70 -120 160 1 0 0 0 1 0 0 0 1 61332.dat
+1 1 -80 -120 160 1 0 0 0 1 0 0 0 1 6558.dat
 1 0 -70 -120 200 1 0 0 0 1 0 0 0 1 61332.dat
 0 STEP
 0 // Two cross beams in front of the frames, pinned into their front end holes, keep the frames from spreading.
@@ -52,13 +54,14 @@
 1 71 -170 -80 280 0 0 1 0 1 0 -1 0 0 3713.dat
 0 STEP
 0 // Beams below, pinned to the frames' bottom row (z 40, 80, 200, 240): an 11L carries the front idler (z 0), and
-0 // a 5L outside it on the 3L pins at z 200 and 240 holds the rear wheel's slide.
+0 // a 5L outside it on the 3L pins at z 200 and 240 holds the rear wheel's slide. The pin at z 80 is a 3L too:
+0 // its outer end takes the front idler's connector block.
 1 0 90 0 40 1 0 0 0 1 0 0 0 1 61332.dat
-1 0 90 0 80 1 0 0 0 1 0 0 0 1 61332.dat
+1 1 100 0 80 1 0 0 0 1 0 0 0 1 6558.dat
 1 1 100 0 200 1 0 0 0 1 0 0 0 1 6558.dat
 1 1 100 0 240 1 0 0 0 1 0 0 0 1 6558.dat
 1 0 -90 0 40 1 0 0 0 1 0 0 0 1 61332.dat
-1 0 -90 0 80 1 0 0 0 1 0 0 0 1 61332.dat
+1 1 -100 0 80 1 0 0 0 1 0 0 0 1 6558.dat
 1 1 -100 0 200 1 0 0 0 1 0 0 0 1 6558.dat
 1 1 -100 0 240 1 0 0 0 1 0 0 0 1 6558.dat
 0 STEP
@@ -129,11 +132,11 @@
 1 71 120 0 0 0 0 1 0 1 0 -1 0 0 3713.dat
 1 14 135 0 0 0 0 1 0 1 0 -1 0 0 32123b.dat
 1 0 150 0 0 0 0 1 0 1 0 -1 0 0 57519.dat
-1 71 170 0 0 0 0 1 0 1 0 -1 0 0 3713.dat
+1 14 165 0 0 0 0 1 0 1 0 -1 0 0 32123b.dat
 1 71 -120 0 0 0 0 1 0 1 0 -1 0 0 3713.dat
 1 14 -135 0 0 0 0 1 0 1 0 -1 0 0 32123b.dat
 1 0 -150 0 0 0 0 1 0 1 0 -1 0 0 57519.dat
-1 71 -170 0 0 0 0 1 0 1 0 -1 0 0 3713.dat
+1 14 -165 0 0 0 0 1 0 1 0 -1 0 0 32123b.dat
 0 STEP
 0 // Rear wheel axles, 5L with a stop pushed in from the inside until the stop meets the carriage's 5L (z 360),
 0 // turn in it; the bearing beam inside the track takes their outer end.
@@ -170,10 +173,10 @@
 0 STEP
 1 14 135 -120 -60 0 0 1 0 1 0 -1 0 0 32123b.dat
 1 0 150 -120 -60 0 0 1 0 1 0 -1 0 0 57519.dat
-1 71 170 -120 -60 0 0 1 0 1 0 -1 0 0 3713.dat
+1 14 165 -120 -60 0 0 1 0 1 0 -1 0 0 32123b.dat
 1 14 -135 -120 -60 0 0 1 0 1 0 -1 0 0 32123b.dat
 1 0 -150 -120 -60 0 0 1 0 1 0 -1 0 0 57519.dat
-1 71 -170 -120 -60 0 0 1 0 1 0 -1 0 0 3713.dat
+1 14 -165 -120 -60 0 0 1 0 1 0 -1 0 0 32123b.dat
 0 STEP
 1 0 0 -140 60 0 0 1 0 1 0 -1 0 0 40490.dat
 1 0 80 -130 60 0 -1 0 1 0 0 0 0 1 61332.dat
@@ -191,12 +194,39 @@
 1 16 150 0 0 1 0 0 0 1 0 0 0 1 track.ldr
 1 16 -150 0 0 1 0 0 0 1 0 0 0 1 track.ldr
 0 STEP
-0 // Bearing beams inside each track loop (x +-180..200), clear of the links, take the outer ends of the wheel
-0 // axles: an 11L on the horn idler (y -120) and a 7L on the front idler (y 0).
-1 26 190 -120 40 0 -1 0 1 0 0 0 0 1 32525.dat
-1 26 -190 -120 40 0 -1 0 1 0 0 0 0 1 32525.dat
-1 322 190 0 60 0 -1 0 1 0 0 0 0 1 32524.dat
-1 322 -190 0 60 0 -1 0 1 0 0 0 0 1 32524.dat
+0 // The idlers' bearing beams are pinned to the frames, not hung on axles. On the top row a 5L goes onto the
+0 // motor's 3L pin (z 160) outside each frame, and a 3L pin at z 120 goes through it into the frame.
+1 26 100 -120 120 0 -1 0 1 0 0 0 0 1 32316.dat
+1 26 -100 -120 120 0 -1 0 1 0 0 0 0 1 32316.dat
+1 1 100 -120 120 1 0 0 0 1 0 0 0 1 6558.dat
+1 1 -100 -120 120 1 0 0 0 1 0 0 0 1 6558.dat
+1 0 110 -120 80 1 0 0 0 1 0 0 0 1 61332.dat
+1 0 -110 -120 80 1 0 0 0 1 0 0 0 1 61332.dat
+0 STEP
+0 // On the bottom row a second 3L pin goes through each 11L into the frame at z 120. A 3 x 3 connector block
+0 // then sits on the two pins of each row (z 80, 120), inside the track loop, behind the idlers' sprockets.
+1 1 100 0 120 1 0 0 0 1 0 0 0 1 6558.dat
+1 1 -100 0 120 1 0 0 0 1 0 0 0 1 6558.dat
+1 26 140 0 100 1 0 0 0 1 0 0 0 1 39793.dat
+1 26 -140 0 100 1 0 0 0 1 0 0 0 1 39793.dat
+1 26 140 -120 100 1 0 0 0 1 0 0 0 1 39793.dat
+1 26 -140 -120 100 1 0 0 0 1 0 0 0 1 39793.dat
+0 STEP
+1 0 170 0 80 1 0 0 0 1 0 0 0 1 61332.dat
+1 0 -170 0 80 1 0 0 0 1 0 0 0 1 61332.dat
+1 0 170 0 120 1 0 0 0 1 0 0 0 1 61332.dat
+1 0 -170 0 120 1 0 0 0 1 0 0 0 1 61332.dat
+1 0 170 -120 80 1 0 0 0 1 0 0 0 1 61332.dat
+1 0 -170 -120 80 1 0 0 0 1 0 0 0 1 61332.dat
+1 0 170 -120 120 1 0 0 0 1 0 0 0 1 61332.dat
+1 0 -170 -120 120 1 0 0 0 1 0 0 0 1 61332.dat
+0 STEP
+0 // Bearing beams (x +-170..190) go onto the blocks' outer pins and the idlers' axles: an 11L on the horn idler
+0 // (y -120) and a 7L on the front idler (y 0).
+1 26 180 -120 40 0 -1 0 1 0 0 0 0 1 32525.dat
+1 26 -180 -120 40 0 -1 0 1 0 0 0 0 1 32525.dat
+1 322 180 0 60 0 -1 0 1 0 0 0 0 1 32524.dat
+1 322 -180 0 60 0 -1 0 1 0 0 0 0 1 32524.dat
 0 STEP
 0 // A 3 x 5 L-beam hangs from the drive axle down to y 0, its short arm forward along the bottom, and a 5L lies
 0 // on the rear wheel's axle.
@@ -205,23 +235,7 @@
 1 26 190 0 340 0 -1 0 1 0 0 0 0 1 32316.dat
 1 26 -190 0 340 0 -1 0 1 0 0 0 0 1 32316.dat
 0 STEP
-0 // Tie axles through free holes of the frames (z 120) hold the upper and front bearing beams: a stop inside the
-0 // frame, a bush outside the beam.
-1 71 130 -120 120 1 0 0 0 1 0 0 0 1 60485.dat
-1 71 -130 -120 120 1 0 0 0 1 0 0 0 1 60485.dat
-1 0 140 0 120 1 0 0 0 1 0 0 0 1 3707.dat
-1 0 -140 0 120 1 0 0 0 1 0 0 0 1 3707.dat
-0 STEP
-1 15 50 -120 120 0 0 1 0 1 0 -1 0 0 59443.dat
-1 15 -50 -120 120 0 0 1 0 1 0 -1 0 0 59443.dat
-1 14 65 0 120 0 0 1 0 1 0 -1 0 0 32123b.dat
-1 14 -65 0 120 0 0 1 0 1 0 -1 0 0 32123b.dat
-1 71 210 -120 120 0 0 1 0 1 0 -1 0 0 3713.dat
-1 71 -210 -120 120 0 0 1 0 1 0 -1 0 0 3713.dat
-1 71 210 0 120 0 0 1 0 1 0 -1 0 0 3713.dat
-1 71 -210 0 120 0 0 1 0 1 0 -1 0 0 3713.dat
-0 STEP
-0 // Tie axles hold the rear bearing beams the same way: at z 280 through the fixed 5L, at z 300 through the
+0 // Tie axles hold the rear bearing beams: at z 280 through the fixed 5L, at z 300 through the
 0 // carriage's 5L, so the rear bearing beam slides with the carriage.
 1 14 150 0 280 1 0 0 0 1 0 0 0 1 44294.dat
 1 14 -150 0 280 1 0 0 0 1 0 0 0 1 44294.dat

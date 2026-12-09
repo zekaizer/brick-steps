@@ -179,8 +179,11 @@ def test_tank_5s_bearing_beams_and_slide_blocks_are_held():
 
 
 def test_tank_5_without_a_horn_tie_axle_lets_that_bearing_beam_turn_about_the_horn_axle():
+    # Revision 7, whose idler beams hung on tie axles; from revision 8 they are pinned through connector blocks.
     tie_axle = "1 71 130 -120 120 1 0 0 0 1 0 0 0 1 60485.dat\n"
-    text = real("tank-5")
+    text = history("07c4bbe", "tank-5")
+    if text is None:
+        pytest.skip("07c4bbe is not in this checkout")
     assert text.count(tie_axle) == 1
     [free] = analyse(text.replace(tie_axle, "")).free
     assert [b.split("#")[0] for b in free.bodies] == ["32525"]
@@ -344,6 +347,10 @@ def test_the_real_models_hold_these_bearings_one_way(slug):
     got, _, _ = one_way(text)
     assert sorted(w[:3] for w in got) == sorted(ONE_WAY[slug])
     assert all(w[3:] == WAYS[slug] for w in got)
+
+
+def test_tank_5_with_its_idler_beams_pinned_through_connector_blocks_holds_every_bearing_both_ways():
+    assert one_way(real("tank-5"))[0] == []
 
 
 def history(rev, slug):
