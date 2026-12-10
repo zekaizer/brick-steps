@@ -347,6 +347,6 @@ def loaded(tmp_path: Path, *args: str) -> list[str]:
     return out.splitlines()[-1].split()[1:]
 
 
-def test_validate_does_not_load_numpy_or_scipy(tmp_path):
-    assert loaded(tmp_path / "validate", "validate", "x-1") == []
+def test_validate_does_not_load_scipy(tmp_path):
+    assert loaded(tmp_path / "validate", "validate", "x-1") == ["numpy"]
     assert loaded(tmp_path / "check", "check", "x-1", "--only", "mechanisms,play,bearings") == ["numpy", "scipy"]

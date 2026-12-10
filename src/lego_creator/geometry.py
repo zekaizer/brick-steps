@@ -11,6 +11,8 @@ from collections.abc import Callable, Container, Iterable, Iterator, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 
+import numpy as np
+
 Vec = tuple[float, float, float]
 Matrix = tuple[Vec, Vec, Vec]  # rows; column c is where local axis c points
 Tri = tuple[Vec, ...]
@@ -99,6 +101,15 @@ def refs(text: str) -> Iterator[tuple[Vec, Matrix, str]]:
             yield tuple(v[:3]), (tuple(v[3:6]), tuple(v[6:9]), tuple(v[9:12])), t[14].strip()  # type: ignore[misc]
 
 
+def _moved(m: Matrix, t: Vec, pts: np.ndarray) -> np.ndarray:
+    """`apply` on every row of pts, shape (..., 3). Each coordinate is summed in the order `apply` sums it, so it
+    is the same float."""
+    x, y, z = pts[..., 0], pts[..., 1], pts[..., 2]
+    out = np.stack([m[i][0] * x + m[i][1] * y + m[i][2] * z + t[i] for i in range(3)], axis=-1)
+    out.setflags(write=False)  # cached and shared
+    return out
+
+
 def box(pts: Sequence[Vec]) -> Box:
     return [min(p[i] for p in pts) for i in range(3)], [max(p[i] for p in pts) for i in range(3)]
 
@@ -112,7 +123,9 @@ class Shapes:
     def __init__(self, roots: Sequence[Path]) -> None:
         self.roots = tuple(roots)
         self.points = functools.lru_cache(maxsize=None)(self._points)
+        self.points_array = functools.lru_cache(maxsize=None)(self._points_array)
         self.triangles = functools.lru_cache(maxsize=None)(self._triangles)
+        self.triangles_array = functools.lru_cache(maxsize=None)(self._triangles_array)
         self.holes = functools.lru_cache(maxsize=None)(self._holes)
         self.hole_marks = functools.lru_cache(maxsize=None)(self._hole_marks)
         self.studs = functools.lru_cache(maxsize=None)(self._studs)
@@ -134,59 +147,68 @@ class Shapes:
         return None if path is None else path.read_text(encoding="utf-8", errors="replace")
 
     def _points(self, name: str) -> tuple[Vec, ...]:
+        return tuple(map(tuple, self.points_array(name).tolist()))
+
+    def _points_array(self, name: str) -> np.ndarray:
+        """Shape (n, 3): the vertices of the part's faces, its subfiles' first."""
         text = self._text(name)
         if text is None:
-            return ()
-        out = []
-        for pos, m, child in refs(text):
-            out += [apply(m, pos, p) for p in self.points(child)]
+            return np.empty((0, 3))
+        found = [_moved(m, pos, self.points_array(child)) for pos, m, child in refs(text)]
+        own = []
         for line in text.splitlines():
             t = line.split()
             if t and t[0] in ("3", "4"):
                 v = [float(x) for x in t[2:]]
-                out += [tuple(v[i:i + 3]) for i in range(0, len(v) - 2, 3)]
-        return tuple(out)
+                own += [v[i:i + 3] for i in range(0, len(v) - 2, 3)]
+        out = np.concatenate([*found, np.array(own, dtype=float).reshape(-1, 3)])
+        out.setflags(write=False)
+        return out
 
     def _triangles(self, name: str) -> tuple[Tri, ...]:
+        return tuple(tuple(map(tuple, tri)) for tri in self.triangles_array(name).tolist())
+
+    def _triangles_array(self, name: str) -> np.ndarray:
+        """Shape (n, 3, 3): the part's faces as triangles, its subfiles' first; a quad is two."""
         text = self._text(name)
         if text is None:
-            return ()
-        out = []
-        for pos, m, child in refs(text):
-            out += [tuple(apply(m, pos, v) for v in tri) for tri in self.triangles(child)]
+            return np.empty((0, 3, 3))
+        found = [_moved(m, pos, self.triangles_array(child)) for pos, m, child in refs(text)]
+        own = []
         for line in text.splitlines():
             t = line.split()
             if t and t[0] == "3" and len(t) >= 11:
                 v = [float(x) for x in t[2:11]]
-                out.append((tuple(v[0:3]), tuple(v[3:6]), tuple(v[6:9])))
+                own.append((v[0:3], v[3:6], v[6:9]))
             elif t and t[0] == "4" and len(t) >= 14:
                 v = [float(x) for x in t[2:14]]
-                a, b, c, d = tuple(v[0:3]), tuple(v[3:6]), tuple(v[6:9]), tuple(v[9:12])
-                out += [(a, b, c), (a, c, d)]
-        return tuple(out)
+                a, b, c, d = v[0:3], v[3:6], v[6:9], v[9:12]
+                own += [(a, b, c), (a, c, d)]
+        out = np.concatenate([*found, np.array(own, dtype=float).reshape(-1, 3, 3)])
+        out.setflags(write=False)
+        return out
 
     def _box(self, name: str) -> Box:
         """In the part's own frame; raises ValueError for a part without geometry."""
-        return box(self.points(name))
+        pts = self.points_array(name)
+        if not len(pts):
+            raise ValueError(f"{name} has no geometry")
+        return pts.min(axis=0).tolist(), pts.max(axis=0).tolist()
 
     def _material(self, name: str, c: int, lj: float, lk: float, radius: float) -> tuple[tuple[float, float], ...]:
         """Spans along local axis c covered by faces that come within `radius` of the local line through (lj, lk),
         the other two local coordinates in ascending axis order."""
-        r2 = radius * radius
-        spans = sorted((lo, hi) for lo, hi, j0, j1, k0, k1, corners in self._faces(name, c)
-                       if j0 - radius <= lj <= j1 + radius and k0 - radius <= lk <= k1 + radius
-                       and any((vj - lj) ** 2 + (vk - lk) ** 2 <= r2 for vj, vk in corners))
-        return tuple(_merge(spans))
+        lo, hi, j0, j1, k0, k1, js, ks = self._faces(name, c)
+        near = (j0 - radius <= lj) & (lj <= j1 + radius) & (k0 - radius <= lk) & (lk <= k1 + radius)
+        near[near] = ((js[near] - lj) ** 2 + (ks[near] - lk) ** 2 <= radius * radius).any(axis=1)
+        return tuple(_merge(sorted(zip(lo[near].tolist(), hi[near].tolist()))))
 
-    def _faces_along(self, name: str, c: int) -> tuple:
+    def _faces_along(self, name: str, c: int) -> tuple[np.ndarray, ...]:
         """Per triangle: its span along local axis c, its bounds on the other two axes, and its corners there."""
+        tris = self.triangles_array(name)
         j, k = [x for x in range(3) if x != c]
-        out = []
-        for tri in self.triangles(name):
-            js, ks = [v[j] for v in tri], [v[k] for v in tri]
-            out.append((min(v[c] for v in tri), max(v[c] for v in tri), min(js), max(js), min(ks), max(ks),
-                        tuple(zip(js, ks))))
-        return tuple(out)
+        along, js, ks = tris[:, :, c], tris[:, :, j], tris[:, :, k]
+        return along.min(axis=1), along.max(axis=1), js.min(axis=1), js.max(axis=1), ks.min(axis=1), ks.max(axis=1), js, ks
 
     def _primitives(self, name: str, match: Callable[[str], bool]) -> Iterator[tuple[str, Matrix, Vec]]:
         """(file name, matrix, position) of every primitive `match` accepts, in the part's own frame; the walk
@@ -251,11 +273,16 @@ class Solid:
 
     @functools.cached_property
     def points(self) -> list[Vec]:
-        return [apply(self.rot, self.pos, p) for p in self.shapes.points(self.name)]
+        return list(map(tuple, self.points_array.tolist()))
+
+    @functools.cached_property
+    def points_array(self) -> np.ndarray:
+        """Shape (n, 3): the rows are `points`."""
+        return _moved(self.rot, self.pos, self.shapes.points_array(self.name))
 
     @property
     def shaped(self) -> bool:
-        return bool(self.shapes.points(self.name))
+        return len(self.shapes.points_array(self.name)) > 0
 
     @functools.cached_property
     def box(self) -> Box:
@@ -266,11 +293,21 @@ class Solid:
             lo, hi = self.shapes.box(self.name)
             return box([apply(self.rot, self.pos, (x, y, z)) for x in (lo[0], hi[0]) for y in (lo[1], hi[1])
                         for z in (lo[2], hi[2])])
-        return box(self.points)
+        return self.points_array.min(axis=0).tolist(), self.points_array.max(axis=0).tolist()
 
     @functools.cached_property
     def triangles(self) -> list[Tri]:
-        return [tuple(apply(self.rot, self.pos, v) for v in tri) for tri in self.shapes.triangles(self.name)]
+        return [tuple(map(tuple, tri)) for tri in self.triangles_array.tolist()]
+
+    @functools.cached_property
+    def triangles_array(self) -> np.ndarray:
+        """Shape (n, 3, 3): the rows are `triangles`."""
+        return _moved(self.rot, self.pos, self.shapes.triangles_array(self.name))
+
+    @functools.cached_property
+    def triangle_bounds(self) -> tuple[np.ndarray, np.ndarray]:
+        """Lowest and highest corner of each triangle, shape (n, 3) each."""
+        return self.triangles_array.min(axis=1), self.triangles_array.max(axis=1)
 
     def axis(self, column: int) -> int | None:
         """Frame axis that the part's local axis `column` points along, if it is axis-aligned."""
@@ -288,7 +325,7 @@ class Solid:
         j, k = [x for x in range(3) if x != i]
         c = next((c for c in range(3) if abs(self.rot[i][c]) == 1.0), None)
         if c is None:
-            return _spans(self.triangles, i, j, k, pj, pk, radius)
+            return _spans(self.triangles_array, i, j, k, pj, pk, radius)
         # A local axis lies along i: the part's own spans on the same local line serve every copy of the part.
         line = [0.0, 0.0, 0.0]
         line[j], line[k] = pj, pk
@@ -309,13 +346,12 @@ def _near(p: Vec, a: Vec, b: Vec, within: float = 0.5) -> bool:
     return sum((ap[i] - t * ab[i]) ** 2 for i in range(3)) <= within * within
 
 
-def _spans(tris: Iterable[Tri], i: int, j: int, k: int, pj: float, pk: float,
-           radius: float) -> list[tuple[float, float]]:
+def _spans(tris: np.ndarray, i: int, j: int, k: int, pj: float, pk: float, radius: float) -> list[tuple[float, float]]:
     """Spans along axis i of the triangles with a vertex within `radius` of the line through (pj, pk), merged
     across gaps of up to 1 LDU."""
-    r2 = radius * radius
-    return _merge(sorted((min(v[i] for v in tri), max(v[i] for v in tri)) for tri in tris
-                         if any((v[j] - pj) ** 2 + (v[k] - pk) ** 2 <= r2 for v in tri)))
+    near = ((tris[:, :, j] - pj) ** 2 + (tris[:, :, k] - pk) ** 2 <= radius * radius).any(axis=1)
+    along = tris[near][:, :, i]
+    return _merge(sorted(zip(along.min(axis=1).tolist(), along.max(axis=1).tolist())))
 
 
 def _merge(spans: Iterable[tuple[float, float]]) -> list[tuple[float, float]]:
@@ -329,25 +365,22 @@ def _merge(spans: Iterable[tuple[float, float]]) -> list[tuple[float, float]]:
     return [(lo, hi) for lo, hi in out]
 
 
-def _ray_hit(tris: Iterable[Tri], i: int, j: int, k: int, pj: float, pk: float, start: float, d: int,
-             reach: float) -> bool:
-    """Does the line along axis i through (pj, pk) cross a triangle more than 0.5 and at most `reach` from `start`
-    in direction d?"""
-    for a, b, c in tris:
-        if pj < min(a[j], b[j], c[j]) or pj > max(a[j], b[j], c[j]):
-            continue
-        if pk < min(a[k], b[k], c[k]) or pk > max(a[k], b[k], c[k]):
-            continue
-        det = (b[j] - a[j]) * (c[k] - a[k]) - (c[j] - a[j]) * (b[k] - a[k])
-        if abs(det) < 1e-9:
-            continue
-        l1 = ((pj - a[j]) * (c[k] - a[k]) - (c[j] - a[j]) * (pk - a[k])) / det
-        l2 = ((b[j] - a[j]) * (pk - a[k]) - (pj - a[j]) * (b[k] - a[k])) / det
-        if l1 < -1e-6 or l2 < -1e-6 or l1 + l2 > 1 + 1e-6:
-            continue
-        if 0.5 < (a[i] + l1 * (b[i] - a[i]) + l2 * (c[i] - a[i]) - start) * d <= reach:
-            return True
-    return False
+def _ray_hit(q: Solid, i: int, j: int, k: int, pj: float, pk: float, start: float, d: int, reach: float) -> bool:
+    """Does the line along axis i through (pj, pk) cross a triangle of q more than 0.5 and at most `reach` from
+    `start` in direction d?"""
+    lo, hi = q.triangle_bounds
+    over = np.flatnonzero((lo[:, j] <= pj) & (pj <= hi[:, j]) & (lo[:, k] <= pk) & (pk <= hi[:, k]))
+    if not len(over):
+        return False
+    a, b, c = (q.triangles_array[over, n] for n in range(3))
+    det = (b[:, j] - a[:, j]) * (c[:, k] - a[:, k]) - (c[:, j] - a[:, j]) * (b[:, k] - a[:, k])
+    flat = np.abs(det) < 1e-9
+    a, b, c, det = a[~flat], b[~flat], c[~flat], det[~flat]
+    l1 = ((pj - a[:, j]) * (c[:, k] - a[:, k]) - (c[:, j] - a[:, j]) * (pk - a[:, k])) / det
+    l2 = ((b[:, j] - a[:, j]) * (pk - a[:, k]) - (pj - a[:, j]) * (b[:, k] - a[:, k])) / det
+    outside = (l1 < -1e-6) | (l2 < -1e-6) | (l1 + l2 > 1 + 1e-6)
+    at = (a[:, i] + l1 * (b[:, i] - a[:, i]) + l2 * (c[:, i] - a[:, i]) - start) * d
+    return bool((~outside & (0.5 < at) & (at <= reach)).any())
 
 
 def first_blocker(solids: Iterable[Solid], i: int, pj: float, pk: float, start: float, d: int, *,
@@ -363,6 +396,6 @@ def first_blocker(solids: Iterable[Solid], i: int, pj: float, pk: float, start: 
             continue
         if (lo[i] if d > 0 else -hi[i]) > start * d + reach:
             continue
-        if _ray_hit(q.triangles, i, j, k, pj, pk, start, d, reach):
+        if _ray_hit(q, i, j, k, pj, pk, start, d, reach):
             return q
     return None

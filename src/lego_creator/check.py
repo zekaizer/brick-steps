@@ -70,7 +70,7 @@ class Model:
 
     @cached_property
     def bodies(self) -> Bodies:
-        from . import structure  # loads numpy and scipy, which `lc validate` and `lc site` must not (ADR 0008)
+        from . import structure  # loads scipy, which `lc validate` and `lc site` must not (ADR 0009)
 
         return structure.bodies(self.joint_model, self.structure.joints, self.structure.skipped)
 

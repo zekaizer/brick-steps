@@ -12,30 +12,24 @@ it is engaged over; every other joint is tight, and declared turns and slides ar
 is the largest move of its centre across its axle, in multiples of c, with one such joint at c and the others at
 `SNUG` c.
 
-Only this module imports numpy and scipy, and `check` imports it only when a check needs it, so `lc validate` and
-`lc site` never load them.
+Only this module imports scipy, and `check` imports it only when a check needs it, so `lc validate` and `lc site`
+never load scipy (ADR 0009).
 """
 
 from __future__ import annotations
 
 import math
-import os
+from collections import defaultdict
+from collections.abc import Iterator
+from dataclasses import dataclass
 
-# One BLAS thread: these matrices are small, and BLAS threads waiting for cores that other processes hold made one
-# null space take from 3 s to 37 s in the ADR 0008 prototype. Set before numpy loads OpenBLAS.
-os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
+import numpy as np
+from scipy.optimize import linprog
+from scipy.sparse import csr_array
+from scipy.sparse import vstack as stack
 
-from collections import defaultdict  # noqa: E402
-from collections.abc import Iterator  # noqa: E402
-from dataclasses import dataclass  # noqa: E402
-
-import numpy as np  # noqa: E402
-from scipy.optimize import linprog  # noqa: E402
-from scipy.sparse import csr_array  # noqa: E402
-from scipy.sparse import vstack as stack  # noqa: E402
-
-from .geometry import AXLES, CONNECTORS, GEARS, TOOTHED  # noqa: E402
-from .joints import AXLE_ROUND, HUBS, LOCKED, PIN_FREE, Joint, Line, Model, is_motor, output  # noqa: E402
+from .geometry import AXLES, CONNECTORS, GEARS, TOOTHED
+from .joints import AXLE_ROUND, HUBS, LOCKED, PIN_FREE, Joint, Line, Model, is_motor, output
 
 UNIT = 20.0  # LDU per stud
 SHAFT = CONNECTORS | AXLES | frozenset({"59443"})  # parts that turn with their axle: pins, axles, bushes, joiners
