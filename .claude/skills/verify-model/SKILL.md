@@ -56,7 +56,7 @@ After the summaries come the findings that are not accepted, each as its key and
 - **Exit code:** 1 on an `error` (a `validate` error), on any finding that `models/<slug>/findings.yaml` does not accept, or on a malformed `findings.yaml`; otherwise 0. A model change is done only at 0 (CLAUDE.md). An `.mpd` file target has no accepted list, so all its findings count as not accepted.
 - **Severity:** an `error` can never be accepted. A finding is something to fix or to accept with a reason. A note (parts not checked, parts without geometry, a `close` wheel pair, a cable measured from a part's origin) never fails a run. Plain information (the clearance list, balance inside, a closing track loop, a gear `mesh` or `train`) is no finding; read it in the reports.
 - **Keys:** `<check>/<kind> <part> <part>`, the part labels without their `#<n>`, so a key stays the same when parts are added or moved elsewhere in the model. A `validate` warning's parts are the names in its message, without line numbers or angles; a balance `outside` names no part.
-- **Time:** plane-1 (456 parts) takes about 13.5 s, tank-5 about 8 s.
+- **Time:** plane-1 (456 parts) takes about 3.2 s, tank-5 about 2.1 s.
 - **Six views:** `views.py` renders `front-left.png`, `front.png`, `side.png`, `top.png`, `rear.png` and `below.png` in about 20 s for plane-1. In `side.png` the model's front (-Z) points right; in `top.png` it points down.
 
 ## Look at a finding
@@ -211,3 +211,7 @@ On 2026-12-07:
 
 On 2026-12-10:
 - With `bearings` added, `lc check plane-1` ran in 13.4 to 13.5 s and `lc check tank-5` in 8.1 to 8.2 s (3 runs each; without it 13.3 to 13.4 s and 8.0 s), `bearings` itself in 0.23 s and 0.11 s. Its findings are tank-5's front and horn idler beams and plane-1's rear gun T-beam; the other five models have none (`tests/test_structure.py`).
+
+On 2026-12-11:
+- With part geometry as numpy arrays (ADR 0009) and the `tracks` check's `OUTSIDE`, `lc check plane-1` ran in 3.21 to 3.23 s and `lc check tank-5` in 2.12 to 2.13 s (3 runs each).
+- `tests/test_real_data.py` ran `lc check` on the seven models, each exiting 0.
