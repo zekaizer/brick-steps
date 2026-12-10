@@ -27,7 +27,8 @@ def test_new_scaffolds_model_directory(tmp_path):
     assert meta["kits"] == {"45678-1": 1}
     assert meta["status"] == "draft"
     assert (d / "model.mpd").read_text().startswith("0 FILE main.ldr\n")
-    assert (d / "spec.md").read_text().endswith("## Open questions\n\n## Build results\n")
+    assert [line[3:] for line in (d / "spec.md").read_text().splitlines() if line.startswith("## ")] == [
+        "Purpose", "What makes it recognisable", "Mechanism", "Load paths", "Ports", "Open questions", "Build results"]
     assert (d / "missions.yaml").exists() and not (d / "program").exists()
 
 

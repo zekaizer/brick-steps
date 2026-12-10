@@ -57,7 +57,11 @@ SPEC_TEMPLATE = """\
 
 ## Purpose
 
+## What makes it recognisable
+
 ## Mechanism
+
+## Load paths
 
 ## Ports
 
