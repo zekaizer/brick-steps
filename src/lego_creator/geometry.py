@@ -18,7 +18,10 @@ Box = tuple[list[float], list[float]]
 IDENTITY: Matrix = ((1, 0, 0), (0, 1, 0), (0, 0, 1))
 
 # Primitives whose local Y axis is the axis of a hole or a pin.
-HOLES = ("peghole", "axlehol", "axl2hole", "axl3hol", "connhol", "beamhole", "npeghol")
+HOLES = ("peghole", "axlehol", "axl2hol", "axl3hol", "connhol", "beamhole", "npeghol")
+# Primitives of an axle moulded onto a part, along their local Y: its side and its end. Not holes - axlehol8 is
+# titled "Technic Axle Perimeter" and every kit part that uses it or axleend* draws an axle with it.
+SHAFTS = ("axlehol8", "axleend")
 # Holes the library draws as plain cylinders: (position, axis letter) in the part's own frame. The 2 x 8 Technic
 # plate has seven pin holes along its centre line, the wedge belt wheel six at radius 20 every 60 degrees.
 PLAIN_HOLES: dict[str, tuple[tuple[Vec, str], ...]] = {
@@ -215,8 +218,15 @@ class Shapes:
 
     def _hole_marks(self, name: str) -> tuple[tuple[str, Matrix, Vec], ...]:
         """(file name, matrix, position) of every hole primitive in a part, in its own frame, in file order. The
-        primitive's local Y is the hole's axis."""
-        return tuple(self._primitives(name, lambda base: base.startswith(HOLES)))
+        primitive's local Y is the hole's axis. An axle moulded onto the part (SHAFTS) is left out, with the hole
+        primitives that draw its edges."""
+        marks = tuple(self._primitives(name, lambda base: base.startswith(HOLES + SHAFTS)))
+        shafts = []
+        for base, world, at in marks:
+            if base.startswith(SHAFTS):
+                ys = [p[1] for p in self.points(base)] or [0.0]
+                shafts.append(tuple(apply(world, at, (0.0, y, 0.0)) for y in (min(ys), max(ys))))
+        return tuple(m for m in marks if not m[0].startswith(SHAFTS) and not any(_near(m[2], a, b) for a, b in shafts))
 
     def _studs(self, name: str) -> tuple[tuple[Vec, Vec], ...]:
         """(base centre, unit direction it points) of every stud on a part's top, in its own frame."""
@@ -289,6 +299,14 @@ class Solid:
         mapped = ((self.pos[i] + sign * lo, self.pos[i] + sign * hi) for lo, hi in self.shapes.material(
             self.name, c, lj, lk, radius))
         return sorted((min(a, b), max(a, b)) for a, b in mapped)
+
+
+def _near(p: Vec, a: Vec, b: Vec, within: float = 0.5) -> bool:
+    """Whether p is within `within` of the segment from a to b."""
+    ab, ap = [b[i] - a[i] for i in range(3)], [p[i] - a[i] for i in range(3)]
+    length2 = sum(c * c for c in ab)
+    t = 0.0 if length2 == 0 else min(1.0, max(0.0, sum(x * y for x, y in zip(ap, ab)) / length2))
+    return sum((ap[i] - t * ab[i]) ** 2 for i in range(3)) <= within * within
 
 
 def _spans(tris: Iterable[Tri], i: int, j: int, k: int, pj: float, pk: float,
