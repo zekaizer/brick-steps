@@ -67,6 +67,7 @@ Parts turned onto a side as well as around, or sloped, need two turns at once. T
 | T or L beam on edge | `0 -1 0 0 0 -1 1 0 0` | +Z | -X | -Y (up) | 60484 or 32526 in the side (YZ) plane, holes along X, local Z arm pointing up |
 | curved panel as a leading edge | `0 0 -1 -1 0 0 0 1 0` | -Y (up) | +Z | -X | 11954 lengthwise along X, rounded edge forward and down (plane-1's wings) |
 | beam 4 down 3 back | `0 -1 0 0.6 0 0.8 -0.8 0 0.6` | (0, 0.6, -0.8) | -X | (0, 0.8, 0.6): 4 down, 3 back | a diagonal brace in the side (YZ) plane, holes along X. A beam's holes 5 apart land 80 down and 60 back of each other, both on the 20 LDU grid (a 3-4-5 triangle); its other holes fall between grid points. Tank 5's horn braces |
+| beam 3 down 4 forward | `0 -1 0 -0.8 0 0.6 -0.6 0 -0.8` | (0, -0.8, -0.6) | -X | (0, 0.6, -0.8): 3 down, 4 forward | a beam sloping forward and down in the side (YZ) plane, holes along X, square to `beam 4 down 3 back`. Excavator 1's arm, which hangs straight down when its boom is lowered 53.13° |
 | L beam down, arm forward | `0 -1 0 0 0 1 -1 0 0` | -Z | -X | +Y (down) | 32526 or 60484 in the side (YZ) plane, holes along X: the long arm (local Z) hangs down to the corner, the short arm (local X) points forward. Tank 5's outer rail mount on the drive axle |
 
 ## Part frames (measured bounding boxes)

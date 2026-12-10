@@ -7,6 +7,7 @@ All notable changes to this project are recorded here. The format follows
 ## [Unreleased]
 
 ### Added
+- `scripts/ldraw_measure.py place` knows the turn `beam 3 down 4 forward`, a beam sloping forward and down in the side plane, square to `beam 4 down 3 back`.
 - A submodel copied from another model can say so with `0 !LC SAME <slug>`, and `uv run lc validate` warns (`same-differs`) when it no longer has the lines of that model's submodel of the same name, so a fix made in one copy is not missed in the other. `uv run lc new SERIES --from SLUG` writes the line into every copied submodel. 탱크 2호's track, 탱크 3호's turret, turntable, turret motor, fenders and track, and 탱크 5호's board are declared the same as the ones they were copied from.
 - The `tracks` check of `uv run lc check SLUG` reports a part that reaches past the outer face of a track's links as `OUTSIDE` (finding `tracks/outside`), one line per kind of part on each side. Parts of a `0 !LC TURN` submodel are left out. 탱크 4호's horn idler axles (1.5 LDU) and 탱크 5호's outer guides (12 LDU) are accepted with their measurements.
 - `uv run lc built SLUG [--version N] -m "what the build showed"` records that a version of a model was really built, in `model.yaml` `builds`. `uv run lc list` shows the latest version built, `lc validate` reports a build of a version that has no revision, and `lc new` gives `spec.md` a "Build results" section, besides "What makes it recognisable" and "Load paths" for what the design steps write down first. `status: ready` publishes a model whether or not it was built.
