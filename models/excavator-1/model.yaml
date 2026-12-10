@@ -7,7 +7,7 @@ kits:
   tank-tracks: 1
   lms-esp32v2: 1
 status: ready
-version: 4
+version: 5
 created: '2026-12-01'
 revisions:
 - version: 1
@@ -29,5 +29,10 @@ revisions:
     axles with L-beam cheeks and its teeth on an axle through both, and a cab of three
     5x7 frames around the swing motor; the pivot axle also turns in the cab's right
     wall
+- version: 5
+  date: '2026-12-11'
+  note: Idlers and road wheels turn between an inner and an outer 11L beam, the outer
+    one inside the track loop and pinned to the inner one through pin joiners between
+    the wheels; the inner beam lies against the frames and ties them
 story:
   intro: 굴착기 1호는 게임패드로 궤도를 몰고 붐을 들어 올려요.
