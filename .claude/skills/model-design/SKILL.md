@@ -53,7 +53,7 @@ Finish every design session by updating the repository, in the same branch as th
 - A new measurement goes into the `ldraw-spike` tables.
 - A rule about designing goes into `docs/design-lessons.md`, in the form that file describes.
 - An unknown about this model goes into its `spec.md`.
-- A check that was done by hand twice becomes a check in `lc check` (`src/lego_creator/check.py`).
+- A check that was done by hand twice becomes a check in `lc check` (`src/lego_creator/check.py`). It lands with every model's new findings fixed, accepted or waived (`verify-model` skill, "Accept a finding").
 - A change to a model that already had a revision recorded gets `uv run lc revise <slug> -m "..."`. Changes made before the first draft is shown to the maintainer do not.
 
 When the maintainer reports how a real build went, update the lessons first: mark confirmed ones `built`, and rewrite the ones the build contradicted.

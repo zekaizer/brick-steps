@@ -89,6 +89,7 @@ A finding that you looked at and that is fine goes into `models/<slug>/findings.
 - A reason is a fact you checked, not a wish: a measurement (`ldraw_measure.py where`, `slice`, `line`), a close-up, or what `spec.md` or `docs/design-lessons.md` already established. "Should be fine" is not a reason.
 - A finding that only the real build can settle (does one pin's friction hold a part, where a rubber band hooks, how a child gets a sub-assembly on) is accepted once `spec.md` lists it under "Open questions"; its reason starts "Not shown to be fine" and names that question.
 - A defect the drawing itself shows (an axle with no stop on one side, a part with nothing to go onto, a pin in the wrong hole) is never accepted: fix the model. Until then `lc check` exits 1, and that is the right answer.
+- `tests/test_real_data.py` runs `lc check` on every model. When a defect's fix cannot be part of the same change (a new check that finds an old defect), waive its findings in that file's `WAIVED` with why the fix waits. A waiver changes the test only: `lc check` keeps exiting 1. The test fails on a finding that is not waived and on a waiver the model no longer needs.
 - Each entry needs a non-empty `reason` and `findings`; a key appears in one entry only; a count is at least 1. Anything else fails the run with the entry named.
 - `.verify/model-NAME/findings.txt` lists every finding with its status (`error`, `not accepted`, `accepted`, `note`), key and report line.
 - `lc new SERIES --from SLUG` copies `findings.yaml`; check every entry still holds for the new model.
