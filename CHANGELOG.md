@@ -21,6 +21,7 @@ All notable changes to this project are recorded here. The format follows
 - 탱크 5호: the L-beam at the drive axle's outer end is pinned to the frame too, through two beams side by side under the drive sprocket, and every bearing beam now sits 10 LDU further in (x ±170..190), so the tank is 20 LDU narrower. The rear wheel's beam still slides with its carriage on a tie axle.
 
 ### Changed
+- The `mechanisms` check of `uv run lc check` takes a pin joiner and a one-hole beam on a pin as parts that turn on their own line, like a bush, and no longer reports them as free motions.
 - 굴착기 1호: the arm is two black 9L beams that run on along the boom's last bend, so it hangs straight down when the boom is lowered, and the bucket hangs curled in on two axles through the arm's end, with 3x5 L-beams as its cheeks and its teeth on an axle through both. The cab is three 5x7 frames around the swing motor, in place of the windscreen that sat on the board's frame, and the boom's pivot axle also turns in the cab's right wall. The boom's range ends at -51°, where the bucket meets the floor 190 LDU in front of the pivot.
 - `lc check`, `lc insertions` and `lc validate` are faster on large models: the vertices and triangles of parts are numpy arrays (ADR 0009). `lc insertions` of 비행기 1호 takes 1.0 s instead of 4.1 s. Every `lc` command now loads numpy, which adds 0.1 s; scipy is still loaded only by the structure checks.
 - The `tracks` check of `lc check` tests a part's vertices against every link at once: 탱크 5호's takes 0.7 s instead of 4.9 s.
