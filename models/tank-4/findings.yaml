@@ -47,3 +47,8 @@
     9.0 c); whether it tilts under the track's pull is spec.md's open question "Idler axles".
   findings:
     play/lever 32498 40490: 2
+- reason: >-
+    Each horn idler's 8L axle 3707 ends at x ±199.5 (`ldraw_measure.py where`: box X 40..200 by its rounded end),
+    1.5 LDU or 0.6 mm past the links' outer face at x ±198.
+  findings:
+    tracks/outside 3707: 2

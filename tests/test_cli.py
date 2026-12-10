@@ -27,7 +27,8 @@ def test_new_scaffolds_model_directory(tmp_path):
     assert meta["kits"] == {"45678-1": 1}
     assert meta["status"] == "draft"
     assert (d / "model.mpd").read_text().startswith("0 FILE main.ldr\n")
-    assert (d / "spec.md").exists()
+    assert [line[3:] for line in (d / "spec.md").read_text().splitlines() if line.startswith("## ")] == [
+        "Purpose", "What makes it recognisable", "Mechanism", "Load paths", "Ports", "Open questions", "Build results"]
     assert (d / "missions.yaml").exists() and not (d / "program").exists()
 
 
@@ -63,12 +64,47 @@ def test_new_from_copies_the_base_model_and_records_it(tmp_path):
     assert run(root, "new", "tank", "--from", "nope-1") != 0
 
 
+def test_new_from_declares_the_copied_submodels_the_same_and_validate_warns_when_one_changes(tmp_path, capsys):
+    root = setup_root(tmp_path)
+    run(root, "new", "tank")
+    brick = "1 4 0 0 0 1 0 0 0 1 0 0 0 1 3001.dat\n"
+    base = root / "models" / "tank-1" / "model.mpd"
+    base.write_text(f"0 FILE main.ldr\n0 Tank\n1 16 0 0 0 1 0 0 0 1 0 0 0 1 arm.ldr\n0 NOFILE\n0 FILE arm.ldr\n0 Arm\n{brick}0 NOFILE\n")
+    run(root, "new", "tank", "--from", "tank-1")
+    assert "0 FILE arm.ldr\n0 Arm\n0 !LC SAME tank-1\n" in (root / "models" / "tank-2" / "model.mpd").read_text()
+    capsys.readouterr()
+    assert run(root, "validate", "tank-2") == 0
+    assert "same-differs" not in capsys.readouterr().out
+    base.write_text(base.read_text().replace(brick, brick.replace(" 0 0 0 1", " 0 -8 0 1", 1)))
+    assert run(root, "validate", "tank-2") == 0
+    assert "warning same-differs" in capsys.readouterr().out
+
+
 def test_revise_records_a_new_revision(tmp_path):
     root = setup_root(tmp_path)
     run(root, "new", "x")
     assert run(root, "revise", "x-1", "-m", "Brace the frame") == 0
     meta = yaml.safe_load((root / "models" / "x-1" / "model.yaml").read_text())
     assert meta["version"] == 2 and meta["revisions"][-1]["note"] == "Brace the frame"
+
+
+def test_built_records_a_real_build_and_list_shows_the_latest_version_built(tmp_path, capsys):
+    root = setup_root(tmp_path)
+    run(root, "new", "x")
+    run(root, "revise", "x-1", "-m", "Brace the frame")
+    run(root, "new", "y")
+    assert run(root, "built", "x-1", "--version", "1", "-m", "The frame bends") == 0
+    assert run(root, "built", "x-1", "-m", "The frame holds") == 0
+    meta = yaml.safe_load((root / "models" / "x-1" / "model.yaml").read_text())
+    assert [(b["version"], b["note"]) for b in meta["builds"]] == [(1, "The frame bends"), (2, "The frame holds")]
+    assert run(root, "built", "x-1", "--version", "3", "-m", "no such version") != 0
+    assert run(root, "built", "nope-1", "-m", "no such model") != 0
+    assert len(yaml.safe_load((root / "models" / "x-1" / "model.yaml").read_text())["builds"]) == 2
+    capsys.readouterr()
+    run(root, "list")
+    out = capsys.readouterr().out.splitlines()
+    at = out[0].index("BUILT")
+    assert {line.split()[0]: line[at:].split()[0] for line in out[1:]} == {"x-1": "2", "y-1": "-"}
 
 
 def test_list_shows_models_and_filters(tmp_path, capsys):

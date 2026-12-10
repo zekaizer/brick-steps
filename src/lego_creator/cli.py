@@ -20,7 +20,18 @@ from pathlib import Path
 import yaml
 
 from .bom import left, load_id_map, load_kits, to_kit_space
-from .catalog import all_metas, kit_counts, load_model, model_slug, new_meta, next_number, revise, updated
+from .catalog import (
+    all_metas,
+    built,
+    kit_counts,
+    load_model,
+    mark_same,
+    model_slug,
+    new_meta,
+    next_number,
+    revise,
+    updated,
+)
 from .check import CHECKS, Model, Repo, run
 from .export import (
     ExportEnv,
@@ -57,13 +68,19 @@ SPEC_TEMPLATE = """\
 
 ## Purpose
 
+## What makes it recognisable
+
 ## Mechanism
+
+## Load paths
 
 ## Ports
 
 Declared in `model.mpd` as `0 !LC PORT` lines; `lc validate` checks them.
 
 ## Open questions
+
+## Build results
 """
 
 MISSIONS_TEMPLATE = """\
@@ -118,7 +135,8 @@ def cmd_new(root: Path, _lib: Library, args: argparse.Namespace) -> int:
     _write_meta(d, new_meta(name, args.series, number, kits, datetime.date.today().isoformat(), args.base))
     if base:
         src = root / "models" / args.base
-        shutil.copyfile(src / "model.mpd", d / "model.mpd")
+        (d / "model.mpd").write_text(mark_same((src / "model.mpd").read_text(encoding="utf-8"), args.base),
+                                     encoding="utf-8")
         shutil.copyfile(src / "missions.yaml", d / "missions.yaml")
         if (src / "findings.yaml").is_file():
             shutil.copyfile(src / "findings.yaml", d / "findings.yaml")
@@ -141,8 +159,21 @@ def cmd_revise(root: Path, _lib: Library, args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_built(root: Path, _lib: Library, args: argparse.Namespace) -> int:
+    d = root / "models" / args.slug
+    if not (d / "model.yaml").exists():
+        return _fail(f"{args.slug}: no such model")
+    meta = yaml.safe_load((d / "model.yaml").read_text(encoding="utf-8")) or {}
+    if args.version is not None and args.version not in {r.get("version") for r in meta.get("revisions") or []}:
+        return _fail(f"{args.slug}: no revision {args.version}")
+    meta = built(meta, args.message, datetime.date.today().isoformat(), args.version)
+    _write_meta(d, meta)
+    print(f"{args.slug}: build of version {meta['builds'][-1]['version']} recorded")
+    return 0
+
+
 def cmd_list(root: Path, _lib: Library, args: argparse.Namespace) -> int:
-    rows = [("MODEL", "NAME", "STATUS", "REV", "UPDATED", "BASED ON")]
+    rows = [("MODEL", "NAME", "STATUS", "REV", "UPDATED", "BUILT", "BASED ON")]
     metas = all_metas(root)
     for slug in sorted(metas, key=lambda s: (str(metas[s].get("series", s)), int(metas[s].get("number", 0)))):
         m = metas[slug]
@@ -150,8 +181,9 @@ def cmd_list(root: Path, _lib: Library, args: argparse.Namespace) -> int:
             continue
         if args.status and m.get("status") != args.status:
             continue
+        builds = [b["version"] for b in m.get("builds") or []]
         rows.append((slug, str(m.get("name", "")), str(m.get("status", "")), str(m.get("version", "")), updated(m),
-                     str(m.get("based_on", "-"))))
+                     str(max(builds)) if builds else "-", str(m.get("based_on", "-"))))
     widths = [max(len(r[i]) for r in rows) for i in range(len(rows[0]))]
     for r in rows:
         print("  ".join(c.ljust(w) for c, w in zip(r, widths)).rstrip())
@@ -334,7 +366,14 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("-m", "--message", required=True, help="what changed, one line")
     s.set_defaults(func=cmd_revise)
 
-    s = sub.add_parser("list", help="list models with status, revision, last change and base model")
+    s = sub.add_parser("built", help="record that a version of a model was really built (version, date, note)")
+    s.add_argument("slug")
+    s.add_argument("--version", type=int, help="the version that was built (default: the current one)")
+    s.add_argument("-m", "--message", required=True, help="what the build showed, one line")
+    s.set_defaults(func=cmd_built)
+
+    s = sub.add_parser("list",
+                       help="list models with status, revision, last change, latest version built and base model")
     s.add_argument("--series")
     s.add_argument("--status")
     s.set_defaults(func=cmd_list)

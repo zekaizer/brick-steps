@@ -67,6 +67,12 @@ def test_axle_holes_drawn_with_reduced_primitives_are_holes():
     assert ((0.0, 0.0, -29.0), "Z") in dict(measure.SHAPES.holes("32013.dat"))
 
 
+def test_the_surface_between_two_holes_is_no_hole():
+    # 64179 draws npeghol9 between its holes, 20 times with nothing else on the line.
+    holes = measure.SHAPES.holes("64179.dat")
+    assert len(holes) == 20 and not [names for _, names in holes if all(n.startswith("npeghol") for n in names)]
+
+
 def test_an_axle_on_a_part_leaves_no_hole_marks():
     # What `lc check` reads: axlehol8 is the side of an axle and axleend* its end, not holes.
     assert measure.SHAPES.holes("32005.dat") == ()

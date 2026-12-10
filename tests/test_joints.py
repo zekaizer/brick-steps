@@ -206,6 +206,14 @@ def test_pin_off_the_hole_line(off, joined):
     assert bool(found) == joined
 
 
+@pytest.mark.parametrize("z, joined", [(-60, True), (-50, False)])
+def test_a_pin_between_two_holes_of_a_frame_is_no_joint(z, joined):
+    # The 5 x 7 frame's rail at x -40 has holes along Y at z -60, -20, 20 and 60. At z -50 the part file draws only
+    # the surface between holes (npeghol9), which is no hole.
+    found, _ = joints.find_joints(joints.load(model(f"0 0 0 0 {I} 64179.dat", f"0 -40 -10 {z} {UP} 61332.dat"), SHAPES))
+    assert bool(found) == joined
+
+
 @pytest.mark.parametrize("depth, joined", [(2, False), (3, True)])
 def test_pin_that_only_touches_a_part_is_no_joint(depth, joined):
     # The beam spans y -10..10; the pin's lower end reaches `depth` into it.

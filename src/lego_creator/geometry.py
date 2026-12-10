@@ -246,14 +246,16 @@ class Shapes:
         yield from walk(name, IDENTITY, (0, 0, 0))
 
     def _holes(self, name: str) -> tuple[tuple[tuple[Vec, str], tuple[str, ...]], ...]:
-        """((position, axis letter), primitive names) of every hole in a part, in its own frame."""
+        """((position, axis letter), primitive names) of every hole in a part, in its own frame. A line that only
+        `npeghol*` draws is the surface between two holes, and is left out."""
         found: dict[tuple, set[str]] = {}
         for base, world, at in self.hole_marks(name):
             axis = [abs(world[i][1]) for i in range(3)]
             found.setdefault((tuple(round(c, 1) for c in at), "XYZ"[axis.index(max(axis))]), set()).add(base)
         for at, letter in PLAIN_HOLES.get(name.replace("\\", "/").lower().rsplit("/", 1)[-1], ()):
             found.setdefault((at, letter), set()).add("cylinder")
-        return tuple((k, tuple(sorted(v))) for k, v in sorted(found.items(), key=lambda kv: (kv[0][1], kv[0][0])))
+        return tuple((k, tuple(sorted(v))) for k, v in sorted(found.items(), key=lambda kv: (kv[0][1], kv[0][0]))
+                     if not all(base.startswith("npeghol") for base in v))
 
     def _hole_marks(self, name: str) -> tuple[tuple[str, Matrix, Vec], ...]:
         """(file name, matrix, position) of every hole primitive in a part, in its own frame, in file order. The

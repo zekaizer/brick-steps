@@ -30,6 +30,7 @@ OPEN = 1.25  # neighbouring hinges further apart than this many pitches leave th
 CLOSE = 20.0  # wheel pairs whose rims are closer than this are listed
 SAMPLES = 720  # points per wrap circle when tracing the loop
 TOUCH = 2.0  # a wheel's rim within the links' inner reach plus this touches them
+PAST = 0.5  # a part that reaches this far beyond the links' outer face stands outside the track
 
 
 @dataclass(frozen=True)
@@ -57,6 +58,12 @@ class Intruder:
 
 
 @dataclass(frozen=True)
+class Outside:
+    label: str
+    past: float  # how far the part reaches beyond the links' outer face
+
+
+@dataclass(frozen=True)
 class Track:
     name: str  # submodel instance that places the links, "main" for the main model
     centre: Vec  # mean of the link hinges
@@ -68,6 +75,7 @@ class Track:
     loop: float | None  # around the wheels' wrap circles; None with fewer than two wheels
     clashes: tuple[Clash, ...]
     intruders: tuple[Intruder, ...]
+    outside: tuple[Outside, ...] = ()
 
     @property
     def slack(self) -> float | None:
@@ -80,18 +88,27 @@ def tracks(parts: Sequence[tuple[str, Solid]]) -> list[Track]:
     A wheel of a track is a round part (geometry.GEARS, axis along its local Z) whose axis is parallel to the
     link hinges, whose centre is inside the hinge loop within WHEEL_CENTRING of the links' middle plane, and
     whose rim reaches the links. Any other part with a vertex inside a link's own box is an intruder; a part
-    whose faces cross a link without a vertex inside it is missed.
+    whose faces cross a link without a vertex inside it is missed. With two or more tracks, a part that reaches
+    past the face of a track's links away from the middle of the tracks is outside it.
     """
     groups: dict[str, list[Solid]] = {}
     for instance, p in parts:
         if p.part in TREAD_PITCH:
             groups.setdefault(instance, []).append(p)
-    return [_track(instance.rstrip("/") or "main", links, [p for _, p in parts]) for instance, links in groups.items()]
+    centres = [_centre(links) for links in groups.values()]
+    middle = tuple(sum(c[i] for c in centres) / len(centres) for i in range(3)) if len(centres) > 1 else None
+    return [_track(instance.rstrip("/") or "main", links, [p for _, p in parts], middle)
+            for instance, links in groups.items()]
 
 
-def _track(name: str, links: list[Solid], parts: list[Solid]) -> Track:
+def _centre(links: list[Solid]) -> Vec:
+    return tuple(sum(link.pos[i] for link in links) / len(links) for i in range(3))  # type: ignore[return-value]
+
+
+def _track(name: str, links: list[Solid], parts: list[Solid], middle: Vec | None) -> Track:
+    """`middle` is the mean of the tracks' centres, None for a single track."""
     normal = _unit(_column(links[0], 0))
-    centre = tuple(sum(link.pos[i] for link in links) / len(links) for i in range(3))
+    centre = _centre(links)
     u, v = _basis(normal)
 
     def flat(q: Vec) -> Flat:
@@ -152,8 +169,15 @@ def _track(name: str, links: list[Solid], parts: list[Solid]) -> Track:
                 clashes.append(Clash(wheels[i].labels[0], wheels[j].labels[0], gap))
 
     own = {id(p) for p in links} | {id(p) for unit in units for _, _, p in unit}
+    side = 0.0 if middle is None else _dot(_sub(centre, middle), normal)
+    outside: tuple[Outside, ...] = ()
+    if abs(side) > 1:
+        out = math.copysign(1.0, side) * np.array(normal)
+        face = float(np.array(centre) @ out) + max(-lo[0], hi[0])
+        outside = tuple(Outside(p.label, past) for p in parts if p.part not in TREAD_PITCH and p.shaped
+                        and (past := float((p.points_array @ out).max()) - face) > PAST)
     return Track(name, centre, len(links), pitch, sum(steps) / len(steps), gaps, wheels, loop, tuple(clashes),
-                 tuple(_intruders([p for p in parts if id(p) not in own], links, lo, hi)))
+                 tuple(_intruders([p for p in parts if id(p) not in own], links, lo, hi)), outside)
 
 
 def _intruders(parts: list[Solid], links: list[Solid], lo: list[float], hi: list[float]) -> list[Intruder]:

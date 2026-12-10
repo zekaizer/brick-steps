@@ -9,6 +9,7 @@ from pathlib import Path
 import pytest
 
 from lego_creator.assembly import placements
+from lego_creator.cli import main
 from lego_creator.geometry import Shapes
 from lego_creator.tracks import tracks
 
@@ -186,6 +187,50 @@ def test_loop_around_wheels_of_different_radii():
     small = next(w for w in t.wheels if w.labels[0].startswith("4185a"))
     assert small.wrap_from == "links" and small.wrap == pytest.approx(r2, abs=0.01)
     assert t.loop == pytest.approx(expected, abs=0.05)
+
+
+# Two tracks, each 96 wide: about x 150 (outer face at x 198) and, mirrored, about x -150. Axles lie along their
+# local X and end 0.5 short of their nominal length.
+LEFT = (f"16 -150 0 0 {MIRROR} track.ldr", *(f"0 -150 {y} {z} {WHEEL} 57519.dat" for y, z, _ in TWO))
+
+
+def test_a_part_that_reaches_past_the_links_outer_face_is_outside():
+    past = f"0 130 0 0 {I} 3707.dat"  # 8L axle, x 50.5..209.5
+    inside = f"0 110 0 280 {I} 3707.dat"  # x 30.5..189.5
+    found = read(track_model(TWO, 29, parts=(*LEFT, past, inside)))
+    assert [(o.label.split("#")[0], round(o.past, 1)) for o in right(found).outside] == [("3707", 11.5)]
+    assert [t.outside for t in found if t is not right(found)] == [()]
+    assert all(t.outside == () for t in read(track_model(TWO, 29, parts=(*LEFT, inside))))
+
+
+def test_the_outer_face_is_the_one_away_from_the_other_track():
+    found = read(track_model(TWO, 29, parts=(*LEFT, f"0 -130 0 0 {I} 3707.dat")))  # x -209.5..-50.5
+    [left] = [t for t in found if t is not right(found)]
+    assert [round(o.past, 1) for o in left.outside] == [11.5] and right(found).outside == ()
+
+
+def test_a_single_track_has_no_outer_face():
+    assert read(track_model(TWO, 29, parts=(f"0 130 0 0 {I} 3707.dat",)))[0].outside == ()
+
+
+def test_lc_check_reports_a_part_outside_the_tracks_unless_it_turns(tmp_path):
+    fixed, turning = tmp_path / "fixed.mpd", tmp_path / "turning.mpd"
+    fixed.write_text(track_model(TWO, 29, parts=(*LEFT, f"0 130 0 0 {I} 3707.dat")))
+    arm = f"0 FILE arm.ldr\n0 !LC TURN 0 1 0 0 0 0 0 360 arm\n1 0 130 0 0 {I} 3707.dat\n0 NOFILE\n"
+    turning.write_text(track_model(TWO, 29, parts=(*LEFT, f"0 0 0 0 {I} arm.ldr")) + arm)
+    assert main(["check", str(fixed), "--only", "tracks", "--out", str(tmp_path / "fixed")]) == 1
+    kept = (tmp_path / "fixed" / "tracks.txt").read_text().splitlines()
+    assert [line.split(":")[1] for line in kept if "OUTSIDE 3707#" in line] == [" 11.5 LDU past the links' outer face"]
+    assert kept[-1].endswith("0 part(s) in a tread band, 1 outside the tracks")
+    assert main(["check", str(turning), "--only", "tracks", "--out", str(tmp_path / "turning")]) == 0
+    assert (tmp_path / "turning" / "tracks.txt").read_text().splitlines()[-1].endswith(", 0 outside the tracks")
+
+
+def test_tank_5s_outer_guides_stand_12_past_its_links_and_tank_1_keeps_inside():
+    # models/tank-5/spec.md, Width: "stand 12 LDU past the links on each side".
+    past = [o.past for t in model_tracks("tank-5") for o in t.outside]
+    assert max(past) == pytest.approx(12.0, abs=0.05) and min(past) > 0.5
+    assert all(t.outside == () for t in model_tracks("tank-1"))
 
 
 def test_model_without_links_has_no_track():

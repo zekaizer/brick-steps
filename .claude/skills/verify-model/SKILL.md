@@ -56,7 +56,7 @@ After the summaries come the findings that are not accepted, each as its key and
 - **Exit code:** 1 on an `error` (a `validate` error), on any finding that `models/<slug>/findings.yaml` does not accept, or on a malformed `findings.yaml`; otherwise 0. A model change is done only at 0 (CLAUDE.md). An `.mpd` file target has no accepted list, so all its findings count as not accepted.
 - **Severity:** an `error` can never be accepted. A finding is something to fix or to accept with a reason. A note (parts not checked, parts without geometry, a `close` wheel pair, a cable measured from a part's origin) never fails a run. Plain information (the clearance list, balance inside, a closing track loop, a gear `mesh` or `train`) is no finding; read it in the reports.
 - **Keys:** `<check>/<kind> <part> <part>`, the part labels without their `#<n>`, so a key stays the same when parts are added or moved elsewhere in the model. A `validate` warning's parts are the names in its message, without line numbers or angles; a balance `outside` names no part.
-- **Time:** plane-1 (456 parts) takes about 13.5 s, tank-5 about 8 s.
+- **Time:** plane-1 (456 parts) takes about 3.2 s, tank-5 about 2.1 s.
 - **Six views:** `views.py` renders `front-left.png`, `front.png`, `side.png`, `top.png`, `rear.png` and `below.png` in about 20 s for plane-1. In `side.png` the model's front (-Z) points right; in `top.png` it points down.
 
 ## Look at a finding
@@ -89,18 +89,20 @@ A finding that you looked at and that is fine goes into `models/<slug>/findings.
 - A reason is a fact you checked, not a wish: a measurement (`ldraw_measure.py where`, `slice`, `line`), a close-up, or what `spec.md` or `docs/design-lessons.md` already established. "Should be fine" is not a reason.
 - A finding that only the real build can settle (does one pin's friction hold a part, where a rubber band hooks, how a child gets a sub-assembly on) is accepted once `spec.md` lists it under "Open questions"; its reason starts "Not shown to be fine" and names that question.
 - A defect the drawing itself shows (an axle with no stop on one side, a part with nothing to go onto, a pin in the wrong hole) is never accepted: fix the model. Until then `lc check` exits 1, and that is the right answer.
+- `tests/test_real_data.py` runs `lc check` on every model. When a defect's fix cannot be part of the same change (a new check that finds an old defect), waive its findings in that file's `WAIVED` with why the fix waits. A waiver changes the test only: `lc check` keeps exiting 1. The test fails on a finding that is not waived and on a waiver the model no longer needs.
 - Each entry needs a non-empty `reason` and `findings`; a key appears in one entry only; a count is at least 1. Anything else fails the run with the entry named.
 - `.verify/model-NAME/findings.txt` lists every finding with its status (`error`, `not accepted`, `accepted`, `note`), key and report line.
-- `lc new SERIES --from SLUG` copies `findings.yaml`; check every entry still holds for the new model.
+- `lc new SERIES --from SLUG` copies `findings.yaml`; check every entry still holds for the new model. It also declares each copied submodel `0 !LC SAME SLUG` (ldraw-spike skill, Instruction structure).
 
 ## What each check finds
 
-A key's kind is the word in the finding column, in lower case: `insertions/blocked`, `pins/shared-hole`, `overlap/candidate`, `axles/` `touches-only` `gear-free` `gear-play` `axle-free` `axle-play`, `assembly/` `floating` `pin-blocked` `no-slide`, `balance/outside`, `balance-motion/outside`, `steps/big-step`, `access/blocked`, `joints/` `floating` `pin-in-axle-hole`, `mechanisms/` `free-motion` `blocked`, `play/lever`, `bearings/one-way`, `gears/` `idle` `jammed` `loose`, `tracks/` `short` `loose` `open` `interfere` `in-band`, `cables/` `short` `length-unknown` `twists`, and for `validate` the issue code. The notes are `joints/not-checked`, `clearance/no-geometry`, `access/no-geometry`, `gears/unknown`, `tracks/close`, `tracks/loop-unknown` and `cables/from-origin`.
+A key's kind is the word in the finding column, in lower case: `insertions/blocked`, `pins/shared-hole`, `overlap/candidate`, `axles/` `touches-only` `gear-free` `gear-play` `axle-free` `axle-play`, `assembly/` `floating` `pin-blocked` `no-slide`, `balance/outside`, `balance-motion/outside`, `steps/big-step`, `access/blocked`, `joints/` `floating` `pin-in-axle-hole`, `mechanisms/` `free-motion` `blocked`, `play/lever`, `bearings/one-way`, `gears/` `idle` `jammed` `loose`, `tracks/` `short` `loose` `open` `interfere` `in-band` `outside`, `cables/` `short` `length-unknown` `twists`, and for `validate` the issue code. The notes are `joints/not-checked`, `clearance/no-geometry`, `access/no-geometry`, `gears/unknown`, `tracks/close`, `tracks/loop-unknown` and `cables/from-origin`.
 
 | check | finding | what it means | what to do |
 |---|---|---|---|
 | validate | `error` lines | syntax, matrix, colour, part, kit, port, catalog or mission problem | fix; an error cannot be accepted |
 | validate | `warning` lines (kind is the code) | `turn-interference`, `ground-clearance`: a turning submodel hits a part, or a part is within a plate of the floor (boxes); `quantity-unknown`, `insert-blocked` and the others | look at a close-up; fix, or accept with the measured reason |
+| validate | `warning same-differs  SUB: differs from the one in SLUG` | the submodel is declared `0 !LC SAME SLUG` and no longer has the lines of that model's submodel: one of the two was changed | make the same change in the other model; take the line out when this one is meant to differ. When the other model's change has to wait, waive the finding ("Accept a finding"), never accept it |
 | insertions | `BLOCKED by PART` | the 3D step view finds no clear way in for this part: earlier parts are in its path along its pins, or on every side | reorder the step so the part goes in before what closes it in, or set the side with `0 !LC INSERT FROM <side>` (ldraw-spike skill) |
 | insertions | a side that is not how the part really goes in | the guess is wrong (rays and hole walls, no fingers) | add `0 !LC INSERT FROM <side>` above the reference; `lc validate` checks it |
 | pins | `A x B along X at (…)` | two pins or axles drawn in the same hole | always real: use one long pin (6558) or move one to another hole |
@@ -142,6 +144,7 @@ A key's kind is the word in the finding column, in lower case: `insertions/block
 | tracks | `OPEN between A and B` | two neighbouring links are further apart than one link reaches | regenerate the track (`scripts/gen_tank_*track.py`) for the wheels as they are now |
 | tracks | `INTERFERE A x B` (`close` when under 20 LDU apart) | two wheels of one track overlap at their rims | move one wheel; regenerate the track for the new place |
 | tracks | `IN BAND PART` | a part that is not a wheel of the track has vertices inside a link | move it out of the tread's width, or drive the sprocket's own axle instead of a gear beside it |
+| tracks | `OUTSIDE PART: D LDU past the links' outer face` | a part reaches past the face of a track's links that is away from the other track; one line per kind of part on each side, naming the one that reaches furthest | move it inside the track's width. What has to stand out (a guide beside the track, an axle's end) is accepted with how far it reaches (`ldraw_measure.py where`) and why |
 | cables | `SHORT by N LDU` | the way from the device's cable exit to its port, around the hub, is longer than the cable | move the device or the hub closer, or choose another port on the device's side |
 | cables | `cable length unknown: needs at least N LDU` | no published length for this cable (the LMS-ESP32's LPUP cable) | measure the real cable; write the result in the model's `spec.md` |
 | cables | `cable from the part's origin` | `cables.py` has no exit point for this part | the distance is measured from the part's centre; find where its cable leaves before trusting a small margin |
@@ -149,7 +152,7 @@ A key's kind is the word in the finding column, in lower case: `insertions/block
 
 `axles` counts a gear pinned to a neighbour through its own pin holes as held, and a rubber band as no stop.
 
-`tracks` groups the tread links by the submodel that places them. A wheel of a track is a gear, sprocket or wheel whose axis is parallel to the hinges, whose centre is inside the loop within 20 LDU of the links' middle plane, and whose rim reaches the links. The loop runs around each wheel at the link hinges' radius: 48.5 for the sprocket 57519 and, as tank 4 assumes, the 36-tooth gear 32498; any other wheel takes the distance to its nearest hinge (`links`). The pitch is 30 LDU, inferred and not checked on real links. A round part further than 20 LDU from the middle plane that reaches the links is in the band, as is any other part with a vertex inside a link's own box; faces that cross a link with no vertex inside it are missed.
+`tracks` groups the tread links by the submodel that places them. A wheel of a track is a gear, sprocket or wheel whose axis is parallel to the hinges, whose centre is inside the loop within 20 LDU of the links' middle plane, and whose rim reaches the links. The loop runs around each wheel at the link hinges' radius: 48.5 for the sprocket 57519 and, as tank 4 assumes, the 36-tooth gear 32498; any other wheel takes the distance to its nearest hinge (`links`). The pitch is 30 LDU, inferred and not checked on real links. A round part further than 20 LDU from the middle plane that reaches the links is in the band, as is any other part with a vertex inside a link's own box; faces that cross a link with no vertex inside it are missed. With two or more tracks, a part is outside a track when a vertex of it lies more than 0.5 LDU past the links' face away from the middle of the tracks; parts in a `0 !LC TURN` submodel are left out, as a turret or an upper body sweeps past the tracks anyway, and a model with one track has no outer face.
 
 `cables` pairs each `0 !LC PORT` line with its device as `lc validate` does, in any submodel at any depth, and the first hub holds the sockets. The path is the shortest way from the device's cable exit to the socket that stays outside the hub's bounding box; every other part (motor bodies, frames, the turret) is ignored, so a real cable needs more. The plug counts as cable. Cable lengths come from LEGO Education's specification sheets (ldraw-spike skill, `references/spike-parts.md`).
 
@@ -208,3 +211,7 @@ On 2026-12-07:
 
 On 2026-12-10:
 - With `bearings` added, `lc check plane-1` ran in 13.4 to 13.5 s and `lc check tank-5` in 8.1 to 8.2 s (3 runs each; without it 13.3 to 13.4 s and 8.0 s), `bearings` itself in 0.23 s and 0.11 s. Its findings are tank-5's front and horn idler beams and plane-1's rear gun T-beam; the other five models have none (`tests/test_structure.py`).
+
+On 2026-12-11:
+- With part geometry as numpy arrays (ADR 0009) and the `tracks` check's `OUTSIDE`, `lc check plane-1` ran in 3.21 to 3.23 s and `lc check tank-5` in 2.12 to 2.13 s (3 runs each).
+- `tests/test_real_data.py` ran `lc check` on the seven models, each exiting 0.

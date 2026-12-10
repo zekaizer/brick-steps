@@ -18,7 +18,7 @@ from . import assembly, clearance, joints
 from .balance import Stance, balance_report, part_mass
 from .bom import load_id_map, load_kits, load_unknown_parts
 from .cable_reach import LDU_PER_MM, cable_reach
-from .catalog import all_metas, check_catalog, kit_counts, load_model
+from .catalog import all_metas, check_catalog, check_same, kit_counts, load_model
 from .findings import Finding, Severity, unnumbered
 from .geometry import PIN_LIKE, Shapes
 from .insertion import FROM_ABOVE, insertions
@@ -27,7 +27,7 @@ from .ldraw import Document, Library, parse, part_id
 from .missions import check_missions, parse_missions
 from .ports import DEVICES, parse_ports
 from .report import Issue
-from .tracks import tracks
+from .tracks import Outside, tracks
 from .validate import validate
 
 if TYPE_CHECKING:
@@ -88,6 +88,12 @@ class Model:
         unknown = set().union(*(load_unknown_parts(root / "inventory" / f"{k}.csv") for k in kits))
         issues = validate(self.doc, self.repo.lib, available, load_id_map(root / "inventory" / "id-map.csv"), unknown)
         issues += check_catalog(slug, all_metas(root))
+
+        def text_of(other: str) -> str | None:
+            path = root / "models" / other / "model.mpd"
+            return path.read_text(encoding="utf-8") if path.is_file() else None
+
+        issues += check_same(self.text, text_of)
         missions_file = mpd.parent / "missions.yaml"
         if missions_file.exists():
             missions, mission_issues = parse_missions(yaml.safe_load(missions_file.read_text(encoding="utf-8")) or [])
@@ -447,6 +453,8 @@ def _tracks(model: Model, out: Out) -> None:
     if not found:
         out.add("no track: the model has no tread links (57518, 88323)")
         return
+    turning = {p.label for p in model.parts if p.turns}
+    outside = 0
     for t in found:
         out.add(f"{t.name}: {t.links} links at ({t.centre[0]:.0f}, {t.centre[1]:.0f}, {t.centre[2]:.0f}), "
                 f"pitch {t.pitch:g}, placed {t.spacing:.2f} apart")
@@ -472,10 +480,20 @@ def _tracks(model: Model, out: Out) -> None:
         for i in t.intruders:
             out.add(f"  IN BAND {i.label}: {i.vertices} vertices inside the links, {i.depth:.1f} LDU deep",
                     "in-band", i.label)
+        alike: dict[str, list[Outside]] = {}
+        for o in t.outside:
+            if o.label not in turning:  # a turning sub-assembly sweeps past the tracks anyway
+                alike.setdefault(unnumbered(o.label), []).append(o)
+        for group in alike.values():
+            worst = max(group, key=lambda o: o.past)
+            more = f", and {len(group) - 1} more like it" if len(group) > 1 else ""
+            out.add(f"  OUTSIDE {worst.label}: {worst.past:.1f} LDU past the links' outer face{more}",
+                    "outside", worst.label)
+            outside += len(group)
     slack = ", ".join("unknown" if t.slack is None else f"{t.slack:.1f}" for t in found)
     out.add(f"{len(found)} track(s), slack {slack} LDU; {sum(len(t.gaps) for t in found)} gap(s), "
             f"{sum(c.gap < 0 for t in found for c in t.clashes)} wheel interference(s), "
-            f"{sum(len(t.intruders) for t in found)} part(s) in a tread band")
+            f"{sum(len(t.intruders) for t in found)} part(s) in a tread band, {outside} outside the tracks")
 
 
 def _cables(model: Model, out: Out) -> None:

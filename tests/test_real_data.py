@@ -1,11 +1,13 @@
 """Checks against the real LDraw library and committed inventory data. Skipped until `lc fetch-ldraw` has run."""
 
 import csv
+from collections import Counter
 from pathlib import Path
 
 import pytest
 
 from lego_creator.bom import load_id_map
+from lego_creator.cli import main
 from lego_creator.ldraw import Library
 from lego_creator.ports import DEVICES
 
@@ -51,3 +53,24 @@ def test_templates_resolve_without_errors(path):
 
     issues = validate(parse(path.read_text(encoding="utf-8"), default_name=path.name), LIB, None, ID_MAP)
     assert [i for i in issues if i.level == "error"] == []
+
+
+# Defects a model is known to have and that wait for a fix: slug -> (why it waits, {finding key: count}), each key
+# as `lc check` prints it after "not accepted". A waiver changes this test only - `lc check` still exits 1 for the
+# model, and it is not done (CLAUDE.md). An error cannot be waived.
+WAIVED: dict[str, tuple[str, dict[str, int]]] = {}
+
+
+@pytest.mark.parametrize("slug", sorted(p.parent.name for p in (ROOT / "models").glob("*/model.mpd")))
+def test_every_model_passes_lc_check(slug, tmp_path, capsys):
+    """No error, and no finding that is neither accepted in the model's findings.yaml nor waived above. A waiver
+    the model no longer needs fails too."""
+    code = main(["check", slug, "--out", str(tmp_path)])
+    out = capsys.readouterr().out
+    reason, waived = WAIVED.get(slug, ("no waiver", {}))
+    assert reason.strip()
+    assert not [line for line in out.splitlines() if line.startswith("error ")], out
+    opened = Counter(line.removeprefix("not accepted").strip() for line in out.splitlines()
+                     if line.startswith("not accepted"))
+    assert opened == Counter(waived), out
+    assert code == (1 if waived else 0), out

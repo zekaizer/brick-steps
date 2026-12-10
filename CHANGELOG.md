@@ -7,6 +7,9 @@ All notable changes to this project are recorded here. The format follows
 ## [Unreleased]
 
 ### Added
+- A submodel copied from another model can say so with `0 !LC SAME <slug>`, and `uv run lc validate` warns (`same-differs`) when it no longer has the lines of that model's submodel of the same name, so a fix made in one copy is not missed in the other. `uv run lc new SERIES --from SLUG` writes the line into every copied submodel. 탱크 2호's track, 탱크 3호's turret, turntable, turret motor, fenders and track, and 탱크 5호's board are declared the same as the ones they were copied from.
+- The `tracks` check of `uv run lc check SLUG` reports a part that reaches past the outer face of a track's links as `OUTSIDE` (finding `tracks/outside`), one line per kind of part on each side. Parts of a `0 !LC TURN` submodel are left out. 탱크 4호's horn idler axles (1.5 LDU) and 탱크 5호's outer guides (12 LDU) are accepted with their measurements.
+- `uv run lc built SLUG [--version N] -m "what the build showed"` records that a version of a model was really built, in `model.yaml` `builds`. `uv run lc list` shows the latest version built, `lc validate` reports a build of a version that has no revision, and `lc new` gives `spec.md` a "Build results" section, besides "What makes it recognisable" and "Load paths" for what the design steps write down first. `status: ready` publishes a model whether or not it was built.
 - 탱크 5호 is published in the gallery.
 - 탱크 5호: tank 4 rebuilt to stay together. Every wheel is a sprocket and every wheel axle is held on both sides of its wheel, by beams hidden inside the track loops; two cross beams join the frames in front; the rear wheel moves behind the drive sprocket, so the ground run grows from 200 to 360 LDU and the tank no longer tips back; each rear wheel slides back on a carriage that holds it on both sides and rides on guide axles on both sides of the wheel, and a rubber band inside the track pulls it back to take up the slack when the track runs backwards. 42 links a side.
 - The `게임패드` My Block also sets `L2` and `R2` to 0 or 1 while the triggers are pressed. Download a gamepad mission's project again to get them.
@@ -36,6 +39,7 @@ All notable changes to this project are recorded here. The format follows
 - 탱크 4호: an upright beam in front of each frame ties the horn beam to the beam below it, so the horn no longer hangs on two pins, and the front idler's axle now turns in two holes.
 
 ### Fixed
+- `uv run lc check` no longer takes the surface between two holes of a frame for a hole: a pin drawn 10 LDU beside a hole of a 5 x 7 frame counted as a joint. No model's report changes.
 - The axle sockets of the angle connectors (32013, 32014, 32015, 32016, 32034, 32192) are found as axle holes: `lc check` and `ldraw_measure.py holes` read holes drawn with `axl2hol2`..`9`, not only `axl2hole`.
 - An axle moulded onto a part is no longer read as an axle hole: 22961, 6553 and the rod of 32005 listed one along their own axle (drawn with `axlehol8`, "Technic Axle Perimeter", or `axleend*`).
 - A gamepad mission no longer drives at full speed when no gamepad is paired or the gamepad drops out: the `게임패드` My Block sets the stick variables to 0 when the board sends no gamepad. Download a gamepad mission's project again to get the fix.
