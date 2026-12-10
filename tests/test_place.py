@@ -77,6 +77,14 @@ def test_angle_connector_sockets_drawn_with_reduced_axle_hole_edges_are_found():
     assert {hole("32034", 0, 0, -20), hole("32034", 0, 0, 20)} == {j.index for j in straight if j.kind == "axle"}
 
 
+def test_an_axle_moulded_onto_a_part_is_not_an_axle_hole():
+    # 22961 draws its axle with axleend20, 6553 with an axle's perimeter beside its own axle hole, 32005 its rod
+    # with a bare perimeter.
+    assert [(j.kind, j.axis, j.span) for j in measure.part_joints("22961")] == [("pin", 1, (-10, 10))]
+    assert [(j.kind, j.axis, j.span) for j in measure.part_joints("6553")] == [("axle", 0, (-10, 10))]
+    assert measure.part_joints("32005") == ()
+
+
 def test_sprocket_axle_hole_merges_its_primitives_and_pins_are_shafts():
     sprocket = measure.part_joints("57519")
     [axle] = [j for j in sprocket if j.kind == "axle"]

@@ -67,6 +67,13 @@ def test_axle_holes_drawn_with_reduced_primitives_are_holes():
     assert ((0.0, 0.0, -29.0), "Z") in dict(measure.SHAPES.holes("32013.dat"))
 
 
+def test_an_axle_on_a_part_leaves_no_hole_marks():
+    # What `lc check` reads: axlehol8 is the side of an axle and axleend* its end, not holes.
+    assert measure.SHAPES.holes("32005.dat") == ()
+    assert [names for _, names in measure.SHAPES.holes("22961.dat")] == [("connhole.dat",)]
+    assert [axis for (_, axis), _ in measure.SHAPES.holes("6553.dat")] == ["X"]  # its axle hole; the axle is along Y
+
+
 def test_one_sided_connector_holes_are_holes():
     # The large motor draws its holes with connhol3 ("Connector Hole One-Sided"), whose origin is 10 inside the face.
     holes = dict(measure.SHAPES.holes("54675.dat"))
