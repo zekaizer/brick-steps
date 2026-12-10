@@ -18,7 +18,7 @@ from . import assembly, clearance, joints
 from .balance import Stance, balance_report, part_mass
 from .bom import load_id_map, load_kits, load_unknown_parts
 from .cable_reach import LDU_PER_MM, cable_reach
-from .catalog import all_metas, check_catalog, kit_counts, load_model
+from .catalog import all_metas, check_catalog, check_same, kit_counts, load_model
 from .findings import Finding, Severity, unnumbered
 from .geometry import PIN_LIKE, Shapes
 from .insertion import FROM_ABOVE, insertions
@@ -88,6 +88,12 @@ class Model:
         unknown = set().union(*(load_unknown_parts(root / "inventory" / f"{k}.csv") for k in kits))
         issues = validate(self.doc, self.repo.lib, available, load_id_map(root / "inventory" / "id-map.csv"), unknown)
         issues += check_catalog(slug, all_metas(root))
+
+        def text_of(other: str) -> str | None:
+            path = root / "models" / other / "model.mpd"
+            return path.read_text(encoding="utf-8") if path.is_file() else None
+
+        issues += check_same(self.text, text_of)
         missions_file = mpd.parent / "missions.yaml"
         if missions_file.exists():
             missions, mission_issues = parse_missions(yaml.safe_load(missions_file.read_text(encoding="utf-8")) or [])

@@ -180,4 +180,5 @@ The side is `+X`, `-X`, `+Y`, `-Y`, `+Z` or `-Z` in the submodel's axes (`-Y` is
 
 - The first `0 FILE` is the main model. Make each subassembly (drivebase, arm, sensor mount) its own `0 FILE` so that it becomes an instruction callout.
 - End each build step with `0 STEP`. Aim for 2–6 parts per step, and always start a new step when the view would need to rotate.
+- A sub-assembly copied from another model says so with `0 !LC SAME <slug>` after its title line: it is the submodel of the same name in `models/<slug>`. `lc new SERIES --from SLUG` writes the line into every submodel but the main one. `lc validate` compares every other line of the two, spacing aside, and warns `same-differs` when they differ: make the change in both models, or take the line out of a submodel that is meant to differ. A copy of a copy names the model it was copied from.
 - `lc validate` also catches malformed lines (`malformed-line`) and color codes that are not in LDConfig (`unknown-color`). It does not check physical connectivity, collisions or grid alignment. When placement is uncertain, say so in `spec.md` under "Open questions".

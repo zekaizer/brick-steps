@@ -1,6 +1,8 @@
 from lego_creator.catalog import (
     built,
     check_catalog,
+    check_same,
+    mark_same,
     model_slug,
     new_meta,
     next_number,
@@ -78,3 +80,44 @@ def test_catalog_flags_a_build_of_a_version_that_has_no_revision():
     m = meta(builds=[{"version": 1, "date": "2026-12-06", "note": "ok"},
                      {"version": 2, "date": "2026-12-06", "note": "?"}])
     assert codes(check_catalog("tank-1", {"tank-1": m})) == [("error", "build-version-unknown")]
+
+
+BRICK = "1 4 0 0 0 1 0 0 0 1 0 0 0 1 3001.dat"
+
+
+def mpd(arm=BRICK, same="", foot=BRICK):
+    """A main model with two submodels; `same` is a `0 !LC SAME` line in the arm."""
+    return ("0 FILE main.ldr\n0 Tank\n1 16 0 0 0 1 0 0 0 1 0 0 0 1 arm.ldr\n0 NOFILE\n"
+            f"0 FILE arm.ldr\n0 Arm\n{same}{arm}\n0 STEP\n0 NOFILE\n0 FILE foot.ldr\n0 Foot\n{foot}\n0 NOFILE\n")
+
+
+def test_a_submodel_declared_the_same_as_another_models_is_compared_line_by_line():
+    others = {"tank-1": mpd()}.get
+    same = "0 !LC SAME tank-1\n"
+    assert check_same(mpd(same=same), others) == []
+    assert check_same(mpd(same=same, foot="1 4 0 -8 0 1 0 0 0 1 0 0 0 1 3001.dat"), others) == []  # not declared
+    assert check_same(mpd(same=same, arm="1  4 0 0 0 1 0 0 0 1 0 0 0 1 3001.dat\n"), others) == []  # spacing
+    moved = check_same(mpd(same=same, arm="1 4 0 -8 0 1 0 0 0 1 0 0 0 1 3001.dat"), others)
+    assert codes(moved) == [("warning", "same-differs")] and moved[0].message.startswith("arm.ldr: ")
+    assert codes(check_same(mpd(same=same, arm=BRICK + "\n0 STEP\n" + BRICK), others)) == [("warning", "same-differs")]
+
+
+def test_a_copy_of_a_copy_is_compared_without_either_ones_same_line():
+    others = {"tank-2": mpd(same="0 !LC SAME tank-1\n")}.get
+    assert check_same(mpd(same="0 !LC SAME tank-2\n"), others) == []
+
+
+def test_same_needs_a_model_that_has_a_submodel_of_that_name():
+    assert codes(check_same(mpd(same="0 !LC SAME tank-9\n"), {}.get)) == [("error", "same-missing")]
+    no_arm = {"tank-1": "0 FILE main.ldr\n0 Tank\n0 NOFILE\n"}.get
+    assert codes(check_same(mpd(same="0 !LC SAME tank-1\n"), no_arm)) == [("error", "same-missing")]
+    assert codes(check_same(mpd(same="0 !LC SAME\n"), {}.get)) == [("error", "same-malformed")]
+    assert codes(check_same(mpd(same="0 !LC SAME tank-1 tank-2\n"), {}.get)) == [("error", "same-malformed")]
+
+
+def test_mark_same_declares_every_submodel_but_the_main_one_after_its_title():
+    marked = mark_same(mpd(same="0 !LC SAME tank-1\n"), "tank-2")
+    assert marked.splitlines()[:3] == ["0 FILE main.ldr", "0 Tank", "1 16 0 0 0 1 0 0 0 1 0 0 0 1 arm.ldr"]
+    assert [line for line in marked.splitlines() if "SAME" in line] == ["0 !LC SAME tank-2"] * 2
+    assert "0 FILE arm.ldr\n0 Arm\n0 !LC SAME tank-2\n" in marked and "0 FILE foot.ldr\n0 Foot\n0 !LC SAME tank-2\n" in marked
+    assert check_same(marked, {"tank-2": mpd(same="0 !LC SAME tank-1\n")}.get) == []

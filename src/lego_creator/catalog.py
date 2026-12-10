@@ -9,6 +9,7 @@ a new model in the series gets the next number and may record what it was `based
 from __future__ import annotations
 
 from collections import Counter
+from collections.abc import Callable
 from pathlib import Path
 
 import yaml
@@ -68,6 +69,63 @@ def updated(meta: dict) -> str:
     """Date of the latest revision, or the creation date."""
     revisions = meta.get("revisions") or []
     return str(revisions[-1]["date"]) if revisions else str(meta.get("created", ""))
+
+
+_SAME = ["0", "!LC", "SAME"]
+
+
+def _is_same(line: str) -> bool:
+    return line.split()[:3] == _SAME
+
+
+def _submodels(text: str) -> dict[str, list[str]]:
+    """The lines of each `0 FILE` block by its name, single-spaced, without blank lines."""
+    out: dict[str, list[str]] = {}
+    lines: list[str] | None = None
+    for raw in text.splitlines():
+        tokens = raw.split()
+        if tokens[:2] == ["0", "FILE"]:
+            lines = out.setdefault(" ".join(tokens[2:]), [])
+        elif tokens[:2] == ["0", "NOFILE"]:
+            lines = None
+        elif lines is not None and tokens:
+            lines.append(" ".join(tokens))
+    return out
+
+
+def mark_same(text: str, slug: str) -> str:
+    """`text` with every submodel but the main one declared `0 !LC SAME <slug>`, in place of any such line it had.
+    The line goes after the submodel's title, which the manual reads from the line after `0 FILE`."""
+    out: list[str] = []
+    files, at = 0, 0  # `0 FILE` lines met, and lines kept since the last one
+    for line in (x for x in text.splitlines() if not _is_same(x)):
+        if line.split()[:2] == ["0", "FILE"]:
+            files, at = files + 1, 0
+        out.append(line)
+        at += 1
+        if files > 1 and at == 2:
+            out.append(f"0 !LC SAME {slug}")
+    return "\n".join(out) + "\n"
+
+
+def check_same(text: str, other: Callable[[str], str | None]) -> list[Issue]:
+    """Every submodel that holds a `0 !LC SAME <slug>` line against the submodel of its name in that model, whose
+    .mpd text `other(slug)` gives (None for no such model): their other lines must be the same."""
+    issues: list[Issue] = []
+    for name, lines in _submodels(text).items():
+        for tokens in (line.split() for line in lines if _is_same(line)):
+            if len(tokens) != 4:
+                issues.append(Issue("error", "same-malformed",
+                                    f"{name}: expected '0 !LC SAME <slug>', got '{' '.join(tokens)}'"))
+                continue
+            theirs = _submodels(other(tokens[3]) or "").get(name)
+            if theirs is None:
+                issues.append(Issue("error", "same-missing", f"{name}: {tokens[3]} is no model with this submodel"))
+            elif [x for x in theirs if not _is_same(x)] != [x for x in lines if not _is_same(x)]:
+                issues.append(Issue("warning", "same-differs",
+                                    f"{name}: differs from the one in {tokens[3]}; make the change in both models, "
+                                    "or take out this submodel's 0 !LC SAME line"))
+    return issues
 
 
 def check_catalog(slug: str, metas: dict[str, dict]) -> list[Issue]:

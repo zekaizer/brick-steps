@@ -92,7 +92,7 @@ A finding that you looked at and that is fine goes into `models/<slug>/findings.
 - `tests/test_real_data.py` runs `lc check` on every model. When a defect's fix cannot be part of the same change (a new check that finds an old defect), waive its findings in that file's `WAIVED` with why the fix waits. A waiver changes the test only: `lc check` keeps exiting 1. The test fails on a finding that is not waived and on a waiver the model no longer needs.
 - Each entry needs a non-empty `reason` and `findings`; a key appears in one entry only; a count is at least 1. Anything else fails the run with the entry named.
 - `.verify/model-NAME/findings.txt` lists every finding with its status (`error`, `not accepted`, `accepted`, `note`), key and report line.
-- `lc new SERIES --from SLUG` copies `findings.yaml`; check every entry still holds for the new model.
+- `lc new SERIES --from SLUG` copies `findings.yaml`; check every entry still holds for the new model. It also declares each copied submodel `0 !LC SAME SLUG` (ldraw-spike skill, Instruction structure).
 
 ## What each check finds
 
@@ -102,6 +102,7 @@ A key's kind is the word in the finding column, in lower case: `insertions/block
 |---|---|---|---|
 | validate | `error` lines | syntax, matrix, colour, part, kit, port, catalog or mission problem | fix; an error cannot be accepted |
 | validate | `warning` lines (kind is the code) | `turn-interference`, `ground-clearance`: a turning submodel hits a part, or a part is within a plate of the floor (boxes); `quantity-unknown`, `insert-blocked` and the others | look at a close-up; fix, or accept with the measured reason |
+| validate | `warning same-differs  SUB: differs from the one in SLUG` | the submodel is declared `0 !LC SAME SLUG` and no longer has the lines of that model's submodel: one of the two was changed | make the same change in the other model; take the line out when this one is meant to differ. When the other model's change has to wait, waive the finding ("Accept a finding"), never accept it |
 | insertions | `BLOCKED by PART` | the 3D step view finds no clear way in for this part: earlier parts are in its path along its pins, or on every side | reorder the step so the part goes in before what closes it in, or set the side with `0 !LC INSERT FROM <side>` (ldraw-spike skill) |
 | insertions | a side that is not how the part really goes in | the guess is wrong (rays and hole walls, no fingers) | add `0 !LC INSERT FROM <side>` above the reference; `lc validate` checks it |
 | pins | `A x B along X at (…)` | two pins or axles drawn in the same hole | always real: use one long pin (6558) or move one to another hole |

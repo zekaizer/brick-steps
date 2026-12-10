@@ -312,6 +312,7 @@
 0 NOFILE
 0 FILE board.ldr
 0 게임패드 보드
+0 !LC SAME tank-4
 0 Name: board.ldr
 0 Author: Brick Steps (from templates/lms-esp32v2-mount.mpd)
 0 // LMS-ESP32 v2 on a 5x7 frame; its cable socket faces the rear. Frame top face is y = -10.

@@ -20,7 +20,18 @@ from pathlib import Path
 import yaml
 
 from .bom import left, load_id_map, load_kits, to_kit_space
-from .catalog import all_metas, built, kit_counts, load_model, model_slug, new_meta, next_number, revise, updated
+from .catalog import (
+    all_metas,
+    built,
+    kit_counts,
+    load_model,
+    mark_same,
+    model_slug,
+    new_meta,
+    next_number,
+    revise,
+    updated,
+)
 from .check import CHECKS, Model, Repo, run
 from .export import (
     ExportEnv,
@@ -124,7 +135,8 @@ def cmd_new(root: Path, _lib: Library, args: argparse.Namespace) -> int:
     _write_meta(d, new_meta(name, args.series, number, kits, datetime.date.today().isoformat(), args.base))
     if base:
         src = root / "models" / args.base
-        shutil.copyfile(src / "model.mpd", d / "model.mpd")
+        (d / "model.mpd").write_text(mark_same((src / "model.mpd").read_text(encoding="utf-8"), args.base),
+                                     encoding="utf-8")
         shutil.copyfile(src / "missions.yaml", d / "missions.yaml")
         if (src / "findings.yaml").is_file():
             shutil.copyfile(src / "findings.yaml", d / "findings.yaml")
