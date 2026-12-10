@@ -3,6 +3,7 @@
 A model's slug is `<series>-<number>` ("tank-1", shown to children as "탱크 1호"). The number
 counts models within a series and never changes. Improving the same model adds a revision;
 a new model in the series gets the next number and may record what it was `based_on`.
+`builds` lists the versions someone really built, each with what the build showed.
 """
 
 from __future__ import annotations
@@ -57,6 +58,12 @@ def revise(meta: dict, note: str, today: str) -> dict:
             "revisions": [*meta.get("revisions", []), {"version": version, "date": today, "note": note}]}
 
 
+def built(meta: dict, note: str, today: str, version: int | None = None) -> dict:
+    """A copy of meta with a real build of `version` (default: the current one) appended to `builds`."""
+    entry = {"version": int(meta.get("version", 0)) if version is None else version, "date": today, "note": note}
+    return {**meta, "builds": [*meta.get("builds", []), entry]}
+
+
 def updated(meta: dict) -> str:
     """Date of the latest revision, or the creation date."""
     revisions = meta.get("revisions") or []
@@ -74,6 +81,10 @@ def check_catalog(slug: str, metas: dict[str, dict]) -> list[Issue]:
     if revisions and revisions[-1].get("version") != meta.get("version"):
         issues.append(Issue("error", "revision-mismatch",
                             f"version is {meta.get('version')} but the last revision is {revisions[-1].get('version')}"))
+    for build in meta.get("builds") or []:
+        if build.get("version") not in {r.get("version") for r in revisions or []}:
+            issues.append(Issue("error", "build-version-unknown",
+                                f"builds lists version {build.get('version')}, which has no revision"))
     seen = {slug}
     base = meta.get("based_on")
     while base:

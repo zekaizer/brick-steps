@@ -1,4 +1,5 @@
 from lego_creator.catalog import (
+    built,
     check_catalog,
     model_slug,
     new_meta,
@@ -62,3 +63,18 @@ def test_catalog_flags_missing_and_cyclic_base():
 
 def test_catalog_flags_version_that_disagrees_with_the_revision_list():
     assert codes(check_catalog("tank-1", {"tank-1": meta(version=3)})) == [("error", "revision-mismatch")]
+
+
+def test_built_records_a_real_build_of_the_current_or_a_named_version():
+    second = revise(meta(), "Brace the side frames", "2026-12-01")
+    b = built(second, "Tracks stay on", "2026-12-06")
+    assert b["builds"] == [{"version": 2, "date": "2026-12-06", "note": "Tracks stay on"}]
+    assert built(b, "A half bush came off", "2026-12-07", version=1)["builds"][-1] == {
+        "version": 1, "date": "2026-12-07", "note": "A half bush came off"}
+    assert "builds" not in second and b["version"] == 2 and len(b["builds"]) == 1
+
+
+def test_catalog_flags_a_build_of_a_version_that_has_no_revision():
+    m = meta(builds=[{"version": 1, "date": "2026-12-06", "note": "ok"},
+                     {"version": 2, "date": "2026-12-06", "note": "?"}])
+    assert codes(check_catalog("tank-1", {"tank-1": m})) == [("error", "build-version-unknown")]

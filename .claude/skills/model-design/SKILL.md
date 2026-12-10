@@ -22,7 +22,7 @@ Before starting, read `docs/design-lessons.md`. It holds what earlier models tau
 7. **Missions.** Write `missions.yaml` with one to three missions, easiest first: a goal sentence, the blocks, and a `try` question that changes one number. Use only blocks from `src/lego_creator/missions.py`; add a block there before using it, with its Korean wording, opcode and slots read from the SPIKE App 3 web version in Korean (spike.legoeducation.com, browser language ko-KR; `verify-brick-steps`, SPIKE App section), never from memory or an English screen. Then open each mission's project in that app with `spike-app.mjs open` and check that its blocks match the card. Prefer rotations or seconds over centimetres, since centimetres depend on the app's wheel setting. A mission that needs a value only a real build can tell (how far one rotation turns the robot) asks the child to find it.
 8. **Write down what was not checked.** `spec.md` is short: purpose, mechanism, ports, and open questions. Numbers the checks give (clearance, gear ratios, track slack, cable margin) are quoted from their reports, never added up by hand. Everything that only a real build can confirm goes under open questions: fit of third-party parts, friction and flex, tension, axle depth, cable routing past parts other than the hub, and which way the app's "clockwise" turns a motor.
 9. **Steps for children.** One sub-assembly per `0 FILE`, 2 to 6 parts per step, mirrored left and right parts in the same step. Give each sub-assembly a Korean title on the line after `0 FILE`; it is shown in the manual.
-10. **Publish only after a real build.** `status: ready` in `model.yaml` puts the model on the public site. Set it only when the maintainer has built it and the open questions are answered.
+10. **Publish, and record the real build.** `status: ready` in `model.yaml` puts the model on the public site; the maintainer decides when, and a real build is not a condition. A model published before anyone built it says so under Purpose in `spec.md` ("Published in the gallery on DATE, before a real build, at the maintainer's request."), and its open questions stay open. Whether a version was built is recorded apart from the status ("Recording what was learned"); `uv run lc list` shows the latest version built, or `-`.
 
 ## Making the body rigid
 
@@ -56,7 +56,12 @@ Finish every design session by updating the repository, in the same branch as th
 - A check that was done by hand twice becomes a check in `lc check` (`src/lego_creator/check.py`). It lands with every model's new findings fixed, accepted or waived (`verify-model` skill, "Accept a finding").
 - A change to a model that already had a revision recorded gets `uv run lc revise <slug> -m "..."`. Changes made before the first draft is shown to the maintainer do not.
 
-When the maintainer reports how a real build went, update the lessons first: mark confirmed ones `built`, and rewrite the ones the build contradicted.
+When the maintainer reports how a real build went:
+
+- Record it: `uv run lc built <slug> -m "what the build showed"`, with `--version N` when the drawing has been revised since the version that was built.
+- Update the lessons: mark confirmed ones `built`, and rewrite the ones the build contradicted.
+- In `spec.md`, move every open question the build answered to "Build results", under the build's date and version, with what it showed. What the build did not look at stays open.
+- A defect the build showed is fixed in the drawing as a revision; when no check reported it, it becomes a check.
 
 ## What the tools cannot tell
 

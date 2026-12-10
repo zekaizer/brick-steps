@@ -27,7 +27,7 @@ def test_new_scaffolds_model_directory(tmp_path):
     assert meta["kits"] == {"45678-1": 1}
     assert meta["status"] == "draft"
     assert (d / "model.mpd").read_text().startswith("0 FILE main.ldr\n")
-    assert (d / "spec.md").exists()
+    assert (d / "spec.md").read_text().endswith("## Open questions\n\n## Build results\n")
     assert (d / "missions.yaml").exists() and not (d / "program").exists()
 
 
@@ -69,6 +69,25 @@ def test_revise_records_a_new_revision(tmp_path):
     assert run(root, "revise", "x-1", "-m", "Brace the frame") == 0
     meta = yaml.safe_load((root / "models" / "x-1" / "model.yaml").read_text())
     assert meta["version"] == 2 and meta["revisions"][-1]["note"] == "Brace the frame"
+
+
+def test_built_records_a_real_build_and_list_shows_the_latest_version_built(tmp_path, capsys):
+    root = setup_root(tmp_path)
+    run(root, "new", "x")
+    run(root, "revise", "x-1", "-m", "Brace the frame")
+    run(root, "new", "y")
+    assert run(root, "built", "x-1", "--version", "1", "-m", "The frame bends") == 0
+    assert run(root, "built", "x-1", "-m", "The frame holds") == 0
+    meta = yaml.safe_load((root / "models" / "x-1" / "model.yaml").read_text())
+    assert [(b["version"], b["note"]) for b in meta["builds"]] == [(1, "The frame bends"), (2, "The frame holds")]
+    assert run(root, "built", "x-1", "--version", "3", "-m", "no such version") != 0
+    assert run(root, "built", "nope-1", "-m", "no such model") != 0
+    assert len(yaml.safe_load((root / "models" / "x-1" / "model.yaml").read_text())["builds"]) == 2
+    capsys.readouterr()
+    run(root, "list")
+    out = capsys.readouterr().out.splitlines()
+    at = out[0].index("BUILT")
+    assert {line.split()[0]: line[at:].split()[0] for line in out[1:]} == {"x-1": "2", "y-1": "-"}
 
 
 def test_list_shows_models_and_filters(tmp_path, capsys):
