@@ -122,6 +122,8 @@ class Shapes:
 
     def __init__(self, roots: Sequence[Path]) -> None:
         self.roots = tuple(roots)
+        self._text = functools.lru_cache(maxsize=None)(self._read)
+        self._refs = functools.lru_cache(maxsize=None)(self._read_refs)
         self.points = functools.lru_cache(maxsize=None)(self._points)
         self.points_array = functools.lru_cache(maxsize=None)(self._points_array)
         self.triangles = functools.lru_cache(maxsize=None)(self._triangles)
@@ -142,9 +144,14 @@ class Shapes:
                     return path
         return None
 
-    def _text(self, name: str) -> str | None:
+    def _read(self, name: str) -> str | None:
         path = self.find(name)
         return None if path is None else path.read_text(encoding="utf-8", errors="replace")
+
+    def _read_refs(self, name: str) -> tuple[tuple[Vec, Matrix, str], ...] | None:
+        """`refs` of the file; None when there is no such file."""
+        text = self._text(name)
+        return None if text is None else tuple(refs(text))
 
     def _points(self, name: str) -> tuple[Vec, ...]:
         return tuple(map(tuple, self.points_array(name).tolist()))
@@ -154,7 +161,7 @@ class Shapes:
         text = self._text(name)
         if text is None:
             return np.empty((0, 3))
-        found = [_moved(m, pos, self.points_array(child)) for pos, m, child in refs(text)]
+        found = [_moved(m, pos, self.points_array(child)) for pos, m, child in self._refs(name)]
         own = []
         for line in text.splitlines():
             t = line.split()
@@ -173,7 +180,7 @@ class Shapes:
         text = self._text(name)
         if text is None:
             return np.empty((0, 3, 3))
-        found = [_moved(m, pos, self.triangles_array(child)) for pos, m, child in refs(text)]
+        found = [_moved(m, pos, self.triangles_array(child)) for pos, m, child in self._refs(name)]
         own = []
         for line in text.splitlines():
             t = line.split()
@@ -215,10 +222,10 @@ class Shapes:
         does not go into a primitive it accepts."""
 
         def walk(name: str, m: Matrix, t: Vec) -> Iterator[tuple[str, Matrix, Vec]]:
-            text = self._text(name)
-            if text is None:
+            found = self._refs(name)
+            if found is None:
                 return
-            for pos, n, child in refs(text):
+            for pos, n, child in found:
                 world, at = compose(m, n), apply(m, t, pos)
                 base = child.replace("\\", "/").lower().rsplit("/", 1)[-1]
                 if match(base):
