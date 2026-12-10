@@ -32,7 +32,8 @@ from .geometry import AXLES, CONNECTORS, GEARS, TOOTHED
 from .joints import AXLE_ROUND, HUBS, LOCKED, PIN_FREE, Joint, Line, Model, is_motor, output
 
 UNIT = 20.0  # LDU per stud
-SHAFT = CONNECTORS | AXLES | frozenset({"59443"})  # parts that turn with their axle: pins, axles, bushes, joiners
+# Parts that turn with their pin or axle: pins, axles, bushes, the axle joiner, the pin joiner and the one-hole beam.
+SHAFT = CONNECTORS | AXLES | frozenset({"59443", "62462", "18654"})
 WHEELS = GEARS | frozenset(TOOTHED)
 RANK = 1e-9  # singular values of the joints' rows below this share of the largest are zero
 EXACT = 1e-7  # a motion the rows change by less than this share of it satisfies them

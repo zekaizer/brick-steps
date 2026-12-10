@@ -90,6 +90,15 @@ def test_two_pins_on_two_lines_hold_two_beams():
     assert analyse(model(*BEAMS, pin(-20), pin(20))).free == []
 
 
+def test_a_one_hole_beam_and_a_pin_joiner_between_two_beams_turn_on_their_pin_like_a_bush():
+    # Two 5L beams 80 apart, holes along X, tied on two lines: from the first a 3L pin runs through a 1L beam into
+    # a pin joiner, and a 2L pin joins the joiner to the second. Each spacer can only spin on its own pin.
+    across = "0 -1 0 1 0 0 0 0 1"
+    ties = [line for z in (-20, 20) for line in (f"0 20 0 {z} {I} 6558.dat", f"0 20 0 {z} {across} 18654.dat",
+                                                 f"0 50 0 {z} {I} 62462.dat", f"0 70 0 {z} {I} 61332.dat")]
+    assert analyse(model(f"0 0 0 0 {across} 32316.dat", f"0 80 0 0 {across} 32316.dat", *ties)).free == []
+
+
 def test_two_beams_on_one_axle_each_turn_about_it_alone():
     # The axle turns in all three beams; the two beams are joined only through it, and it stands still.
     beams = [f"0 0 {y} 0 {I} 32316.dat" for y in (0, -20, -40)]

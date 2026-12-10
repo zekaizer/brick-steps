@@ -7,6 +7,7 @@ All notable changes to this project are recorded here. The format follows
 ## [Unreleased]
 
 ### Added
+- `scripts/ldraw_measure.py place` knows the turn `beam 3 down 4 forward`, a beam sloping forward and down in the side plane, square to `beam 4 down 3 back`.
 - A submodel copied from another model can say so with `0 !LC SAME <slug>`, and `uv run lc validate` warns (`same-differs`) when it no longer has the lines of that model's submodel of the same name, so a fix made in one copy is not missed in the other. `uv run lc new SERIES --from SLUG` writes the line into every copied submodel. 탱크 2호's track, 탱크 3호's turret, turntable, turret motor, fenders and track, and 탱크 5호's board are declared the same as the ones they were copied from.
 - The `tracks` check of `uv run lc check SLUG` reports a part that reaches past the outer face of a track's links as `OUTSIDE` (finding `tracks/outside`), one line per kind of part on each side. Parts of a `0 !LC TURN` submodel are left out. 탱크 4호's horn idler axles (1.5 LDU) and 탱크 5호's outer guides (12 LDU) are accepted with their measurements.
 - `uv run lc built SLUG [--version N] -m "what the build showed"` records that a version of a model was really built, in `model.yaml` `builds`. `uv run lc list` shows the latest version built, `lc validate` reports a build of a version that has no revision, and `lc new` gives `spec.md` a "Build results" section, besides "What makes it recognisable" and "Load paths" for what the design steps write down first. `status: ready` publishes a model whether or not it was built.
@@ -20,6 +21,10 @@ All notable changes to this project are recorded here. The format follows
 - 탱크 5호: the L-beam at the drive axle's outer end is pinned to the frame too, through two beams side by side under the drive sprocket, and every bearing beam now sits 10 LDU further in (x ±170..190), so the tank is 20 LDU narrower. The rear wheel's beam still slides with its carriage on a tie axle.
 
 ### Changed
+- 굴착기 1호: a roller behind the tracks, two small wheels on an axle between two 7L beams hung from the rear frames, 1.5 LDU above the floor, catches the model when it leans back. Its centre of gravity sat 31 LDU inside the tracks' rear edge; the floor contacts now reach back to the roller, and the margin is 123 LDU as drawn and at least 86 through every pose of the boom and the upper body.
+- 굴착기 1호: each front idler and road wheel now turns between two beams. An inner 11L beam lies against the track frames and ties the front one to the rear one, and an outer 11L beam inside the track loop holds the axles' outer ends, pinned to the inner one on two lines between the wheels through pin joiners. The idlers' `play` lever goes from 4.00 c to 0.50 c and the road wheels' from 0.70 c to 0.24 c.
+- The `mechanisms` check of `uv run lc check` takes a pin joiner and a one-hole beam on a pin as parts that turn on their own line, like a bush, and no longer reports them as free motions.
+- 굴착기 1호: the arm is two black 9L beams that run on along the boom's last bend, so it hangs straight down when the boom is lowered, and the bucket hangs curled in on two axles through the arm's end, with 3x5 L-beams as its cheeks and its teeth on an axle through both. The cab is three 5x7 frames around the swing motor, in place of the windscreen that sat on the board's frame, and the boom's pivot axle also turns in the cab's right wall. The boom's range ends at -51°, where the bucket meets the floor 190 LDU in front of the pivot.
 - `lc check`, `lc insertions` and `lc validate` are faster on large models: the vertices and triangles of parts are numpy arrays (ADR 0009). `lc insertions` of 비행기 1호 takes 1.0 s instead of 4.1 s. Every `lc` command now loads numpy, which adds 0.1 s; scipy is still loaded only by the structure checks.
 - The `tracks` check of `lc check` tests a part's vertices against every link at once: 탱크 5호's takes 0.7 s instead of 4.9 s.
 - The `clearance` and `access` checks of `lc check` sort a part's triangles by their bounds at once, and clip or measure only those at a boundary.
@@ -39,6 +44,7 @@ All notable changes to this project are recorded here. The format follows
 - 탱크 4호: an upright beam in front of each frame ties the horn beam to the beam below it, so the horn no longer hangs on two pins, and the front idler's axle now turns in two holes.
 
 ### Fixed
+- The `overlap` check of `uv run lc check` no longer lists the 11L and 32L axles against every part they pass through: both were missing from the pins and axles it leaves out.
 - `uv run lc check` no longer takes the surface between two holes of a frame for a hole: a pin drawn 10 LDU beside a hole of a 5 x 7 frame counted as a joint. No model's report changes.
 - The axle sockets of the angle connectors (32013, 32014, 32015, 32016, 32034, 32192) are found as axle holes: `lc check` and `ldraw_measure.py holes` read holes drawn with `axl2hol2`..`9`, not only `axl2hole`.
 - An axle moulded onto a part is no longer read as an axle hole: 22961, 6553 and the rod of 32005 listed one along their own axle (drawn with `axlehol8`, "Technic Axle Perimeter", or `axleend*`).

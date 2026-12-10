@@ -7,7 +7,7 @@ kits:
   tank-tracks: 1
   lms-esp32v2: 1
 status: ready
-version: 3
+version: 6
 created: '2026-12-01'
 revisions:
 - version: 1
@@ -23,5 +23,20 @@ revisions:
     which moves 10 LDU out on 3L pins; the swing axle becomes an 8L axle with a stop
     through the motor with a half bush on top, and the windscreen rises on a second
     2x8 plate
+- version: 4
+  date: '2026-12-11'
+  note: Arm of two 9L beams along the boom's last bend, a curled-in bucket on two
+    axles with L-beam cheeks and its teeth on an axle through both, and a cab of three
+    5x7 frames around the swing motor; the pivot axle also turns in the cab's right
+    wall
+- version: 5
+  date: '2026-12-11'
+  note: Idlers and road wheels turn between an inner and an outer 11L beam, the outer
+    one inside the track loop and pinned to the inner one through pin joiners between
+    the wheels; the inner beam lies against the frames and ties them
+- version: 6
+  date: '2026-12-11'
+  note: A roller behind the tracks, two small wheels between two 7L beams hung from
+    the rear frames, catches the model when it leans back
 story:
   intro: 굴착기 1호는 게임패드로 궤도를 몰고 붐을 들어 올려요.
