@@ -7,7 +7,7 @@ kits:
   tank-tracks: 1
   lms-esp32v2: 1
 status: ready
-version: 5
+version: 6
 created: '2026-12-01'
 revisions:
 - version: 1
@@ -34,5 +34,9 @@ revisions:
   note: Idlers and road wheels turn between an inner and an outer 11L beam, the outer
     one inside the track loop and pinned to the inner one through pin joiners between
     the wheels; the inner beam lies against the frames and ties them
+- version: 6
+  date: '2026-12-11'
+  note: A roller behind the tracks, two small wheels between two 7L beams hung from
+    the rear frames, catches the model when it leans back
 story:
   intro: 굴착기 1호는 게임패드로 궤도를 몰고 붐을 들어 올려요.

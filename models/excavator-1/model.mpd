@@ -107,6 +107,12 @@
 1 0 -170 0 160 1 0 0 0 1 0 0 0 1 61332.dat
 1 26 -180 0 60 0 -1 0 1 0 0 0 0 1 32525.dat
 0 STEP
+1 16 0 40 260 1 0 0 0 1 0 0 0 1 tail.ldr
+1 0 70 -80 260 1 0 0 0 1 0 0 0 1 61332.dat
+1 0 70 0 260 1 0 0 0 1 0 0 0 1 61332.dat
+1 0 -70 -80 260 1 0 0 0 1 0 0 0 1 61332.dat
+1 0 -70 0 260 1 0 0 0 1 0 0 0 1 61332.dat
+0 STEP
 1 16 150 0 0 1 0 0 0 1 0 0 0 1 track.ldr
 1 16 -150 0 0 1 0 0 0 1 0 0 0 1 track.ldr
 0 STEP
@@ -370,6 +376,27 @@
 1 0 0 -100 0 1 0 0 0 -1 0 0 0 -1 18938.dat
 1 0 50 -80 0 1 0 0 0 1 0 0 0 1 61332.dat
 1 0 -50 -80 0 1 0 0 0 1 0 0 0 1 61332.dat
+0 STEP
+0 NOFILE
+0 FILE tail.ldr
+0 뒤 받침 바퀴
+0 Name: tail.ldr
+0 Author: Brick Steps
+0 // Origin on the roller's axle. Two 7L beams stand at x +-60 with their bottom holes on the axle and two
+0 // small wheels turn between them; in the model the wheels hang 1.5 LDU above the floor behind the tracks.
+0 !LC GROUND
+1 322 60 -60 0 0 1 0 0 0 -1 -1 0 0 32524.dat
+1 322 -60 -60 0 0 1 0 0 0 -1 -1 0 0 32524.dat
+0 STEP
+1 71 0 0 0 1 0 0 0 1 0 0 0 1 60485.dat
+1 15 0 0 0 0 0 1 0 1 0 -1 0 0 59443.dat
+1 15 30 0 0 0 0 1 0 1 0 -1 0 0 56903.dat
+1 15 -30 0 0 0 0 1 0 1 0 -1 0 0 56903.dat
+1 14 45 0 0 0 0 1 0 1 0 -1 0 0 32123b.dat
+1 14 -45 0 0 0 0 1 0 1 0 -1 0 0 32123b.dat
+0 STEP
+1 71 80 0 0 0 0 1 0 1 0 -1 0 0 3713.dat
+1 71 -80 0 0 0 0 1 0 1 0 -1 0 0 3713.dat
 0 STEP
 0 NOFILE
 0 FILE track.ldr
