@@ -219,6 +219,16 @@ class _Unit:
         boxes = [s.box for s in self.solids if s.shaped]
         return _hull(boxes) if boxes else (self.ref.pos, self.ref.pos)
 
+    @cached_property
+    def pin_lines(self) -> list[tuple[int, float, float, float, float]]:
+        """Of each of its pins and axles along an axis: the axis, where the line is across it, and its ends."""
+        out = []
+        for s in self.solids:
+            if s.shaped and s.part in PIN_LIKE and (i := s.axis(0)) is not None:
+                j, k = _others(i)
+                out.append((i, s.pos[j], s.pos[k], *s.ends(i)))
+        return out
+
     def extent(self, i: int) -> float:
         return self.box[1][i] - self.box[0][i]
 
@@ -279,6 +289,9 @@ def _flatten(doc: Document, ref: PartRef, index: int, shapes: Shapes) -> tuple[S
 def _pair_joints(a: _Unit, b: _Unit) -> list[_Joint]:
     """Joints of unit a with unit b, either one holding the pin. They do not depend on what else is placed."""
     out: list[_Joint] = []
+    # A joint needs a pin of one unit near a part of the other, so near the box around all of its parts.
+    if not any(_near(b.box, *line) for line in a.pin_lines) and not any(_near(a.box, *line) for line in b.pin_lines):
+        return out
     for n, s in enumerate(a.solids):
         if not s.shaped:
             continue

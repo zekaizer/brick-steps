@@ -21,6 +21,8 @@ from dataclasses import dataclass, field
 from functools import lru_cache
 from pathlib import Path
 
+import numpy as np
+
 from .ldraw import Document, PartRef, normalize_name
 from .report import Issue
 
@@ -162,18 +164,43 @@ class _Obb:
     def radius(self, d: Vec) -> float:
         return sum(self.half[i] * abs(sum(self.axes[i][k] * d[k] for k in range(3))) for i in range(3))
 
-    def overlaps(self, other: _Obb) -> bool:
-        t = _sub(other.center, self.center)
-        candidates = list(self.axes) + list(other.axes)
-        for a in self.axes:
-            for b in other.axes:
-                candidates.append((a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]))
-        for d in candidates:
-            if sum(c * c for c in d) < 1e-9:
-                continue
-            if abs(sum(t[k] * d[k] for k in range(3))) > self.radius(d) + other.radius(d):
-                return False
-        return True
+
+_Packed = tuple[np.ndarray, np.ndarray, np.ndarray]  # centres (n, 3), axes (n, 3, 3), half sizes (n, 3)
+
+
+def _packed(boxes: list[_Obb]) -> _Packed:
+    return (np.array([b.center for b in boxes], dtype=float).reshape(-1, 3),
+            np.array([b.axes for b in boxes], dtype=float).reshape(-1, 3, 3),
+            np.array([b.half for b in boxes], dtype=float).reshape(-1, 3))
+
+
+def _overlapping(one: _Packed, other: _Packed) -> np.ndarray:
+    """[i, j] is whether box i of `one` and box j of `other` overlap: no axis among their faces and the crosses
+    of their edges separates them. Sums run in the order `_Obb.radius` sums."""
+    (ca, aa, ha), (cb, ab, hb) = one, other
+    ca, aa, ha = ca[:, None], aa[:, None], ha[:, None]
+    t = cb - ca
+    apart = np.zeros(t.shape[:2], dtype=bool)
+
+    def separates(d0: np.ndarray, d1: np.ndarray, d2: np.ndarray) -> np.ndarray:
+        ra = (ha[..., 0] * np.abs(aa[..., 0, 0] * d0 + aa[..., 0, 1] * d1 + aa[..., 0, 2] * d2)
+              + ha[..., 1] * np.abs(aa[..., 1, 0] * d0 + aa[..., 1, 1] * d1 + aa[..., 1, 2] * d2)
+              + ha[..., 2] * np.abs(aa[..., 2, 0] * d0 + aa[..., 2, 1] * d1 + aa[..., 2, 2] * d2))
+        rb = (hb[:, 0] * np.abs(ab[:, 0, 0] * d0 + ab[:, 0, 1] * d1 + ab[:, 0, 2] * d2)
+              + hb[:, 1] * np.abs(ab[:, 1, 0] * d0 + ab[:, 1, 1] * d1 + ab[:, 1, 2] * d2)
+              + hb[:, 2] * np.abs(ab[:, 2, 0] * d0 + ab[:, 2, 1] * d1 + ab[:, 2, 2] * d2))
+        return (d0 * d0 + d1 * d1 + d2 * d2 >= 1e-9) & (np.abs(t[..., 0] * d0 + t[..., 1] * d1 + t[..., 2] * d2) > ra + rb)
+
+    for i in range(3):
+        apart |= separates(aa[..., i, 0], aa[..., i, 1], aa[..., i, 2])
+    for j in range(3):
+        apart |= separates(ab[:, j, 0], ab[:, j, 1], ab[:, j, 2])
+    for i in range(3):
+        a0, a1, a2 = aa[..., i, 0], aa[..., i, 1], aa[..., i, 2]
+        for j in range(3):
+            b0, b1, b2 = ab[:, j, 0], ab[:, j, 1], ab[:, j, 2]
+            apart |= separates(a1 * b2 - a2 * b1, a2 * b0 - a0 * b2, a0 * b1 - a1 * b0)
+    return ~apart
 
 
 def _angles(turn: Turn, step: float) -> Iterator[float]:
@@ -207,14 +234,13 @@ def check_turns(doc: Document, turns: list[Turn], box: Callable[[str], Box | Non
             pivot = _add(_apply(rot, turn.pivot), pos)
             moving = [p for p in parts if key in p.chain]
             still = [(p, _Obb(boxes[id(p)], p.rot, p.pos, tolerance)) for p in parts if key not in p.chain]
+            still_boxes = _packed([s for _, s in still])
 
             def hits(angle: float) -> set[tuple[int, int]]:
                 r = rotation(axis, angle)
-                out = set()
-                for i, m in enumerate(moving):
-                    obb = _Obb(boxes[id(m)], _mul(r, m.rot), _add(_apply(r, _sub(m.pos, pivot)), pivot), tolerance)
-                    out |= {(i, j) for j, (_, s) in enumerate(still) if obb.overlaps(s)}
-                return out
+                turned = _packed([_Obb(boxes[id(m)], _mul(r, m.rot), _add(_apply(r, _sub(m.pos, pivot)), pivot), tolerance)
+                                  for m in moving])
+                return {(int(i), int(j)) for i, j in zip(*np.nonzero(_overlapping(turned, still_boxes)))}
 
             joints = hits(0.0)
             first: dict[tuple[int, int], float] = {}

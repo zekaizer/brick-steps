@@ -110,6 +110,15 @@ def _moved(m: Matrix, t: Vec, pts: np.ndarray) -> np.ndarray:
     return out
 
 
+def _base(name: str) -> str:
+    """File name of a reference without its folder, lower case."""
+    return name.replace("\\", "/").lower().rsplit("/", 1)[-1]
+
+
+def _hole_or_shaft(base: str) -> bool:
+    return base.startswith(HOLES + SHAFTS)
+
+
 def box(pts: Sequence[Vec]) -> Box:
     return [min(p[i] for p in pts) for i in range(3)], [max(p[i] for p in pts) for i in range(3)]
 
@@ -122,6 +131,9 @@ class Shapes:
 
     def __init__(self, roots: Sequence[Path]) -> None:
         self.roots = tuple(roots)
+        self._text = functools.lru_cache(maxsize=None)(self._read)
+        self._refs = functools.lru_cache(maxsize=None)(self._read_refs)
+        self._holds = functools.lru_cache(maxsize=None)(self._holds_any)
         self.points = functools.lru_cache(maxsize=None)(self._points)
         self.points_array = functools.lru_cache(maxsize=None)(self._points_array)
         self.triangles = functools.lru_cache(maxsize=None)(self._triangles)
@@ -142,9 +154,14 @@ class Shapes:
                     return path
         return None
 
-    def _text(self, name: str) -> str | None:
+    def _read(self, name: str) -> str | None:
         path = self.find(name)
         return None if path is None else path.read_text(encoding="utf-8", errors="replace")
+
+    def _read_refs(self, name: str) -> tuple[tuple[Vec, Matrix, str], ...] | None:
+        """`refs` of the file; None when there is no such file."""
+        text = self._text(name)
+        return None if text is None else tuple(refs(text))
 
     def _points(self, name: str) -> tuple[Vec, ...]:
         return tuple(map(tuple, self.points_array(name).tolist()))
@@ -154,7 +171,7 @@ class Shapes:
         text = self._text(name)
         if text is None:
             return np.empty((0, 3))
-        found = [_moved(m, pos, self.points_array(child)) for pos, m, child in refs(text)]
+        found = [_moved(m, pos, self.points_array(child)) for pos, m, child in self._refs(name)]
         own = []
         for line in text.splitlines():
             t = line.split()
@@ -173,7 +190,7 @@ class Shapes:
         text = self._text(name)
         if text is None:
             return np.empty((0, 3, 3))
-        found = [_moved(m, pos, self.triangles_array(child)) for pos, m, child in refs(text)]
+        found = [_moved(m, pos, self.triangles_array(child)) for pos, m, child in self._refs(name)]
         own = []
         for line in text.splitlines():
             t = line.split()
@@ -210,21 +227,21 @@ class Shapes:
         along, js, ks = tris[:, :, c], tris[:, :, j], tris[:, :, k]
         return along.min(axis=1), along.max(axis=1), js.min(axis=1), js.max(axis=1), ks.min(axis=1), ks.max(axis=1), js, ks
 
+    def _holds_any(self, name: str, match: Callable[[str], bool]) -> bool:
+        """Whether the file, or a file it references at any depth, references a primitive `match` accepts."""
+        return any(match(_base(child)) or self._holds(child, match) for _, _, child in self._refs(name) or ())
+
     def _primitives(self, name: str, match: Callable[[str], bool]) -> Iterator[tuple[str, Matrix, Vec]]:
         """(file name, matrix, position) of every primitive `match` accepts, in the part's own frame; the walk
-        does not go into a primitive it accepts."""
+        does not go into a primitive it accepts. `match` is a key of a cache: pass the same function each time."""
 
         def walk(name: str, m: Matrix, t: Vec) -> Iterator[tuple[str, Matrix, Vec]]:
-            text = self._text(name)
-            if text is None:
-                return
-            for pos, n, child in refs(text):
-                world, at = compose(m, n), apply(m, t, pos)
-                base = child.replace("\\", "/").lower().rsplit("/", 1)[-1]
+            for pos, n, child in self._refs(name) or ():
+                base = _base(child)
                 if match(base):
-                    yield base, world, at
-                else:
-                    yield from walk(child, world, at)
+                    yield base, compose(m, n), apply(m, t, pos)
+                elif self._holds(child, match):
+                    yield from walk(child, compose(m, n), apply(m, t, pos))
 
         yield from walk(name, IDENTITY, (0, 0, 0))
 
@@ -242,7 +259,7 @@ class Shapes:
         """(file name, matrix, position) of every hole primitive in a part, in its own frame, in file order. The
         primitive's local Y is the hole's axis. An axle moulded onto the part (SHAFTS) is left out, with the hole
         primitives that draw its edges."""
-        marks = tuple(self._primitives(name, lambda base: base.startswith(HOLES + SHAFTS)))
+        marks = tuple(self._primitives(name, _hole_or_shaft))
         shafts = []
         for base, world, at in marks:
             if base.startswith(SHAFTS):
