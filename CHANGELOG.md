@@ -22,6 +22,7 @@ All notable changes to this project are recorded here. The format follows
 - The `clearance` and `access` checks of `lc check` sort a part's triangles by their bounds at once, and clip or measure only those at a boundary.
 - `lc check` reads and parses each part file once: the walks that look for studs and holes read shared primitives again for every part. 비행기 1호's `joints` check takes 0.9 s less.
 - The walks that look for a part's studs and holes skip the subfiles that hold none.
+- `lc insertions` looks for joints between two parts only when a pin of one comes near the other.
 - `lc validate` turns the parts of a `0 !LC TURN` submodel against the rest of the model as arrays of boxes: 비행기 1호 takes 0.7 s instead of 1.1 s, 굴착기 1호 0.7 s instead of 2.2 s.
 - 비행기 1호: the three wheels turn on axles with a stop instead of plain 3L axles, and the gun axle ends in a 6L axle with a bush behind the rear T-beam, so no axle can slide out of its holes.
 - 굴착기 1호: the front idlers turn on axles with a stop put in from the inside, and a bush between the boom motor and its gearbox block keeps the motor's axle in its output.
