@@ -11,6 +11,8 @@ import math
 from collections.abc import Sequence
 from dataclasses import dataclass
 
+import numpy as np
+
 from .geometry import GEARS, Solid
 
 Vec = tuple[float, float, float]
@@ -159,25 +161,26 @@ def _intruders(parts: list[Solid], links: list[Solid], lo: list[float], hi: list
     reach = math.dist(lo, hi)
     box_lo = [min(link.box[0][i] for link in links) for i in range(3)]
     box_hi = [max(link.box[1][i] for link in links) for i in range(3)]
+    pos = np.array([link.pos for link in links], dtype=float)
+    rot = np.array([link.rot for link in links], dtype=float)
     out = []
     for p in parts:
         if not p.shaped or any(p.box[1][i] < box_lo[i] or p.box[0][i] > box_hi[i] for i in range(3)):
             continue
-        count, deepest = 0, 0.0
-        for q in p.points:
-            if any(q[i] < box_lo[i] or q[i] > box_hi[i] for i in range(3)):
-                continue
-            depth = 0.0
-            for link in links:
-                d = _sub(q, link.pos)
-                if abs(d[0]) + abs(d[1]) + abs(d[2]) > 2 * reach:
-                    continue
-                local = [_dot(d, _column(link, c)) for c in range(3)]
-                depth = max(depth, min(min(local[i] - lo[i], hi[i] - local[i]) for i in range(3)))
-            if depth > tol:
-                count, deepest = count + 1, max(deepest, depth)
-        if count:
-            out.append(Intruder(p.label, count, deepest))
+        pts = p.points_array
+        pts = pts[((pts >= box_lo) & (pts <= box_hi)).all(axis=1)]
+        deep: list[float] = []
+        for some in np.array_split(pts, len(pts) * len(links) // 500_000 + 1):  # points x links at a time
+            d = some[:, None, :] - pos
+            near = np.abs(d[..., 0]) + np.abs(d[..., 1]) + np.abs(d[..., 2]) <= 2 * reach
+            inside = np.full(near.shape, np.inf)  # how far inside each link's box, in the link's own frame
+            for c in range(3):
+                local = d[..., 0] * rot[:, 0, c] + d[..., 1] * rot[:, 1, c] + d[..., 2] * rot[:, 2, c]
+                inside = np.minimum(inside, np.minimum(local - lo[c], hi[c] - local))
+            depth = np.where(near, inside, 0.0).max(axis=1, initial=0.0)
+            deep += depth[depth > tol].tolist()
+        if deep:
+            out.append(Intruder(p.label, len(deep), max(deep)))
     return out
 
 

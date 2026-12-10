@@ -13,6 +13,8 @@ import math
 from collections.abc import Iterable, Iterator
 from dataclasses import dataclass
 
+import numpy as np
+
 from .cables import HUB_PARTS, HUB_PORT_POINTS
 from .geometry import IDENTITY, Matrix, Shapes, Solid, Tri, Vec, apply, compose
 from .ldraw import Document, PartRef, part_id
@@ -158,7 +160,15 @@ def lowest(part: Solid, region: Region) -> float | None:
     lo, hi = part.box
     if not part.shaped or hi[0] < region.x[0] or lo[0] > region.x[1] or hi[2] < region.z[0] or lo[2] > region.z[1]:
         return None
-    return max((y for tri in part.triangles if (y := _lowest_in(tri, region)) is not None), default=None)
+    tris = part.triangles_array
+    xs, zs = tris[:, :, 0], tris[:, :, 2]
+    (x0, x1), (z0, z1) = (region.x[0] + EDGE, region.x[1] - EDGE), (region.z[0] + EDGE, region.z[1] - EDGE)
+    reaches = ~((xs.max(axis=1) < x0) | (xs.min(axis=1) > x1) | (zs.max(axis=1) < z0) | (zs.min(axis=1) > z1))
+    whole = reaches & ((xs >= x0) & (xs <= x1) & (zs >= z0) & (zs <= z1)).all(axis=1)  # nothing to clip off
+    ys = [float(tris[whole][:, :, 1].max())] if whole.any() else []
+    ys += [y for tri in tris[reaches & ~whole].tolist()
+           if (y := _lowest_in(tuple(map(tuple, tri)), region)) is not None]
+    return max(ys, default=None)
 
 
 def clearance(parts: Iterable[Placed], region: Region) -> list[tuple[Placed, float]]:
@@ -305,11 +315,10 @@ def access(parts: list[Placed], used_ports: set[str]) -> list[Access]:
             for p in parts:
                 if p is hub or not p.shaped or not room.near(*p.box, NEAR * 1.1):
                     continue
-                for tri in p.triangles:
-                    if not room.near([min(w[i] for w in tri) for i in range(3)],
-                                     [max(w[i] for w in tri) for i in range(3)], NEAR * 1.1):
-                        continue
-                    g = room.gap(tri, min(gaps.get(p.label, NEAR), NEAR))
+                lo, hi = p.triangle_bounds
+                close = ((lo <= np.add(room.box[1], NEAR * 1.1)) & (hi >= np.subtract(room.box[0], NEAR * 1.1))).all(axis=1)
+                for tri in p.triangles_array[close].tolist():  # the triangles room.near accepts, in order
+                    g = room.gap(tuple(map(tuple, tri)), min(gaps.get(p.label, NEAR), NEAR))
                     if g < gaps.get(p.label, math.inf):
                         gaps[p.label] = g
             blocked = sorted(((label, -g) for label, g in gaps.items() if g < -TOUCH), key=lambda lg: -lg[1])

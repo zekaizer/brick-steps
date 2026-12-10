@@ -17,6 +17,9 @@ All notable changes to this project are recorded here. The format follows
 - 탱크 5호: the L-beam at the drive axle's outer end is pinned to the frame too, through two beams side by side under the drive sprocket, and every bearing beam now sits 10 LDU further in (x ±170..190), so the tank is 20 LDU narrower. The rear wheel's beam still slides with its carriage on a tie axle.
 
 ### Changed
+- `lc check`, `lc insertions` and `lc validate` are faster on large models: the vertices and triangles of parts are numpy arrays (ADR 0009). `lc insertions` of 비행기 1호 takes 1.0 s instead of 4.1 s. Every `lc` command now loads numpy, which adds 0.1 s; scipy is still loaded only by the structure checks.
+- The `tracks` check of `lc check` tests a part's vertices against every link at once: 탱크 5호's takes 0.7 s instead of 4.9 s.
+- The `clearance` and `access` checks of `lc check` sort a part's triangles by their bounds at once, and clip or measure only those at a boundary.
 - 비행기 1호: the three wheels turn on axles with a stop instead of plain 3L axles, and the gun axle ends in a 6L axle with a bush behind the rear T-beam, so no axle can slide out of its holes.
 - 굴착기 1호: the front idlers turn on axles with a stop put in from the inside, and a bush between the boom motor and its gearbox block keeps the motor's axle in its output.
 - The `joints` check of `lc check` no longer reports hinges and single joints: `mechanisms` replaces them, and finds none of the 22 that 탱크 5호's `joints` report listed. 비행기 1호's two fin fillers, each on one pin, are its two free motions.
