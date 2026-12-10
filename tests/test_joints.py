@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 
 from lego_creator import joints, structure
-from lego_creator.geometry import AXLES, GEARS, PIN_LIKE, PIN_SEGMENTS, TOOTHED, Shapes
+from lego_creator.geometry import AXLES, CONNECTORS, GEARS, PIN_LIKE, PIN_SEGMENTS, TOOTHED, Shapes
 
 ROOT = Path(__file__).resolve().parents[1]
 SHAPES = Shapes((ROOT / "ldraw", ROOT / "custom"))
@@ -56,6 +56,7 @@ def trains(slug, port, part, text=None):
 
 def test_every_pin_has_its_lengths_and_every_gear_turns_on_an_axle():
     assert set(PIN_SEGMENTS) == PIN_LIKE - AXLES
+    assert AXLES <= CONNECTORS  # overlap and assembly leave out what CONNECTORS names
     assert set(TOOTHED) - {"18938"} <= GEARS  # the turntable top turns on its base, not on an axle
 
 
