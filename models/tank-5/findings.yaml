@@ -44,3 +44,21 @@
     carriage is not drawn (spec.md, Open questions, "Tension").
   findings:
     overlap/candidate 42003 85543: 2
+- reason: >-
+    The rear wheel slide is guided on both sides of the wheel (docs/design-lessons.md, Tracks: a carriage needs
+    guides on both sides), so its outer guide runs beside the track. The links' outer face is at x ±198 and
+    nothing reaches past x ±210 (`ldraw_measure.py where`): the outer guide's blocks 6536 and 32184 and the bush
+    3713 of the carriage's tie axle 44294 end there, the pins 11214 and 43093 that carry the blocks at x ±209.8,
+    the guide axle 60485 and its joiner 59443 inside that, and the stops of the rear wheels' 15462 and the horn
+    idlers' 55013 at x ±207.8. spec.md, Open questions, "Width" gives the width this makes.
+  findings:
+    tracks/outside 44294: 2
+    tracks/outside 15462: 2
+    tracks/outside 55013: 2
+    tracks/outside 3713: 2
+    tracks/outside 11214: 2
+    tracks/outside 43093: 2
+    tracks/outside 6536: 2
+    tracks/outside 32184: 2
+    tracks/outside 60485: 2
+    tracks/outside 59443: 2
