@@ -57,32 +57,6 @@
   findings:
     overlap/candidate 32498 track.ldr/57518: 10
 - reason: >-
-    The windscreen's box reaches down to world y -242 only because its curved glass does, in front of local z
-    -48 (`ldraw_measure.py slice 41751 Y 25.5 48` gives Z -140..-48). Its rear two stud rows are a brick-high
-    block whose underside is at local y 24 (`slice 41751 Z -20 20`: Y -4..24), world y -266: the top of the
-    upper 2x8 plate 3738, whose studs stand inside that underside. The lower plate (y -262..-250 with its
-    studs), the board's frame and the board (both from y -250) stay below the upper plate (`where`).
-  findings:
-    overlap/candidate upper.ldr/board.ldr/64179 upper.ldr/roof.ldr/41751: 1
-    overlap/candidate upper.ldr/board.ldr/lms-esp32v2 upper.ldr/roof.ldr/41751: 1
-    overlap/candidate upper.ldr/roof.ldr/3738 upper.ldr/roof.ldr/41751: 2
-- reason: >-
-    The two 2x8 plates 3738 under the windscreen are stacked on studs, one plate (8 LDU) apart with the same
-    matrix: the lower plate's studs (y -262..-258) stand in the upper plate's underside. Below its 4 LDU top
-    skin the plate is open (`ldraw_measure.py slice 3738 Y 0.5 8`: Y 4..8, walls and tubes only), and its
-    nearest underside vertex is 6.15 LDU from the centre of each of the 16 studs below (stud radius 6.0, from
-    the part's vertices), so the 4 LDU box overlap is the studs gripped as under any plate.
-  findings:
-    overlap/candidate upper.ldr/roof.ldr/3738 upper.ldr/roof.ldr/3738: 1
-- reason: >-
-    The windscreen sits on four studs of the upper 2x8 plate 3738 at its rear left corner (world x -170 and
-    -150, z -10 and 10), whose top (y -266) is the windscreen's rear underside (local y 24). Three of those studs stand
-    between its underside walls and ribs at 6.0 LDU from their centres, the stud's radius, and the fourth in an
-    open pocket (spec.md, Open questions, "Cab and roof"). `joints` looks for the mating face at the bottom of
-    the part's whole box, local y 48 under the curved glass, 24 LDU lower, so it finds no stud joint.
-  findings:
-    joints/floating upper.ldr/roof.ldr/41751: 1
-- reason: >-
     The 36-tooth gears at (±150, 0, 100) are the road wheels: they stand in for a sprocket inside each track
     loop (spec.md, Mechanism, "Track frames" and "Tracks") and mesh no gear by design; the verify-model table
     expects idle for a gear used as a roller.
@@ -101,3 +75,12 @@
     how far it tilts under the track's pull is spec.md's open question "Road wheel and idler".
   findings:
     play/lever 57519 40490: 2
+- reason: >-
+    The bucket hangs 53.13 degrees off the model's axes, so the boxes `overlap` compares reach past its parts.
+    In the bucket's own axes (from the parts' vertices) the panel spans y -49..10 and z -9..30. The arm beams
+    end at y -51, 2 LDU above it, and the teeth and the two axle connectors on the teeth axle start at z -11,
+    2 LDU in front of it; no vertex of the panel lies inside the box of any of them.
+  findings:
+    overlap/candidate upper.ldr/boom.ldr/40490 upper.ldr/boom.ldr/bucket.ldr/24119: 2
+    overlap/candidate upper.ldr/boom.ldr/bucket.ldr/24119 upper.ldr/boom.ldr/bucket.ldr/48267: 3
+    overlap/candidate upper.ldr/boom.ldr/bucket.ldr/24119 upper.ldr/boom.ldr/bucket.ldr/59443: 2
