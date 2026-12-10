@@ -12,7 +12,7 @@ from dataclasses import dataclass, replace
 from lego_creator.geometry import AXLES, BUSHES, CONNECTORS, Matrix, Shapes, Vec, apply
 
 # Hole primitives (geometry.HOLES) that take an axle; `npeghol*` is the surface between holes, not a hole.
-AXLE_HOLES = ("axlehol", "axl2hole", "axl3hol")
+AXLE_HOLES = ("axlehol", "axl2hol", "axl3hol")
 # Axle pins: one end a pin, the other an axle.
 MIXED = frozenset({"3749", "43093", "11214", "18651"})
 MODULE = 20  # depth assumed for a hole drawn with a face ring at one end only

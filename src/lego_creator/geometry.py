@@ -18,7 +18,7 @@ Box = tuple[list[float], list[float]]
 IDENTITY: Matrix = ((1, 0, 0), (0, 1, 0), (0, 0, 1))
 
 # Primitives whose local Y axis is the axis of a hole or a pin.
-HOLES = ("peghole", "axlehol", "axl2hole", "axl3hol", "connhol", "beamhole", "npeghol")
+HOLES = ("peghole", "axlehol", "axl2hol", "axl3hol", "connhol", "beamhole", "npeghol")
 # Holes the library draws as plain cylinders: (position, axis letter) in the part's own frame. The 2 x 8 Technic
 # plate has seven pin holes along its centre line, the wedge belt wheel six at radius 20 every 60 degrees.
 PLAIN_HOLES: dict[str, tuple[tuple[Vec, str], ...]] = {

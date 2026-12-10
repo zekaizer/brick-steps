@@ -63,6 +63,8 @@ def test_axle_holes_drawn_with_reduced_primitives_are_holes():
     # The 12-tooth gear and the brick with axle holes draw them with axl2hole and axl3hol2..9.
     assert [h[0] for h in measure.SHAPES.holes("32270.dat")] == [((0.0, 0.0, -10.0), "Z")]
     assert {h[0][0][0] for h in measure.SHAPES.holes("39789.dat") if h[0][1] == "Y"} == {-20.0, 0.0, 20.0}
+    # An angle connector's socket is drawn with axl2hol2..9; its opening is 29 out.
+    assert ((0.0, 0.0, -29.0), "Z") in dict(measure.SHAPES.holes("32013.dat"))
 
 
 def test_one_sided_connector_holes_are_holes():

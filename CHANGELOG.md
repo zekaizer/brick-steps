@@ -28,6 +28,7 @@ All notable changes to this project are recorded here. The format follows
 - 탱크 4호: an upright beam in front of each frame ties the horn beam to the beam below it, so the horn no longer hangs on two pins, and the front idler's axle now turns in two holes.
 
 ### Fixed
+- The axle sockets of the angle connectors (32013, 32014, 32015, 32016, 32034, 32192) are found as axle holes: `lc check` and `ldraw_measure.py holes` read holes drawn with `axl2hol2`..`9`, not only `axl2hole`.
 - A gamepad mission no longer drives at full speed when no gamepad is paired or the gamepad drops out: the `게임패드` My Block sets the stick variables to 0 when the board sends no gamepad. Download a gamepad mission's project again to get the fix.
 
 ## [0.0.2] - 2026-12-06

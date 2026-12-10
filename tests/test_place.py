@@ -66,6 +66,17 @@ def test_gear_axle_hole_drawn_with_axl2hole_is_found():
     assert [(j.kind, j.centre, j.axis, j.span) for j in measure.part_joints("32270")] == [("axle", (0, 0, 0), 2, (-10, 10))]
 
 
+def test_angle_connector_sockets_drawn_with_reduced_axle_hole_edges_are_found():
+    # 32013 (#1) has one socket, 32034 (#2, 180 degrees) one at each end; both draw them with axl2hol2..9.
+    one = measure.part_joints("32013")
+    assert sorted((j.kind, j.axis) for j in one) == [("axle", 2), ("pin", 0)]
+    socket = one[hole("32013", 0, 0, -20)]
+    assert socket.kind == "axle" and -30 <= socket.span[0] <= -29 and socket.span[1] == -10
+    straight = measure.part_joints("32034")
+    assert sorted((j.kind, j.axis) for j in straight) == [("axle", 2), ("axle", 2), ("pin", 0)]
+    assert {hole("32034", 0, 0, -20), hole("32034", 0, 0, 20)} == {j.index for j in straight if j.kind == "axle"}
+
+
 def test_sprocket_axle_hole_merges_its_primitives_and_pins_are_shafts():
     sprocket = measure.part_joints("57519")
     [axle] = [j for j in sprocket if j.kind == "axle"]

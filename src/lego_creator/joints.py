@@ -38,7 +38,7 @@ PIN_FREE, PIN_FRICTION = "pin-free-rotating", "pin-friction"
 AXLE_LOCKED, AXLE_ROUND, PIN_IN_AXLE = "axle-locked", "axle-in-round-hole", "pin-in-axle-hole"
 FIT, TURNTABLE, MOTOR, STUD = "fit", "turntable", "motor-output", "stud"
 LOCKED = frozenset({AXLE_LOCKED, FIT})
-AXLE_HOLES = ("axlehol", "axl2hole", "axl3hol")
+AXLE_HOLES = ("axlehol", "axl2hol", "axl3hol")
 HUBS = frozenset({"45601", "45601c01"})
 # Parts that sit on one another at the same origin: (part on, part under) -> joint and the local axis it turns about.
 FITS = {("61254", "56903"): (FIT, 2), ("2815", "4185a"): (FIT, 2), ("18938", "18939"): (TURNTABLE, 1)}
