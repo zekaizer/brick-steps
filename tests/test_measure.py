@@ -1,6 +1,7 @@
 """Measuring commands in scripts/ldraw_measure.py. Skipped until `lc fetch-ldraw` has run."""
 
 import importlib.util
+import subprocess
 import sys
 from pathlib import Path
 
@@ -120,12 +121,48 @@ def test_clearance_command_reads_a_region_or_says_why_not(tmp_path, capsys):
     assert capsys.readouterr().out == "no 0 !LC GROUND submodel, so no floor\n"
 
 
+def history(revision):
+    """tank-5 as of `revision`."""
+    show = subprocess.run(["git", "show", f"{revision}:models/tank-5/model.mpd"], cwd=ROOT, capture_output=True,
+                          text=True)
+    if show.returncode:
+        pytest.skip(f"{revision} is not in this clone")
+    return show.stdout
+
+
+def test_gap_lists_neighbours_by_the_distance_between_surfaces():
+    # Beams 18 wide and 20 high: 42 beside the middle one, 12 above it, and a pin in one of its holes.
+    text = model([f"4 0 0 0 {I} 32523.dat", f"4 60 0 0 {I} 32523.dat", f"4 0 -32 0 {I} 32523.dat",
+                  f"0 0 10 0 {UP} 61332.dat", f"4 0 0 500 {I} 32523.dat"])
+    rows = measure.gap_report(text, "32523#0")
+    assert [(label, round(d, 2)) for d, label, _ in rows] == [("61332#3", 0), ("32523#2", 12)]
+    assert [at[1] for _, _, at in rows[1:]] == [pytest.approx(-10)]  # the point is on the part asked about
+    far = measure.gap_report(text, "32523#4")  # nothing near it: the nearest part all the same
+    assert [(label, round(d)) for d, label, _ in far] == [("32523#0", 442)]
+
+
+def test_gap_sees_faces_that_come_close_away_from_their_corners():
+    # A 15L beam across a 16 x 8 plate with 5 LDU between them, then turned 45 degrees about the vertical.
+    for turn in (I, "0.70710678 0 0.70710678 0 1 0 -0.70710678 0 0.70710678"):
+        text = model([f"4 0 0 0 {I} 32278.dat", f"4 0 25 0 {turn} 32278.dat"])
+        assert [(label, round(d, 2)) for d, label, _ in measure.gap_report(text, "32278#0")] == [("32278#1", 5)]
+
+
+def test_gap_on_tank_5():
+    text = history("23e837e")
+    band = {label: round(d, 1) for d, label, _ in measure.gap_report(text, "side-r.ldr#12/85546-hooked#13")}
+    assert band.get("side-r.ldr#12/slide-r.ldr#9/42003#11") == 2.8
+    axle = [round(d) for d, label, _ in measure.gap_report(text, "side-r.ldr#12/slide-r.ldr#9/60485#5")
+            if "57518" in label]
+    assert axle[:1] == [15]
+
+
 @pytest.mark.parametrize("args", [["bbox", "3001", "54675"], ["holes", "54675"], ["slice", "54675", "Z", "60", "150"],
                                   ["profile", "57519"], ["clearance", "tank-1"], ["clearance", "tank-1", "between"],
                                   ["line", "tank-1", "0", "0", "0", "Y"], ["where", "tank-1", "54675#6", "32524#0"],
+                                  ["gap", "tank-1", "54675#6"],
                                   ["place", "tank-1", "54675", "--hole", "31", "--to", "32524#0:0", "--flush", "-"]])
 def test_every_command_runs_from_the_command_line(args):
-    import subprocess
     run = subprocess.run([sys.executable, str(ROOT / "scripts" / "ldraw_measure.py"), *args],
-                         capture_output=True, text=True, cwd=ROOT)
+                         input="", capture_output=True, text=True, cwd=ROOT)
     assert run.returncode == 0, run.stderr[-500:]
