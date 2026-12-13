@@ -58,7 +58,54 @@ def test_templates_resolve_without_errors(path):
 # Defects a model is known to have and that wait for a fix: slug -> (why it waits, {finding key: count}), each key
 # as `lc check` prints it after "not accepted". A waiver changes this test only - `lc check` still exits 1 for the
 # model, and it is not done (CLAUDE.md). An error cannot be waived.
-WAIVED: dict[str, tuple[str, dict[str, int]]] = {}
+RIDGE = ("The ridge rule of `insertions` came after this version: pins go between parts that are both in place, or their "
+         "ridge is drawn on the wrong side. Each fix is a revision of the model, so it waits for one.")
+WAIVED: dict[str, tuple[str, dict[str, int]]] = {
+    "excavator-1": (RIDGE, {
+        "insertions/blocked base.ldr 18938 61332": 1,
+        "insertions/blocked bucket.ldr 61332 32526": 2,
+        "insertions/blocked bucket.ldr 6558 32526": 1,
+        "insertions/blocked boom.ldr 61332 32271": 4,
+        "insertions/blocked boom.ldr 3749 32271": 2,
+        "insertions/blocked upper.ldr 61332 64179": 6,
+        "insertions/blocked upper.ldr 32524 99773": 1,
+        "insertions/blocked main.ldr 6558 base.ldr": 2,
+        "insertions/blocked main.ldr 6558 64179": 3,
+        "insertions/blocked main.ldr 61332 64179": 2,
+        "insertions/blocked main.ldr tail.ldr 61332": 1,
+    }),
+    "plane-1": (RIDGE, {
+        "insertions/blocked engine.ldr 6558 24119": 2,
+        "insertions/blocked tail.ldr 14720 32278": 1,
+        "insertions/blocked tail.ldr 14720 64179": 1,
+        "insertions/blocked main.ldr 6558 39794": 2,
+        "insertions/blocked main.ldr 6558 32316": 4,
+        "insertions/blocked main.ldr 54696p01 61332": 1,
+        "insertions/blocked main.ldr 61332 32316": 4,
+        "insertions/blocked main.ldr 32316 6558": 2,
+        "insertions/blocked main.ldr 54675 61332": 1,
+        "insertions/blocked main.ldr 6558 39369": 10,
+        "insertions/blocked main.ldr 6558 wing-r.ldr": 4,
+        "insertions/blocked main.ldr 6558 wing-l.ldr": 4,
+    }),
+    "tank-2": (RIDGE, {
+        "insertions/blocked turntable.ldr 18939 61332": 1,
+        "insertions/blocked turret.ldr 61332 64179": 4,
+        "insertions/blocked turret.ldr 61332 40490": 2,
+        "insertions/blocked main.ldr 61332 39794": 6,
+    }),
+    "tank-3": (RIDGE, {
+        "insertions/blocked turntable.ldr 18939 61332": 1,
+        "insertions/blocked turret.ldr 61332 64179": 4,
+        "insertions/blocked turret.ldr 61332 40490": 2,
+        "insertions/blocked main.ldr 61332 39794": 6,
+    }),
+    "tank-5": (RIDGE, {
+        "insertions/blocked side-l.ldr 32525 61332": 1,
+        "insertions/blocked main.ldr side-l.ldr 6558": 1,
+        "insertions/blocked main.ldr 6558 39793": 1,
+    }),
+}
 
 
 @pytest.mark.parametrize("slug", sorted(p.parent.name for p in (ROOT / "models").glob("*/model.mpd")))

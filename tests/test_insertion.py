@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from lego_creator.geometry import Shapes
+from lego_creator.geometry import PIN_SEGMENTS, RIDGES, Shapes
 from lego_creator.insertion import FROM_ABOVE, Side, check_insertions, insertions, moves
 from lego_creator.ldraw import parse
 
@@ -16,6 +16,7 @@ pytestmark = pytest.mark.skipif(SHAPES.find("3001.dat") is None, reason="LDraw l
 I = "1 0 0 0 1 0 0 0 1"
 UP = "0 -1 0 1 0 0 0 0 1"  # local X along Y: pins standing up
 HOLES_X = "0 -1 0 1 0 0 0 0 1"  # beam along Z with its holes along X
+HOLES_Z = "0 0 1 1 0 0 0 1 0"  # beam along X with its holes along Z
 ALONG_X = "0 0 1 0 1 0 -1 0 0"  # beam along X with vertical holes; bush or gear on an X axle
 FROM_PLUS_X, FROM_MINUS_X = Side(0, 1), Side(0, -1)
 
@@ -169,3 +170,70 @@ def test_an_axle_with_a_stop_goes_in_stop_last_though_it_sticks_out_on_the_other
     assert (axle.side, axle.partners, axle.blocked_by) == (FROM_PLUS_X, (0,), None)
     # A part in the way on the stop's side blocks it: the stop cannot pass the beam's hole from the other side.
     assert arrive(model([beam, f"0 70 0 0 {I} 3001.dat"], [stopped]))[2].blocked_by == 1
+
+
+def test_a_pin_goes_in_from_the_side_its_ridge_stays_on():
+    # 6558, 3L: its ridge is 10 from the middle towards local -X, so 2L go through two beams and 1L takes a third.
+    beams = [f"0 {x} 0 0 {HOLES_X} 32316.dat" for x in (0, 20)]  # x -10..10 and 10..30
+    pin = arrive(model(beams, [f"1 20 0 0 {I} 6558.dat"]))[2]  # ridge at x 10, between the beams
+    assert pin.blocked_by in (0, 1)
+    turned = arrive(model(beams, [f"1 20 0 0 -1 0 0 0 1 0 0 0 -1 6558.dat"]))[2]  # ridge at x 30, outside both
+    assert (turned.side, turned.partners, turned.blocked_by) == (FROM_PLUS_X, (0, 1), None)
+
+
+def test_parts_on_both_sides_of_a_pins_ridge_go_on_around_it():
+    beams = [f"0 {x} 0 0 {HOLES_X} 32316.dat" for x in (0, 20)]
+    step = arrive(model([beams[0]], [beams[1], f"0 10 0 0 {I} 61332.dat"]))
+    assert [(a.side, a.blocked_by) for a in step[1:]] == [(FROM_PLUS_X, None)] * 2
+    assert step[2].wave < step[1].wave
+    shut = arrive(model(beams, [f"0 10 0 0 {I} 61332.dat"]))[2]
+    assert shut.blocked_by is not None
+
+
+def test_a_beam_does_not_slide_over_a_ridge():
+    # The pin is in place with its 2L sticking out on +X; the beam belongs behind the ridge at x 10.
+    pin, behind = f"1 20 0 0 {I} 6558.dat", f"0 0 0 0 {HOLES_X} 32316.dat"
+    beam = arrive(model([f"0 40 0 0 {HOLES_X} 32316.dat", pin], [behind]))[2]
+    assert (beam.side, beam.blocked_by) == (FROM_MINUS_X, None)
+
+
+def test_the_ridges_are_where_the_part_files_draw_them():
+    for part in PIN_SEGMENTS:
+        x, y, z = SHAPES.points_array(f"{part}.dat").T
+        wide = x[y * y + z * z > 7.5 ** 2]
+        assert RIDGES.get(part) == (round(wide.min()), round(wide.max()))
+
+
+def test_a_part_deeper_than_its_hole_still_goes_onto_a_pin_up_to_the_ridge():
+    # The panel 11954 reaches down past its hole (y 0..20) and past the ridge of the pin under it, beside the beam.
+    beam, pin = f"0 260 30 -100 {ALONG_X} 32316.dat", f"0 260 20 -100 {UP} 61332.dat"
+    panel = arrive(model([beam, pin], ["0 200 10 -100 0 0 -1 -1 0 0 0 1 0 11954.dat"]))[2]
+    assert (panel.side, panel.partners, panel.blocked_by) == (FROM_ABOVE, (1,), None)
+
+
+def test_a_part_shut_in_by_a_new_part_it_does_not_join_goes_on_before_it():
+    # The second beam is on the first one's pin; the third, held by the long axle, closes the way behind it.
+    wall = [f"0 0 0 0 {HOLES_X} 32316.dat", f"0 10 0 -40 {I} 61332.dat", f"0 40 0 40 {I} 3707.dat"]
+    step = arrive(model(wall, [f"0 40 0 0 {HOLES_X} 32316.dat", f"0 20 0 -20 {HOLES_X} 32523.dat"]))
+    outer, inner = step[3:]
+    assert (inner.side, inner.blocked_by, outer.blocked_by) == (FROM_PLUS_X, None, None)
+    assert inner.order < outer.order
+
+
+def test_a_part_with_room_only_to_clear_its_pin_starts_that_far_out():
+    # Between the walls (inner faces at x 10 and 60) the beam leaves the pin after 20 and meets the wall after 30.
+    walls = [f"0 0 0 0 {HOLES_X} 32316.dat", f"0 70 0 0 {HOLES_X} 32316.dat", f"0 10 0 0 {I} 61332.dat"]
+    beam = arrive(model(walls, [f"0 20 0 0 {HOLES_X} 32523.dat"]))[3]
+    assert (beam.side, beam.travel, beam.blocked_by) == (FROM_PLUS_X, 20.0, None)
+    walls[1] = f"0 50 0 0 {HOLES_X} 32316.dat"  # its face at x 40, so there is room for 10
+    assert arrive(model(walls, [f"0 20 0 0 {HOLES_X} 32523.dat"]))[3].blocked_by == 1
+
+
+def test_a_part_around_something_has_no_room_though_no_ray_meets_it():
+    # The frame 64179 goes onto a pin at its +Z end and has 31 LDU behind it, but a beam stands in its opening,
+    # 5 LDU from the end that would have to move 20.
+    around = [f"0 0 0 80 {HOLES_Z} 32316.dat", f"0 0 0 -110 {ALONG_X} 32316.dat", f"0 0 0 70 {ALONG_X} 61332.dat"]
+    frame = f"0 0 0 0 {I} 64179.dat"
+    free = arrive(model(around, [frame]))[3]
+    assert (free.side, free.travel, free.blocked_by) == (Side(2, -1), 20.0, None)
+    assert arrive(model([*around, f"0 0 0 36 {ALONG_X} 32523.dat"], [frame]))[4].blocked_by is not None

@@ -168,13 +168,15 @@ Submodels whose parts touch the floor (tracks, wheels) declare `0 !LC GROUND`. E
 
 The 3D step view moves each new part to its place from one side, in the submodel's own axes. The side is worked out from the geometry (`src/lego_creator/insertion.py`):
 
-- A pin or axle goes in along its own axis from the side it sticks out on; an axle with a stop only from the side of its stop.
+- A pin or axle goes in along its own axis from the side it sticks out on; an axle with a stop only from the side of its stop, and a pin only from the side its ridge stays on.
+- A pin's ridge (`RIDGES` in `geometry.py`: in the middle of a 2L pin, 1L from local -X on a 6558) lies in the recess between two parts and goes through no hole. So the pin goes into one part first and the other part goes onto it; a pin between two parts already in place is blocked.
 - A part going onto pins or axles that are already in place (a beam, the hub, a gear, a bush) slides along them from their free tips. Within a step, pins go in before what goes onto them, whatever the file order.
 - Tread links (57518) and rubber bands go on from above.
 - Anything else takes the first clear side: from above, then the horizontal sides that point away from what is built, then from below. A track loop around its sprockets comes in from the side.
+- A part goes on before a part of its step that would shut it in, while that leaves fewer parts blocked.
 - When every side is blocked, the part drops from above.
 
-A part starts just beyond what it has to clear: along its axis, the span of the part and what it goes into or onto plus 20 LDU, and at least 40 LDU. Parts of one wave that come from the same side travel the same distance, so bushes and a sprocket on one axle slide on as a train.
+A part starts just beyond what it has to clear: along its axis, the span of the part and what it goes into or onto plus 20 LDU, and at least 40 LDU. A part with less room than that, but enough to clear its pins, starts only that far out (`little room` in the note). Parts of one wave that come from the same side travel the same distance, so bushes and a sprocket on one axle slide on as a train.
 
 `uv run lc insertions <slug>` lists every reference in build order with its side, rule, wave and travel, what it goes into or onto, and what is in its way. Read it after a model change. When a guess is wrong, put one line directly above the reference, in the same step:
 
