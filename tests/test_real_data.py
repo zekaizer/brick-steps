@@ -100,11 +100,6 @@ WAIVED: dict[str, tuple[str, dict[str, int]]] = {
         "insertions/blocked turret.ldr 61332 40490": 2,
         "insertions/blocked main.ldr 61332 39794": 6,
     }),
-    "tank-5": (RIDGE, {
-        "insertions/blocked side-l.ldr 32525 61332": 1,
-        "insertions/blocked main.ldr side-l.ldr 6558": 1,
-        "insertions/blocked main.ldr 6558 39793": 1,
-    }),
 }
 
 
