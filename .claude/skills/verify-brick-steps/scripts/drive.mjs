@@ -40,6 +40,7 @@ fs.mkdirSync(dir, { recursive: true });
 
 const checks = [];
 const log = [];
+const pageErrors = [];
 let shots = 0;
 let page;
 
@@ -183,7 +184,8 @@ async function cablesMissions() {
 }
 
 async function shot() {
-  await page.goto(opt("url", base));
+  const response = await page.goto(opt("url", base));
+  check("page loads", response.ok(), `HTTP ${response.status()}`);
   await page.waitForLoadState("networkidle");
   await capture("page");
 }
@@ -198,15 +200,16 @@ try {
   page.on("console", (m) => log.push(`[${m.type()}] ${m.text()}`));
   page.on("pageerror", (e) => {
     log.push(`[pageerror] ${e.message}`);
-    check("no uncaught page error", false, e.message);
+    pageErrors.push(e.message);
   });
   await JOURNEYS[journey]();
 } catch (e) {
   check("journey ran to the end", false, e.message.replace(/\s+/g, " ").slice(0, 300));
   if (page) await capture("at-error").catch(() => {});
 } finally {
+  check("no uncaught page error", !pageErrors.length, pageErrors.join("; "));
   fs.writeFileSync(path.join(dir, "console.log"), log.join("\n") + "\n");
-  const result = { journey, engine: engineName, slug, base, checks, ok: checks.length > 0 && checks.every((c) => c.ok) };
+  const result = { journey, engine: engineName, slug, base, checks, ok: checks.every((c) => c.ok) };
   fs.writeFileSync(path.join(dir, "result.json"), JSON.stringify(result, null, 2) + "\n");
   if (browser) await browser.close();
   console.log(`${result.ok ? "PASS" : "FAIL"} ${journey} on ${engineName}: ${dir}`);
