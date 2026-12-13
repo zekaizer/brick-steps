@@ -88,18 +88,6 @@ WAIVED: dict[str, tuple[str, dict[str, int]]] = {
         "insertions/blocked main.ldr 6558 wing-r.ldr": 4,
         "insertions/blocked main.ldr 6558 wing-l.ldr": 4,
     }),
-    "tank-2": (RIDGE, {
-        "insertions/blocked turntable.ldr 18939 61332": 1,
-        "insertions/blocked turret.ldr 61332 64179": 4,
-        "insertions/blocked turret.ldr 61332 40490": 2,
-        "insertions/blocked main.ldr 61332 39794": 6,
-    }),
-    "tank-3": (RIDGE, {
-        "insertions/blocked turntable.ldr 18939 61332": 1,
-        "insertions/blocked turret.ldr 61332 64179": 4,
-        "insertions/blocked turret.ldr 61332 40490": 2,
-        "insertions/blocked main.ldr 61332 39794": 6,
-    }),
 }
 
 

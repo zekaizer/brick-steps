@@ -17,14 +17,20 @@
 1 322 -40 0 0 0 1 0 -1 0 0 0 0 1 54675.dat
 1 322 40 0 0 0 -1 0 1 0 0 0 0 1 54675.dat
 0 STEP
-1 26 80 -20 180 0 -1 0 1 0 0 0 0 1 39794.dat
 1 0 70 -40 80 1 0 0 0 1 0 0 0 1 61332.dat
 1 0 70 40 80 1 0 0 0 1 0 0 0 1 61332.dat
 1 0 70 40 120 1 0 0 0 1 0 0 0 1 61332.dat
-1 26 -80 -20 180 0 -1 0 1 0 0 0 0 1 39794.dat
 1 0 -70 -40 80 1 0 0 0 1 0 0 0 1 61332.dat
 1 0 -70 40 80 1 0 0 0 1 0 0 0 1 61332.dat
 1 0 -70 40 120 1 0 0 0 1 0 0 0 1 61332.dat
+0 STEP
+0 // The turret motor (medium, port C) sits between two fixed frames, and the ridge of a 2L pin goes through no hole.
+0 // So the right frame goes on, then the motor with its six pins, then the left frame onto the pins of both.
+1 26 80 -20 180 0 -1 0 1 0 0 0 0 1 39794.dat
+0 STEP
+1 16 0 0 0 1 0 0 0 1 0 0 0 1 turret-motor.ldr
+0 STEP
+1 26 -80 -20 180 0 -1 0 1 0 0 0 0 1 39794.dat
 0 STEP
 1 4 130 0 0 1 0 0 0 1 0 0 0 1 3706.dat
 1 71 100 0 0 0 0 1 0 1 0 -1 0 0 3713.dat
@@ -55,17 +61,6 @@
 1 14 -135 0 280 0 0 1 0 1 0 -1 0 0 32123b.dat
 1 0 -150 0 280 0 0 1 0 1 0 -1 0 0 57519.dat
 1 71 -170 0 280 0 0 1 0 1 0 -1 0 0 3713.dat
-0 STEP
-0 // Turret motor (medium, port C): built outside as a sub-assembly, lowered between the frames,
-0 // then pinned to the frames' holes at y -80 from outside.
-1 16 0 0 0 1 0 0 0 1 0 0 0 1 turret-motor.ldr
-0 STEP
-1 0 70 -80 160 1 0 0 0 1 0 0 0 1 61332.dat
-1 0 70 -80 240 1 0 0 0 1 0 0 0 1 61332.dat
-1 0 70 -80 280 1 0 0 0 1 0 0 0 1 61332.dat
-1 0 -70 -80 160 1 0 0 0 1 0 0 0 1 61332.dat
-1 0 -70 -80 240 1 0 0 0 1 0 0 0 1 61332.dat
-1 0 -70 -80 280 1 0 0 0 1 0 0 0 1 61332.dat
 0 STEP
 1 0 20 -50 -20 0 -1 0 1 0 0 0 0 1 61332.dat
 1 0 -20 -50 -20 0 -1 0 1 0 0 0 0 1 61332.dat
@@ -113,7 +108,8 @@
 0 !LC SAME tank-2
 0 Name: turret-motor.ldr
 0 Author: Brick Steps
-0 // Medium motor with its output up at (0, -110, 240) and two 7L beams on each side, in the hull's coordinates.
+0 // Medium motor with its output up at (0, -110, 240), two 7L beams on each side and the six pins that go into the
+0 // side frames, in the hull's coordinates.
 0 !LC PORT C 54696p01 turret
 1 322 0 -60 240 1 0 0 0 1 0 0 0 1 54696p01.dat
 1 0 30 -80 220 1 0 0 0 1 0 0 0 1 61332.dat
@@ -130,6 +126,13 @@
 0 STEP
 1 322 60 -80 220 0 -1 0 1 0 0 0 0 1 32524.dat
 1 322 -60 -80 220 0 -1 0 1 0 0 0 0 1 32524.dat
+0 STEP
+1 0 70 -80 160 1 0 0 0 1 0 0 0 1 61332.dat
+1 0 70 -80 240 1 0 0 0 1 0 0 0 1 61332.dat
+1 0 70 -80 280 1 0 0 0 1 0 0 0 1 61332.dat
+1 0 -70 -80 160 1 0 0 0 1 0 0 0 1 61332.dat
+1 0 -70 -80 240 1 0 0 0 1 0 0 0 1 61332.dat
+1 0 -70 -80 280 1 0 0 0 1 0 0 0 1 61332.dat
 0 STEP
 0 NOFILE
 0 FILE turntable.ldr
@@ -151,13 +154,15 @@
 1 0 -40 -100 190 0 0 1 0 1 0 -1 0 0 61332.dat
 1 0 0 -100 240 0 0 1 0 1 0 -1 0 0 64179.dat
 0 STEP
+0 // The base's block fills the frame's opening, so no pin can be in either before: 3L pins from outside, ridge outside
+0 // the frame and the third module over the hull's side frame (top y -90).
 1 71 0 -120 240 1 0 0 0 1 0 0 0 1 18939.dat
-1 0 50 -100 220 1 0 0 0 1 0 0 0 1 61332.dat
-1 0 50 -100 240 1 0 0 0 1 0 0 0 1 61332.dat
-1 0 50 -100 260 1 0 0 0 1 0 0 0 1 61332.dat
-1 0 -50 -100 220 1 0 0 0 1 0 0 0 1 61332.dat
-1 0 -50 -100 240 1 0 0 0 1 0 0 0 1 61332.dat
-1 0 -50 -100 260 1 0 0 0 1 0 0 0 1 61332.dat
+1 1 60 -100 220 -1 0 0 0 1 0 0 0 -1 6558.dat
+1 1 60 -100 240 -1 0 0 0 1 0 0 0 -1 6558.dat
+1 1 60 -100 260 -1 0 0 0 1 0 0 0 -1 6558.dat
+1 1 -60 -100 220 1 0 0 0 1 0 0 0 1 6558.dat
+1 1 -60 -100 240 1 0 0 0 1 0 0 0 1 6558.dat
+1 1 -60 -100 260 1 0 0 0 1 0 0 0 1 6558.dat
 0 STEP
 0 NOFILE
 0 FILE turret.ldr
@@ -165,22 +170,26 @@
 0 !LC SAME tank-2
 0 Name: turret.ldr
 0 Author: Brick Steps
-0 // Turns about (0, y, 240). The turntable top, a 5 x 7 frame in its side holes, two 5L posts and a 7L beam on the
+0 // Turns about (0, y, 240). The turntable top, four cross blocks on its side holes, two 5L posts and a 7L beam on the
 0 // 28-tooth gear are one rigid group with the turret. Nothing lower than y -190 reaches more than 86 from the axis
 0 // (the hub's rear face is 90 away), so the hub's buttons keep 40 LDU of room at every angle.
 0 !LC TURN 0 -1 0 0 -150 240 0 360 turret
 1 0 0 -120 240 1 0 0 0 1 0 0 0 1 18938.dat
-1 0 0 -140 240 0 0 1 0 1 0 -1 0 0 64179.dat
-0 STEP
 1 0 50 -140 220 1 0 0 0 1 0 0 0 1 61332.dat
 1 0 50 -140 260 1 0 0 0 1 0 0 0 1 61332.dat
 1 0 -50 -140 220 1 0 0 0 1 0 0 0 1 61332.dat
 1 0 -50 -140 260 1 0 0 0 1 0 0 0 1 61332.dat
 0 STEP
-1 0 60 -150 200 0 -1 0 1 0 0 0 0 1 61332.dat
-1 0 60 -150 280 0 -1 0 1 0 0 0 0 1 61332.dat
-1 0 -60 -150 200 0 -1 0 1 0 0 0 0 1 61332.dat
-1 0 -60 -150 280 0 -1 0 1 0 0 0 0 1 61332.dat
+1 0 60 -140 200 0 0 1 1 0 0 0 1 0 6536.dat
+1 0 60 -140 280 0 0 -1 1 0 0 0 -1 0 6536.dat
+1 0 -60 -140 200 0 0 1 1 0 0 0 1 0 6536.dat
+1 0 -60 -140 280 0 0 -1 1 0 0 0 -1 0 6536.dat
+0 STEP
+0 // Pin ends up into the posts, axle ends down into the cross blocks.
+1 1 60 -150 200 0 -1 0 1 0 0 0 0 1 43093.dat
+1 1 60 -150 280 0 -1 0 1 0 0 0 0 1 43093.dat
+1 1 -60 -150 200 0 -1 0 1 0 0 0 0 1 43093.dat
+1 1 -60 -150 280 0 -1 0 1 0 0 0 0 1 43093.dat
 1 26 60 -160 240 1 0 0 0 1 0 0 0 1 32316.dat
 1 26 -60 -160 240 1 0 0 0 1 0 0 0 1 32316.dat
 0 STEP
@@ -195,23 +204,31 @@
 0 STEP
 1 0 40 -190 240 0 -1 0 1 0 0 0 0 1 61332.dat
 1 0 -40 -190 240 0 -1 0 1 0 0 0 0 1 61332.dat
+0 STEP
+1 16 0 0 0 1 0 0 0 1 0 0 0 1 turret-top.ldr
+0 STEP
+0 NOFILE
+0 FILE turret-top.ldr
+0 포탑 윗부분
+0 !LC SAME tank-2
+0 Name: turret-top.ldr
+0 Author: Brick Steps
+0 // Built on the table in the turret's coordinates, then pushed onto the turret's two pins at (±40, -190, 240) from above:
+0 // once the side walls stand on the front 13L beam, no pin joins the rear one to them.
 1 322 0 -200 240 0 0 1 0 1 0 -1 0 0 41239.dat
-1 0 0 -210 240 0 -1 0 1 0 0 0 0 1 61332.dat
+1 322 0 -200 280 0 0 1 0 1 0 -1 0 0 41239.dat
 1 0 100 -210 240 0 -1 0 1 0 0 0 0 1 61332.dat
 1 0 -100 -210 240 0 -1 0 1 0 0 0 0 1 61332.dat
+1 0 100 -210 280 0 -1 0 1 0 0 0 0 1 61332.dat
+1 0 -100 -210 280 0 -1 0 1 0 0 0 0 1 61332.dat
 0 STEP
 1 0 100 -220 240 1 0 0 0 1 0 0 0 1 40490.dat
 1 0 -100 -220 240 1 0 0 0 1 0 0 0 1 40490.dat
 0 STEP
-0 // Slides in from behind under the walls before its pins go in from above.
-0 !LC INSERT FROM +Z
-1 322 0 -200 280 0 0 1 0 1 0 -1 0 0 41239.dat
-0 STEP
-1 0 100 -210 280 0 -1 0 1 0 0 0 0 1 61332.dat
-1 0 -100 -210 280 0 -1 0 1 0 0 0 0 1 61332.dat
+1 0 0 -210 240 0 -1 0 1 0 0 0 0 1 61332.dat
 1 0 0 -210 280 0 -1 0 1 0 0 0 0 1 61332.dat
-0 STEP
 1 0 0 -220 140 1 0 0 0 1 0 0 0 1 32278.dat
+0 STEP
 1 0 0 -230 120 0 -1 0 1 0 0 0 0 1 61332.dat
 1 0 0 -230 160 0 -1 0 1 0 0 0 0 1 61332.dat
 1 0 0 -240 140 1 0 0 0 1 0 0 0 1 39793.dat

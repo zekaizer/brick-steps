@@ -8,7 +8,7 @@ Published in the gallery on 2026-12-02, before a real build, at the maintainer's
 
 ## Mechanism
 
-- Everything from tank 2: hub at the front, two large motors on A (left) and B (right), the turret on the turntable turned by the medium motor on C, which is built with its mount as a sub-assembly and lowered between the frames. The turret is tank 2's: pinned to the turntable top as one rigid group, with the gun 60 LDU above the hub so the hub's buttons stay clear at every turret angle.
+- Everything from tank 2: hub at the front, two large motors on A (left) and B (right), the turret on the turntable turned by the medium motor on C, which is built with its mount as a sub-assembly and goes onto the right frame before the left frame is on. The turret is tank 2's: pinned to the turntable top as one rigid group, with the gun 60 LDU above the hub so the hub's buttons stay clear at every turret angle.
 - The board stands at the rear, like a stowage box: a 5 x 7 frame is pinned upright to the turret motor's two rear holes (z 390), and the board sits on the frame's four corner holes with axle pins: each pin end is in the frame, the axle end goes back through the board, and a bush on it clamps the board. Its components face backwards. The frame's top (y -150) stays 60 below the gun and 64 behind the turret's lowest parts, so the turret still turns a full circle.
 - The board runs Anton's Mindstorms' "BluePad LPF2" firmware (already installed on the maintainer's board). It pretends to be a SPIKE colour sensor and packs the gamepad's sticks and buttons into the sensor's raw red, green and blue values.
 
