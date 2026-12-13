@@ -8,7 +8,7 @@ kits:
   tank-tracks: 1
   lms-esp32v2: 1
 status: ready
-version: 11
+version: 12
 created: '2026-12-06'
 revisions:
 - version: 1
@@ -56,5 +56,13 @@ revisions:
   note: 'Each rear wheel slide is a sub-assembly, and its rubber band is drawn as
     it is hooked: from a bush on a pin below the guide axle''s end to a bush on the
     carriage''s tie axle, which is a 7L again.'
+- version: 12
+  date: '2026-12-13'
+  note: 'The rubber band is hooked after the maintainer''s build: a yellow band wound
+    twice from a pin under a T connector to the carriage. The T stands on an axle
+    of its own, one stud inside the guide axles, and an L-beam on each frame stops
+    both axles from sliding forward. The rear wheel axles go in before the band, the
+    horn idlers'' axles with their beams; a side''s frame, slide and band are one
+    sub-assembly.'
 story:
   intro: 탱크 5호는 바퀴를 양쪽에서 꽉 잡아서 궤도가 잘 안 빠지고, 길어진 궤도로 뒤로 넘어지지 않아요.

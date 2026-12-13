@@ -20,6 +20,7 @@ from typing import Literal
 from .geometry import (
     FLEXIBLE,
     PIN_LIKE,
+    STOP_AT_PLUS_X,
     Matrix,
     Shapes,
     Solid,
@@ -451,13 +452,16 @@ class _Build:
                 beyond = _centre(unit.box)[i] - built[i]
                 note = "tie: away from what is built" if abs(beyond) > 1 else f"tie: from -{'XYZ'[i]}"
             first = Side(i, 1 if beyond > 1 else -1)
+            only = unit.solids[0] if unit.is_pin and unit.solids[0].part in STOP_AT_PLUS_X else None
+            if only is not None:  # its stop passes no round hole, so it comes in from the stop's side or not at all
+                first, note = Side(i, 1 if only.rot[i][0] > 0 else -1), "its stop stays outside"
             partners = tuple(sorted({jt.partner for jt in on_axis}))
             travel = _joint_travel(on_axis)
             hit = _in_the_way(unit, solids, first, travel, joints, skip)
             if hit is None:
                 return _Guess(unit.index, first, "joint", travel, partners, None, note)
             second = Side(i, -first.sign)
-            if _in_the_way(unit, solids, second, travel, joints, skip) is None:
+            if only is None and _in_the_way(unit, solids, second, travel, joints, skip) is None:
                 return _Guess(unit.index, second, "joint", travel, partners, None,
                               f"{first.name} runs into {self.label(self._owner[id(hit)])}")
             return _Guess(unit.index, first, "joint", travel, partners, self._owner_of(hit), note)

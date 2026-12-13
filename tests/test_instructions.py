@@ -66,6 +66,6 @@ def test_build_mpd_wraps_plain_ldr():
 
 
 def test_a_band_drawn_hooked_is_listed_as_the_band_in_the_kit():
-    text = ("0 FILE a.ldr\n1 15 0 0 0 1 0 0 0 1 0 0 0 1 85543-hooked.dat\n"
-            "1 15 0 0 0 1 0 0 0 1 0 0 0 1 85543.dat\n")
-    assert plan(parse(text))[0].steps == [Step(1, [StepItem("85543", 15, 2)])]
+    text = ("0 FILE a.ldr\n1 15 0 0 0 1 0 0 0 1 0 0 0 1 85546-hooked.dat\n"
+            "1 15 0 0 0 1 0 0 0 1 0 0 0 1 85546.dat\n")
+    assert plan(parse(text))[0].steps == [Step(1, [StepItem("85546", 15, 2)])]

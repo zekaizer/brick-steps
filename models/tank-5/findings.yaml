@@ -11,7 +11,23 @@
     -30.01` leaves only the boss's disc (local x and z within ±29) past local y -30, which is the frame's inner
     face (world x ±70); that disc lies at world z 251..309, behind the frame's rear end at z 250.
   findings:
-    overlap/candidate 54675 39794: 2
+    overlap/candidate 54675 side-r.ldr/39794: 1
+    overlap/candidate 54675 side-l.ldr/39794: 1
+- reason: >-
+    The 2 x 4 L-beam lies in the frame's open middle, on its bottom row: the beam spans y -30..-10 and z 131..209
+    (`ldraw_measure.py where`), the row's top is at y -10 and the frame's rear end starts at z 230. Only the
+    frame's box covers the opening.
+  findings:
+    overlap/candidate side-r.ldr/39794 side-r.ldr/32140: 1
+    overlap/candidate side-l.ldr/39794 side-l.ldr/32140: 1
+- reason: >-
+    The rubber band is stretched over its two hooks, not slid along them: it comes up from below, where the pin under
+    the T connector ends, and goes round the bush on the tie axle last. A path from above would run through the strut.
+  findings:
+    validate/insert-blocked side-r.ldr (85546-hooked) slide-r.ldr: 1
+    validate/insert-blocked side-l.ldr (85546-hooked) slide-l.ldr: 1
+    insertions/blocked side-r.ldr 85546-hooked slide-r.ldr: 1
+    insertions/blocked side-l.ldr 85546-hooked slide-l.ldr: 1
 - reason: >-
     The drive sprocket (y -80, z 280) and the rear sprocket (y 0, z 360) are round and in one plane; only their
     boxes' corners meet. `lc check tank-5 --only tracks` puts their rims 11.1 LDU apart (centres 113.1 apart,
@@ -24,8 +40,8 @@
     (x ±110..130) and for the rear bearing beam (x ±170..190) alike, vertex to face from the placed triangles.
     `tracks` finds no part in a tread band.
   findings:
-    overlap/candidate slide-r.ldr/32316 track.ldr/57518: 1
-    overlap/candidate slide-l.ldr/32316 track.ldr/57518: 1
+    overlap/candidate side-r.ldr/slide-r.ldr/32316 track.ldr/57518: 1
+    overlap/candidate side-l.ldr/slide-l.ldr/32316 track.ldr/57518: 1
     overlap/candidate track.ldr/57518 32316: 2
 - reason: >-
     The horn brace is a 7L sloping from the front post (y -40, z 0) to the horn idler's axle (y -120, z -60) at
@@ -40,14 +56,6 @@
   findings:
     cables/length-unknown board.ldr/lms-esp32v2: 1
 - reason: >-
-    Not shown to be fine: an open question for the real build (spec.md, "Tension"). The cross block that holds the
-    band's rear hook is locked on the lower guide axle, and that axle can turn in the slide's round holes. The band
-    pulls the hook back to where it is drawn: the hook's and the tie axle's bush are both 20 in and 20 down from the
-    guide axle, so they are closest there.
-  findings:
-    mechanisms/free-motion slide-r.ldr/6536: 1
-    mechanisms/free-motion slide-l.ldr/6536: 1
-- reason: >-
     The rear wheel slide is guided on both sides of the wheel (docs/design-lessons.md, Tracks: a carriage needs
     guides on both sides), so its outer guide runs beside the track. The links' outer face is at x ±198 and
     nothing reaches past x ±210 (`ldraw_measure.py where`): the outer guide's blocks 6536 and 32184 and the bush
@@ -57,10 +65,11 @@
     front idlers' 44294 at x ±199.5. spec.md, Open questions, "Width" gives the width this makes.
   findings:
     tracks/outside 44294: 2
-    tracks/outside slide-r.ldr/44294: 1
-    tracks/outside slide-l.ldr/44294: 1
-    tracks/outside 15462: 2
-    tracks/outside 55013: 2
+    tracks/outside side-r.ldr/slide-r.ldr/44294: 1
+    tracks/outside side-l.ldr/slide-l.ldr/44294: 1
+    tracks/outside side-r.ldr/slide-r.ldr/15462: 1
+    tracks/outside side-l.ldr/slide-l.ldr/15462: 1
+    tracks/outside horn.ldr/55013: 2
     tracks/outside 3713: 2
     tracks/outside 11214: 2
     tracks/outside 43093: 2
