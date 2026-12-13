@@ -63,6 +63,8 @@ Parts turned onto a side as well as around, or sloped, need two turns at once. T
 |---|---|---|---|---|---|
 | upright beam | `0 1 0 0 0 -1 -1 0 0` | -Z | +X | -Y (up) | a beam standing up, holes along X (32523 in plane-1's gun mount) |
 | beam along X, holes along Z | `0 0 1 1 0 0 0 1 0` | +Y (down) | +Z | +X | a beam lying across the model with holes front to back (wing spars 41239, 32278) |
+| beam along X, holes along Z, turned over | `0 0 -1 1 0 0 0 -1 0` | +Y (down) | -Z | -X | the same line of holes from behind, for a part whose two faces differ: the rear cross blocks 6536 under tank-2's turret |
+| upside down, a quarter turn | `0 0 1 0 -1 0 1 0 0` | +Z | -Y (up) | +X | a turntable half lying upside down with its side holes along Z (18939 in excavator-1), cross blocks 42003 on guides along Z (tank-5) |
 | frame on edge | `0 1 0 0 0 1 1 0 0` | +Z | +X | +Y (down) | a frame or Technic plate (64179, 14720, 15458) standing as a side wall: thickness along X, local Z vertical |
 | T or L beam on edge | `0 -1 0 0 0 -1 1 0 0` | +Z | -X | -Y (up) | 60484 or 32526 in the side (YZ) plane, holes along X, local Z arm pointing up |
 | curved panel as a leading edge | `0 0 -1 -1 0 0 0 1 0` | -Y (up) | +Z | -X | 11954 lengthwise along X, rounded edge forward and down (plane-1's wings) |
