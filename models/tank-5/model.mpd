@@ -49,13 +49,6 @@
 1 71 -100 -80 280 0 0 1 0 1 0 -1 0 0 3713.dat
 1 71 -120 -80 280 0 0 1 0 1 0 -1 0 0 3713.dat
 0 STEP
-1 14 135 -80 280 0 0 1 0 1 0 -1 0 0 32123b.dat
-1 0 150 -80 280 0 0 1 0 1 0 -1 0 0 57519.dat
-1 14 165 -80 280 0 0 1 0 1 0 -1 0 0 32123b.dat
-1 14 -135 -80 280 0 0 1 0 1 0 -1 0 0 32123b.dat
-1 0 -150 -80 280 0 0 1 0 1 0 -1 0 0 57519.dat
-1 14 -165 -80 280 0 0 1 0 1 0 -1 0 0 32123b.dat
-0 STEP
 0 // Beams below, pinned to the frames' bottom row (z 40, 80, 200, 240): an 11L carries the front idler (z 0), and
 0 // a 5L outside it on the 3L pins at z 200 and 240 holds the rear wheel's slide. The pin at z 80 is a 3L too:
 0 // its outer end takes the front idler's connector block.
@@ -71,50 +64,19 @@
 1 26 100 0 100 0 -1 0 1 0 0 0 0 1 32525.dat
 1 26 -100 0 100 0 -1 0 1 0 0 0 0 1 32525.dat
 0 STEP
-1 26 120 0 240 0 -1 0 1 0 0 0 0 1 32316.dat
-1 26 -120 0 240 0 -1 0 1 0 0 0 0 1 32316.dat
+0 // Rear wheel slides, each a sub-assembly: a fixed 5L goes onto the 3L pins at z 200 and 240, and a carriage (5L at
+0 // z 300..380) slides on two guide axles and is pulled back by a rubber band. The rear wheel's axle and the
+0 // carriage's tie axle (z 300) later take the bearing beam inside the track, so both beams move together.
+1 16 100 0 290 0 0 1 0 1 0 -1 0 0 slide-r.ldr
+1 16 -100 0 290 0 0 -1 0 1 0 1 0 0 slide-l.ldr
 0 STEP
-0 // Rear wheel slide: two cross blocks on friction axle pins in the 5L (z 220, 260) hold two guide axles along the track
-0 // (y -20 and -40); a bush on each axle between the blocks keeps it from sliding. The axle pin at z 220 is a long
-0 // one: its pin end reaches out of the 5L for the beams under the drive sprocket.
-1 4 119.75 0 220 -1 0 0 0 1 0 0 0 -1 11214.dat
-1 1 109.75 0 260 -1 0 0 0 1 0 0 0 -1 43093.dat
-1 4 -119.75 0 220 1 0 0 0 1 0 0 0 1 11214.dat
-1 1 -109.75 0 260 1 0 0 0 1 0 0 0 1 43093.dat
-1 4 100 -20 220 1 0 0 0 -1 0 0 0 -1 42003.dat
-1 4 100 -20 260 1 0 0 0 -1 0 0 0 -1 42003.dat
-1 4 -100 -20 220 1 0 0 0 -1 0 0 0 -1 42003.dat
-1 4 -100 -20 260 1 0 0 0 -1 0 0 0 -1 42003.dat
-0 STEP
-1 71 100 -20 290 0 0 1 0 1 0 -1 0 0 60485.dat
-1 0 100 -40 280 0 0 1 0 1 0 -1 0 0 3707.dat
-1 71 -100 -20 290 0 0 1 0 1 0 -1 0 0 60485.dat
-1 0 -100 -40 280 0 0 1 0 1 0 -1 0 0 3707.dat
-1 71 100 -20 240 1 0 0 0 1 0 0 0 1 3713.dat
-1 71 100 -40 240 1 0 0 0 1 0 0 0 1 3713.dat
-1 71 -100 -20 240 1 0 0 0 1 0 0 0 1 3713.dat
-1 71 -100 -40 240 1 0 0 0 1 0 0 0 1 3713.dat
-0 STEP
-0 // The carriage: two cross blocks slide on the guide axles and carry a 5L (z 300..380) on axle pins. The rear
-0 // wheel's axle and a tie axle (z 300) join it to the bearing beam inside the track later, so both move together.
-1 4 100 -20 320 1 0 0 0 -1 0 0 0 -1 42003.dat
-1 4 100 -20 340 1 0 0 0 -1 0 0 0 -1 42003.dat
-1 4 -100 -20 320 1 0 0 0 -1 0 0 0 -1 42003.dat
-1 4 -100 -20 340 1 0 0 0 -1 0 0 0 -1 42003.dat
-1 1 109.75 0 320 -1 0 0 0 1 0 0 0 -1 43093.dat
-1 1 109.75 0 340 -1 0 0 0 1 0 0 0 -1 43093.dat
-1 1 -109.75 0 320 1 0 0 0 1 0 0 0 1 43093.dat
-1 1 -109.75 0 340 1 0 0 0 1 0 0 0 1 43093.dat
-0 STEP
-1 26 120 0 340 0 -1 0 1 0 0 0 0 1 32316.dat
-1 26 -120 0 340 0 -1 0 1 0 0 0 0 1 32316.dat
-0 STEP
-0 // A bush on the upper guide axle's end (z 370) and a small rubber band around it and the rear block pull the
-0 // carriage back, so the rear wheel takes up the track's slack. The front blocks stop it going forward.
-1 71 100 -20 370 1 0 0 0 1 0 0 0 1 3713.dat
-1 71 -100 -20 370 1 0 0 0 1 0 0 0 1 3713.dat
-1 15 100 -20 355 0 0 1 0 1 0 -1 0 0 85543.dat
-1 15 -100 -20 355 0 0 1 0 1 0 -1 0 0 85543.dat
+0 // The drive sprockets go on after the slides, which could not pass them.
+1 14 135 -80 280 0 0 1 0 1 0 -1 0 0 32123b.dat
+1 0 150 -80 280 0 0 1 0 1 0 -1 0 0 57519.dat
+1 14 165 -80 280 0 0 1 0 1 0 -1 0 0 32123b.dat
+1 14 -135 -80 280 0 0 1 0 1 0 -1 0 0 32123b.dat
+1 0 -150 -80 280 0 0 1 0 1 0 -1 0 0 57519.dat
+1 14 -165 -80 280 0 0 1 0 1 0 -1 0 0 32123b.dat
 0 STEP
 0 // Front posts: an upright 7L beam inside each outer beam at z 0, from the front idler (y 0) up to the horn
 0 // beam (y -120), closes the frame, horn beam and outer beam into a rectangle. The front idler axle turns in
@@ -245,19 +207,14 @@
 1 1 -160 0 260 1 0 0 0 1 0 0 0 1 6558.dat
 0 STEP
 0 // A 3 x 5 L-beam hangs from the drive axle down to y 0, its short arm forward along the bottom, and a 5L lies
-0 // on the rear wheel's axle.
+0 // on the rear wheel's axle and the carriage's tie axle.
 1 322 180 -80 280 0 -1 0 0 0 1 -1 0 0 32526.dat
 1 322 -180 -80 280 0 -1 0 0 0 1 -1 0 0 32526.dat
 1 26 180 0 340 0 -1 0 1 0 0 0 0 1 32316.dat
 1 26 -180 0 340 0 -1 0 1 0 0 0 0 1 32316.dat
 0 STEP
-0 // A tie axle at z 300 through the carriage's 5L joins it to the rear bearing beam, so that beam slides with the
-0 // carriage. The L-beam needs none: the long pins of the next step go through it into the beams behind it.
-1 4 150 0 300 1 0 0 0 1 0 0 0 1 3706.dat
-1 4 -150 0 300 1 0 0 0 1 0 0 0 1 3706.dat
-0 STEP
-1 71 100 0 300 0 0 1 0 1 0 -1 0 0 3713.dat
-1 71 -100 0 300 0 0 1 0 1 0 -1 0 0 3713.dat
+0 // A bush on each tie axle's outer end keeps the rear bearing beam on. The L-beam needs none: the long pins of the
+0 // next step go through it into the beams behind it.
 1 71 200 0 300 0 0 1 0 1 0 -1 0 0 3713.dat
 1 71 -200 0 300 0 0 1 0 1 0 -1 0 0 3713.dat
 0 STEP
@@ -310,6 +267,84 @@
 1 0 -20 -150 360 0 -1 0 1 0 0 0 0 1 61332.dat
 0 STEP
 1 16 0 -160 320 0 0 1 0 1 0 -1 0 0 board.ldr
+0 STEP
+0 NOFILE
+0 FILE slide-r.ldr
+0 뒷바퀴 당김 장치 (오른쪽)
+0 Name: slide-r.ldr
+0 Author: Brick Steps
+0 // Origin at (100, 0, 290) of the main model, turned so that the hull side, where the rubber band is, faces front (-Z),
+0 // which the pictures and the 3D view both show. The track runs along X, the model's rear at -X.
+0 // The fixed 5L (x 10..90), which goes onto the frame's two 3L pins, and two cross blocks on friction axle pins.
+0 // The axle pin at x 70 is a long one: its pin end reaches out of the 5L for the beams under the drive sprocket.
+1 26 50 0 20 0 0 -1 1 0 0 0 -1 0 32316.dat
+1 4 70 0 19.75 0 0 1 0 1 0 -1 0 0 11214.dat
+1 1 30 0 9.75 0 0 1 0 1 0 -1 0 0 43093.dat
+1 4 70 -20 0 0 0 1 0 -1 0 1 0 0 42003.dat
+1 4 30 -20 0 0 0 1 0 -1 0 1 0 0 42003.dat
+0 STEP
+0 // Two guide axles along the track (y -20 and -40); a bush on each between the blocks keeps it from sliding.
+1 71 0 -20 0 1 0 0 0 1 0 0 0 1 60485.dat
+1 0 10 -40 0 1 0 0 0 1 0 0 0 1 3707.dat
+1 71 50 -20 0 0 0 -1 0 1 0 1 0 0 3713.dat
+1 71 50 -40 0 0 0 -1 0 1 0 1 0 0 3713.dat
+0 STEP
+0 // The carriage: two cross blocks slide on the guide axles and carry a 5L (x -90..-10) on axle pins.
+1 4 -30 -20 0 0 0 1 0 -1 0 1 0 0 42003.dat
+1 4 -50 -20 0 0 0 1 0 -1 0 1 0 0 42003.dat
+1 1 -30 0 9.75 0 0 1 0 1 0 -1 0 0 43093.dat
+1 1 -50 0 9.75 0 0 1 0 1 0 -1 0 0 43093.dat
+0 STEP
+1 26 -50 0 20 0 0 -1 1 0 0 0 -1 0 32316.dat
+0 STEP
+0 // A bush on the end of the lower guide axle, which stays in place, and a tie axle through the carriage with two
+0 // bushes inside it. The tie axle later takes the bearing beam inside the track too, so that beam slides along.
+1 0 -80 -20 0 1 0 0 0 0 1 0 -1 0 6536.dat
+1 1 -80 -9.75 -20 0 0 1 1 0 0 0 1 0 43093.dat
+1 71 -80 0 -20 0 1 0 0 0 -1 -1 0 0 3713.dat
+0 STEP
+1 71 -10 0 0 1 0 0 0 1 0 0 0 1 3713.dat
+1 71 -10 0 -20 1 0 0 0 1 0 0 0 1 3713.dat
+1 14 -10 0 40 0 0 -1 0 1 0 1 0 0 44294.dat
+0 STEP
+0 // The rubber band, hooked round that bush and the innermost one on the tie axle, pulls the carriage back, so the
+0 // rear wheel takes up the track's slack; the carriage's front block stops it going forward.
+1 15 -10 0 -20 0 0 -1 0 1 0 1 0 0 85543-hooked.dat
+0 STEP
+0 NOFILE
+0 FILE slide-l.ldr
+0 뒷바퀴 당김 장치 (왼쪽)
+0 Name: slide-l.ldr
+0 Author: Brick Steps
+0 // slide-r mirrored, origin at (-100, 0, 290) of the main model: the hull side faces front (-Z) here too, the model's
+0 // rear at +X. The x values in the comments of slide-r have the other sign here.
+1 26 -50 0 20 0 0 1 1 0 0 0 1 0 32316.dat
+1 4 -70 0 19.75 0 0 1 0 1 0 -1 0 0 11214.dat
+1 1 -30 0 9.75 0 0 1 0 1 0 -1 0 0 43093.dat
+1 4 -70 -20 0 0 0 -1 0 -1 0 -1 0 0 42003.dat
+1 4 -30 -20 0 0 0 -1 0 -1 0 -1 0 0 42003.dat
+0 STEP
+1 71 0 -20 0 -1 0 0 0 1 0 0 0 -1 60485.dat
+1 0 -10 -40 0 -1 0 0 0 1 0 0 0 -1 3707.dat
+1 71 -50 -20 0 0 0 1 0 1 0 -1 0 0 3713.dat
+1 71 -50 -40 0 0 0 1 0 1 0 -1 0 0 3713.dat
+0 STEP
+1 4 30 -20 0 0 0 -1 0 -1 0 -1 0 0 42003.dat
+1 4 50 -20 0 0 0 -1 0 -1 0 -1 0 0 42003.dat
+1 1 30 0 9.75 0 0 1 0 1 0 -1 0 0 43093.dat
+1 1 50 0 9.75 0 0 1 0 1 0 -1 0 0 43093.dat
+0 STEP
+1 26 50 0 20 0 0 1 1 0 0 0 1 0 32316.dat
+0 STEP
+1 0 80 -20 0 1 0 0 0 0 1 0 -1 0 6536.dat
+1 1 80 -9.75 -20 0 0 1 1 0 0 0 1 0 43093.dat
+1 71 80 0 -20 0 1 0 0 0 -1 -1 0 0 3713.dat
+0 STEP
+1 71 10 0 0 -1 0 0 0 1 0 0 0 -1 3713.dat
+1 71 10 0 -20 -1 0 0 0 1 0 0 0 -1 3713.dat
+1 14 10 0 40 0 0 1 0 1 0 -1 0 0 44294.dat
+0 STEP
+1 15 10 0 -20 0 0 1 0 1 0 -1 0 0 85543-hooked.dat
 0 STEP
 0 NOFILE
 0 FILE board.ldr
