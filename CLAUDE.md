@@ -12,6 +12,7 @@ Original LEGO SPIKE Prime builds: LDraw models, kit-constrained BOM checks, buil
 - `.local/owned.yaml` — personal collection (not committed). `kits: {set: qty}` is the default for `lc new`; `model.yaml` `kits` uses the same `{set: qty}` form.
 - `design/` — synced copy of the Brick Steps design system tokens (`source.json` records the artifact version). Never hand-edit; change the artifact, then re-sync.
 - `scripts/` — generators for custom parts and repetitive model geometry, and `ldraw_measure.py` (part sizes, hole positions, placement lines computed from a named connection, ground clearance over a region).
+- `.claude/workflows/review-model.js` — a saved review of a model by build order, forces, manual and docs, each finding checked by a second agent (`model-design` skill, step 10).
 - `docs/adr/` — architecture decisions. `docs/design-lessons.md` — what building models has taught us. `.github/workflows/pages.yml` builds and deploys the site.
 - `src/lego_creator/` — `lc` CLI; `site_assets/` holds the site's component CSS, manual.js, the 3D step view (`viewer3d.js` and the worker that parses its models, `viewer3d-worker.js`), the service worker and `vendor/three/` (unmodified three.js, never hand-edit). `tests/` — pytest; `test_real_data.py` is skipped until `ldraw/` exists.
 
