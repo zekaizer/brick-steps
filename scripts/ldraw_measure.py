@@ -20,6 +20,9 @@ lego_creator.geometry; the model checks are `uv run lc check SLUG`.
                                                               sub-assembly
     uv run python scripts/ldraw_measure.py diff SLUG SLUG2        parts only one of two models has, in main axes; exit 0
                                                               when they have the same parts in the same places
+    uv run python scripts/ldraw_measure.py reframe --at X Y Z --rot NAME [--mirror] < LINES   type 1 lines of a parent
+                                                              as a submodel placed there holds them, mirrored across
+                                                              the parent's X = 0 first; its own line on stderr
     uv run python scripts/ldraw_measure.py place SLUG PART [--hole I] (--to LABEL:J | --at X Y Z --axis A [--in SUB])
             [--along D | --flush +|- | --face +|-] [--rot NAME] [--color C]
                                                               type 1 lines that put joint I on joint J's line
@@ -28,7 +31,8 @@ Parts are looked up in ldraw/ and custom/. SLUG may also be a path to an .mpd fi
 reports print. `clearance` without a region is the `lc check` clearance report; `between` is the region between
 the GROUND submodels left and right of x 0. `sweep` has every other part of the finished model in place, and samples
 along lines 1 LDU apart: faces along the movement stop nothing, so an axle slides out of its hole, but the lip on a
-pin's end meets the edge of its own hole (12 to 22 square LDU).
+pin's end meets the edge of its own hole (12 to 22 square LDU). `reframe` changes type 1 lines only: the axes in a
+`0 !LC` line stay the parent's.
 """
 from __future__ import annotations
 
@@ -60,7 +64,7 @@ from lego_creator.geometry import (
 )
 from lego_creator.insertion import Side
 from lego_creator.ldraw import INHERIT_COLOR, parse
-from lego_creator.placement import Joint, Refusal, join_note, num, off_grid, place, type1
+from lego_creator.placement import ROTATIONS, Joint, Refusal, join_note, num, off_grid, place, type1
 from lego_creator.raster import Contact, sweep
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -517,6 +521,36 @@ def _type1(color: str, pos: Sequence[float], rot: np.ndarray, name: str) -> str:
     return f"1 {color} {' '.join('0' if v == '-0' else v for v in values)} {name}"
 
 
+def reframe(lines: list[str], at: Vec, rot: str, mirror: bool = False) -> list[str]:
+    """Type 1 lines of a parent as the submodel placed at `at` with the table's rotation `rot` holds them; any other
+    line as it is.
+
+    `mirror` takes each part across the parent's X = 0 first. A mirrored matrix is no rotation, so the part is also
+    mirrored in itself, which needs one of its three local planes to be a symmetry plane.
+    """
+    if rot not in ROTATIONS:
+        raise Refusal(f"no rotation {rot!r} in the ldraw-spike tables: {', '.join(ROTATIONS)}")
+    frame = np.array(ROTATIONS[rot], dtype=float)
+    out = []
+    for line in lines:
+        t = line.split(None, 14)
+        if len(t) != 15 or t[0] != "1":
+            out.append(line)
+            continue
+        v = np.array([float(x) for x in t[2:14]])
+        pos, m, name = v[:3], v[3:].reshape(3, 3), t[14].strip()
+        if mirror:
+            planes = [np.diag([-1.0 if c == k else 1.0 for c in range(3)]) for k in range(3)]
+            own = next((p for p in planes if _alike(name, p)), None)
+            if own is None:
+                raise Refusal(f"{name} has no symmetry plane among its own axes, so its mirror image is another part"
+                              if SHAPES.find(name) else f"{name} is no library part: mirror the lines inside it")
+            across = planes[0]
+            pos, m = across @ pos, across @ m @ own
+        out.append(_type1(t[1], frame.T @ (pos - at), frame.T @ m, name))
+    return out
+
+
 def cmd_gap(target: str, *labels: str) -> None:
     text = model_text(target)
     for label in labels:
@@ -545,6 +579,20 @@ def cmd_diff(target: str, other: str) -> None:
     sys.exit(1 if gone or new else 0)
 
 
+def cmd_reframe(args: list[str]) -> None:
+    ap = argparse.ArgumentParser(prog="ldraw_measure.py reframe")
+    ap.add_argument("--at", nargs=3, type=float, required=True)
+    ap.add_argument("--rot", required=True)
+    ap.add_argument("--mirror", action="store_true")
+    a = ap.parse_args(args)
+    try:
+        lines = reframe(sys.stdin.read().splitlines(), tuple(a.at), a.rot, a.mirror)
+    except Refusal as e:
+        sys.exit(f"refused: {e}")
+    print("\n".join(lines))
+    print(_type1("16", a.at, np.array(ROTATIONS[a.rot]), "SUBMODEL.ldr"), file=sys.stderr)
+
+
 def cmd_clearance(target: str, *region: str) -> None:
     parts = clearance.placed(parse(model_text(target)), SHAPES)
     try:
@@ -558,7 +606,8 @@ if __name__ == "__main__":
     commands = {"bbox": lambda a: cmd_bbox(a), "holes": lambda a: cmd_holes(*a), "slice": lambda a: cmd_slice(*a),
                 "line": lambda a: cmd_line(*a), "where": lambda a: cmd_where(*a),
                 "profile": lambda a: cmd_profile(*a), "place": cmd_place, "clearance": lambda a: cmd_clearance(*a),
-                "gap": lambda a: cmd_gap(*a), "sweep": lambda a: cmd_sweep(*a), "diff": lambda a: cmd_diff(*a)}
+                "gap": lambda a: cmd_gap(*a), "sweep": lambda a: cmd_sweep(*a), "diff": lambda a: cmd_diff(*a),
+                "reframe": cmd_reframe}
     if len(sys.argv) < 3 or sys.argv[1] not in commands:
         sys.exit(__doc__)
     commands[sys.argv[1]](sys.argv[2:])

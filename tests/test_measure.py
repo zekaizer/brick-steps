@@ -205,11 +205,63 @@ def test_diff_names_a_part_that_changed(line):
     assert gone == [f"1 4 0 0 0 {I} 32523.dat"] and new == [f"1 {line}"] and unchanged == 1
 
 
+def placed_lines(lines):
+    return "0 FILE main.ldr\n" + "\n".join(lines) + "\n0 NOFILE\n"
+
+
+def test_reframe_gives_the_lines_a_submodel_holds():
+    lines = ["0 // a comment", f"1 4 100 0 310 {I} 32523.dat", "1 71 100 -20 290 0 0 1 0 1 0 -1 0 0 60485.dat"]
+    out = measure.reframe(lines, (100, 0, 290), "Ry+90")
+    assert out[:1] == lines[:1]
+    sub = "0 FILE sub.ldr\n" + "\n".join(out) + "\n0 NOFILE\n"
+    back = model(["16 100 0 290 0 0 1 0 1 0 -1 0 0 sub.ldr"], extra=sub)
+    assert measure.diff_report(placed_lines(lines), back) == ([], [], 2)
+
+
+def test_reframe_mirrors_one_side_of_tank_5_into_the_other():
+    text = history("23e837e")
+
+    def side(which):
+        """The parts of side-X.ldr, its slide's (placed without a turn) among them, in side-X's axes."""
+        return [line for name in (f"side-{which}.ldr", f"slide-{which}.ldr") for line in submodel_lines(text, name)
+                if not line.endswith(".ldr")]
+
+    # Main axes are placed in side-r's by the inverse of side-r's own placement, (100, 0, 290) and Ry+90.
+    in_main = measure.reframe(side("r"), (290, 0, -100), "Ry-90")
+    mirrored = measure.reframe(in_main, (-100, 0, 290), "Ry-90", mirror=True)
+    gone, new, unchanged = measure.diff_report(placed_lines(mirrored), placed_lines(side("l")))
+    # side-l has these four in the same places the other way round: a 39794's two faces and a 6558's two ends differ
+    # by 2 LDU.
+    assert unchanged == 28 and sorted(line.split()[-1] for line in gone) == ["39794.dat"] + ["6558.dat"] * 3
+    assert sorted(line.split()[:5] for line in gone) == sorted(line.split()[:5] for line in new)
+
+    def boxes(lines, flip=False):
+        out = []
+        for p in measure.placements(placed_lines(lines), measure.SHAPES):
+            (x0, *lo), (x1, *hi) = p.box
+            out.append([-x1, *lo, -x0, *hi] if flip else [x0, *lo, x1, *hi])
+        return out
+
+    over = measure.reframe(mirrored, (-290, 0, -100), "Ry+90")  # back in main axes
+    for ours, theirs in zip(boxes(over), boxes(in_main, flip=True)):
+        assert ours == pytest.approx(theirs, abs=1)
+    for line in mirrored:
+        a, b, c, d, e, f, g, h, i = map(float, line.split()[5:14])
+        assert a * (e * i - f * h) - b * (d * i - f * g) + c * (d * h - e * g) == pytest.approx(1, abs=1e-5)
+
+
+def test_reframe_refuses_to_mirror_what_has_no_symmetry():
+    with pytest.raises(measure.Refusal, match="41749"):  # the right one of a pair of slopes
+        measure.reframe([f"1 322 40 0 0 {I} 41749.dat"], (0, 0, 0), "identity", mirror=True)
+    with pytest.raises(measure.Refusal, match="horn.ldr"):
+        measure.reframe([f"1 16 40 0 0 {I} horn.ldr"], (0, 0, 0), "identity", mirror=True)
+
+
 @pytest.mark.parametrize("args", [["bbox", "3001", "54675"], ["holes", "54675"], ["slice", "54675", "Z", "60", "150"],
                                   ["profile", "57519"], ["clearance", "tank-1"], ["clearance", "tank-1", "between"],
                                   ["line", "tank-1", "0", "0", "0", "Y"], ["where", "tank-1", "54675#6", "32524#0"],
                                   ["gap", "tank-1", "54675#6"], ["sweep", "tank-1", "track.ldr#53/", "--dir", "-X"],
-                                  ["diff", "tank-1", "tank-1"],
+                                  ["diff", "tank-1", "tank-1"], ["reframe", "--at", "0", "0", "-20", "--rot", "Ry-90"],
                                   ["place", "tank-1", "54675", "--hole", "31", "--to", "32524#0:0", "--flush", "-"]])
 def test_every_command_runs_from_the_command_line(args):
     run = subprocess.run([sys.executable, str(ROOT / "scripts" / "ldraw_measure.py"), *args],

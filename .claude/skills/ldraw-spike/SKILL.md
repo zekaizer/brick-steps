@@ -101,10 +101,11 @@ uv run python scripts/ldraw_measure.py profile 57519        # width ring by ring
 uv run python scripts/ldraw_measure.py gap tank-5 side-r.ldr#12/85546-hooked#13   # parts within 20 LDU, by the distance between faces
 uv run python scripts/ldraw_measure.py sweep tank-5 horn.ldr#42/ --dir -Z          # how far parts go before a part is in the way
 uv run python scripts/ldraw_measure.py diff tank-5 .verify/model-proof/tank-5-main.mpd   # exit 0: same parts in the same places
+uv run python scripts/ldraw_measure.py reframe --at -100 0 290 --rot Ry-90 --mirror < lines.txt
 uv run lc check <slug> --only overlap,pins,tracks   # box overlaps, pins drawn in one hole, each track's loop, links and slack
 ```
 
-- Never read a clearance off box numbers: `gap` measures between the drawn faces.
+- Never read a clearance off box numbers, or move or mirror lines into a sub-assembly by hand: `gap` measures between the drawn faces, and `reframe` turns type 1 lines of the parent into the lines of a submodel placed at `--at` with a rotation of the tables above, and prints the line that places it on stderr. `--mirror` takes the lines across the parent's X = 0 first, which makes the left side from the right one. It refuses a part that is not symmetric about one of its own planes (the slopes 41749 and 41750 are a pair) and a submodel, whose lines are mirrored by themselves. The axes in a `0 !LC` line are not changed.
 - `sweep` takes labels as the reports print them, and `LABEL/` for a whole sub-assembly. Every other part of the finished model is in place, also those of later steps, and each part in the way is listed, nearest first. Include what moves along (the wheel's axle in a carriage's beam), or it stops at 0. An axle slides out of its hole; a pin's lip meets the edge of its own hole, 12 to 22 LDU².
 - After a change that should only move lines between submodels, `diff` against the version before it. A part turned so that it looks the same counts as unchanged.
 
