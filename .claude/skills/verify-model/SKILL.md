@@ -57,7 +57,7 @@ After the summaries come the findings that are not accepted, each as its key and
 - **Exit code:** 1 on an `error` (a `validate` error), on any finding that `models/<slug>/findings.yaml` does not accept, or on a malformed `findings.yaml`; otherwise 0. A model change is done only at 0 (CLAUDE.md). An `.mpd` file target has no accepted list, so all its findings count as not accepted.
 - **Severity:** an `error` can never be accepted. A finding is something to fix or to accept with a reason. A note (parts not checked, parts without geometry, a `close` wheel pair, a cable measured from a part's origin) never fails a run. Plain information (the clearance list, balance inside, a closing track loop, a gear `mesh` or `train`) is no finding; read it in the reports.
 - **Keys:** `<check>/<kind> <part> <part>`, the part labels without their `#<n>`, so a key stays the same when parts are added or moved elsewhere in the model. A `validate` warning's parts are the names in its message, without line numbers or angles; a balance `outside` names no part.
-- **Time:** plane-1 (456 parts) takes about 3.2 s, tank-5 about 2.1 s.
+- **Time:** plane-1 (456 parts) takes about 5 s, tank-5 about 3.5 s.
 - **Six views:** `views.py` renders `front-left.png`, `front.png`, `side.png`, `top.png`, `rear.png` and `below.png` in about 20 s for plane-1. In `side.png` the model's front (-Z) points right; in `top.png` it points down.
 
 ## Look at a finding
@@ -220,3 +220,7 @@ On 2026-12-10:
 On 2026-12-11:
 - With part geometry as numpy arrays (ADR 0009) and the `tracks` check's `OUTSIDE`, `lc check plane-1` ran in 3.21 to 3.23 s and `lc check tank-5` in 2.12 to 2.13 s (3 runs each).
 - `tests/test_real_data.py` ran `lc check` on the seven models, each exiting 0.
+
+On 2026-12-13:
+- tank-5 version 10 (`git show 8322256:models/tank-5/model.mpd`) reports `visible/hidden main.ldr 85543`, the rubber band the maintainer could not find in step 15, and LeoCAD's picture of that step holds no pixel of it. Today's tank-5 has no `visible` finding.
+- With `visible` added, `lc check plane-1` ran in 4.7 to 5.2 s and `lc check tank-5` in 3.4 to 3.5 s (3 runs each; without it 3.6 s and 2.4 to 2.5 s, on the same loaded machine).
