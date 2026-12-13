@@ -356,6 +356,23 @@ class Solid:
             self.name, c, lj, lk, radius))
         return sorted((min(a, b), max(a, b)) for a, b in mapped)
 
+    def walls(self, i: int, pj: float, pk: float, radius: float) -> list[float]:
+        """Where along axis i faces close an eighth or more of the circle of `radius` around the line through
+        (pj, pk), ascending; faces within 1 LDU of each other are one place, their middle. What stands between the
+        arms of a cross-shaped opening is narrower, however it is turned, and is no wall."""
+        j, k = [x for x in range(3) if x != i]
+        lo, hi = self.triangle_bounds
+        near = ((lo[:, j] <= pj + radius) & (pj - radius <= hi[:, j]) & (lo[:, k] <= pk + radius)
+                & (pk - radius <= hi[:, k]))
+        tris = self.triangles_array[near]
+        rings = []
+        for n in range(8):
+            angle = 0.2 + n * math.pi / 4  # off the axes, where faces meet
+            rings.append(_crossings(tris, i, j, k, pj + radius * math.cos(angle), pk + radius * math.sin(angle)))
+        closed = sorted(at for n in range(8) for at in rings[n].tolist()
+                        if any((np.abs(rings[(n + side) % 8] - at) < 1).any() for side in (-1, 1)))
+        return [(a + b) / 2 for a, b in _merge((at, at) for at in closed)]
+
 
 def _near(p: Vec, a: Vec, b: Vec, within: float = 0.5) -> bool:
     """Whether p is within `within` of the segment from a to b."""
@@ -384,6 +401,19 @@ def _merge(spans: Iterable[tuple[float, float]]) -> list[tuple[float, float]]:
     return [(lo, hi) for lo, hi in out]
 
 
+def _crossings(tris: np.ndarray, i: int, j: int, k: int, pj: float, pk: float) -> np.ndarray:
+    """Where along axis i the line through (pj, pk) crosses the triangles, in their order; a triangle parallel to
+    the line is not crossed."""
+    a, b, c = (tris[:, n] for n in range(3))
+    det = (b[:, j] - a[:, j]) * (c[:, k] - a[:, k]) - (c[:, j] - a[:, j]) * (b[:, k] - a[:, k])
+    flat = np.abs(det) < 1e-9
+    a, b, c, det = a[~flat], b[~flat], c[~flat], det[~flat]
+    l1 = ((pj - a[:, j]) * (c[:, k] - a[:, k]) - (c[:, j] - a[:, j]) * (pk - a[:, k])) / det
+    l2 = ((b[:, j] - a[:, j]) * (pk - a[:, k]) - (pj - a[:, j]) * (b[:, k] - a[:, k])) / det
+    outside = (l1 < -1e-6) | (l2 < -1e-6) | (l1 + l2 > 1 + 1e-6)
+    return (a[:, i] + l1 * (b[:, i] - a[:, i]) + l2 * (c[:, i] - a[:, i]))[~outside]
+
+
 def _ray_hit(q: Solid, i: int, j: int, k: int, pj: float, pk: float, start: float, d: int, reach: float) -> bool:
     """Does the line along axis i through (pj, pk) cross a triangle of q more than 0.5 and at most `reach` from
     `start` in direction d?"""
@@ -391,15 +421,8 @@ def _ray_hit(q: Solid, i: int, j: int, k: int, pj: float, pk: float, start: floa
     over = np.flatnonzero((lo[:, j] <= pj) & (pj <= hi[:, j]) & (lo[:, k] <= pk) & (pk <= hi[:, k]))
     if not len(over):
         return False
-    a, b, c = (q.triangles_array[over, n] for n in range(3))
-    det = (b[:, j] - a[:, j]) * (c[:, k] - a[:, k]) - (c[:, j] - a[:, j]) * (b[:, k] - a[:, k])
-    flat = np.abs(det) < 1e-9
-    a, b, c, det = a[~flat], b[~flat], c[~flat], det[~flat]
-    l1 = ((pj - a[:, j]) * (c[:, k] - a[:, k]) - (c[:, j] - a[:, j]) * (pk - a[:, k])) / det
-    l2 = ((b[:, j] - a[:, j]) * (pk - a[:, k]) - (pj - a[:, j]) * (b[:, k] - a[:, k])) / det
-    outside = (l1 < -1e-6) | (l2 < -1e-6) | (l1 + l2 > 1 + 1e-6)
-    at = (a[:, i] + l1 * (b[:, i] - a[:, i]) + l2 * (c[:, i] - a[:, i]) - start) * d
-    return bool((~outside & (0.5 < at) & (at <= reach)).any())
+    at = (_crossings(q.triangles_array[over], i, j, k, pj, pk) - start) * d
+    return bool(((0.5 < at) & (at <= reach)).any())
 
 
 def first_blocker(solids: Iterable[Solid], i: int, pj: float, pk: float, start: float, d: int, *,

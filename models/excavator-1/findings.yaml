@@ -8,12 +8,12 @@
     validate/quantity-unknown 57519: 1
 - reason: >-
     The turn check rotates the swing axle's box against the turntable top's square box. Both are round about
-    their lines: the 8L axle with a stop 55013 stands at x -100, z 0 of the upper body, 100 from the turn axis,
-    over its whole length (y -258..-98, `ldraw_measure.py where`), and its farthest vertex is 8.0 from its own
+    their lines: the 4L axle with a stop 87083 stands at x -100, z 0 of the upper body, 100 from the turn axis,
+    over its whole length (y -178..-98, `ldraw_measure.py where`), and its farthest vertex is 8.0 from its own
     line; the top's farthest vertex is 76.75 from the turn axis (both from the parts' vertices), so they stay
     at least 15.25 LDU apart at every angle.
   findings:
-    validate/turn-interference upper_body 55013.dat upper.ldr 18938.dat base.ldr: 1
+    validate/turn-interference upper_body 87083.dat upper.ldr 18938.dat base.ldr: 1
 - reason: >-
     The turntable top 18938 and base 18939 share one origin and matrix at (0, -100, 0), which is how the two
     LDraw parts mate (ldraw-spike table: the base's flange of radius 67 runs inside the top's ring of radius
@@ -71,9 +71,8 @@
 - reason: >-
     The bucket hangs 53.13 degrees off the model's axes, so the boxes `overlap` compares reach past its parts.
     In the bucket's own axes (from the parts' vertices) the panel spans y -49..10 and z -9..30. The arm beams
-    end at y -51, 2 LDU above it, and the teeth and the two axle connectors on the teeth axle start at z -11,
+    end at y -51, 2 LDU above it, and the teeth on the teeth axle start at z -11,
     2 LDU in front of it; no vertex of the panel lies inside the box of any of them.
   findings:
     overlap/candidate upper.ldr/boom.ldr/40490 upper.ldr/boom.ldr/bucket.ldr/24119: 2
     overlap/candidate upper.ldr/boom.ldr/bucket.ldr/24119 upper.ldr/boom.ldr/bucket.ldr/48267: 3
-    overlap/candidate upper.ldr/boom.ldr/bucket.ldr/24119 upper.ldr/boom.ldr/bucket.ldr/59443: 2

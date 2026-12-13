@@ -8,7 +8,7 @@ kits:
   tank-tracks: 1
   lms-esp32v2: 1
 status: ready
-version: 6
+version: 7
 created: '2026-11-22'
 revisions:
 - version: 1
@@ -32,5 +32,9 @@ revisions:
   date: '2026-12-02'
   note: Turret as in tank 2 version 5; the board's axle pins have their pin ends in
     the frame
+- version: 7
+  date: '2026-12-13'
+  note: Drive axles are 6L and go 20 LDU into the motors, where the outputs' holes
+    end
 story:
   intro: 탱크 3호는 게임패드로 조종해요.

@@ -5,7 +5,7 @@ kits:
   45678-1: 2
   45681-1: 1
 status: ready
-version: 7
+version: 8
 created: '2026-11-26'
 revisions:
 - version: 1
@@ -32,5 +32,9 @@ revisions:
   date: '2026-12-07'
   note: Wheels turn on 4L stop axles and the gun axle ends in a 6L axle with a bush
     behind the rear T-beam, so no axle can slide out
+- version: 8
+  date: '2026-12-13'
+  note: The gun and fan motors' axles are 2L and end where the outputs' holes end,
+    with a bush on the gun axle that holds both bevel gears in place
 story:
   intro: 비행기 1호는 기관포와 엔진 팬이 빙글빙글 돌아요.

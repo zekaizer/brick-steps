@@ -215,7 +215,7 @@ def _overlap(model: Model, out: Out, tolerance: float = 2.0) -> None:
 # The fields of each kind of row that are part labels; the first field of a row is its kind.
 _AXLE_PARTS = {"touches-only": (1,), "gear-free": (1, 3), "gear-play": (1, 3), "axle-free": (1,), "axle-play": (1,)}
 _ASSEMBLY_PARTS = {"floating": (1,), "pin-blocked": (1,), "no-slide": (1,)}
-_JOINT_PARTS = {"floating": (1,), joints.PIN_IN_AXLE: (1, 2)}
+_JOINT_PARTS = {"floating": (1,), joints.PIN_IN_AXLE: (1, 2), "blocked-hole": (1, 2)}
 
 
 def _rows(out: Out, report: list[tuple[str, ...]], parts: dict[str, tuple[int, ...]]) -> None:

@@ -7,7 +7,7 @@ kits:
   45681-1: 1
   tank-tracks: 1
 status: ready
-version: 5
+version: 6
 created: '2026-11-22'
 revisions:
 - version: 1
@@ -27,5 +27,9 @@ revisions:
   date: '2026-12-02'
   note: Turret is one rigid group pinned to the turntable top, and its gun clears
     the hub's buttons
+- version: 6
+  date: '2026-12-13'
+  note: Drive axles are 6L and go 20 LDU into the motors, where the outputs' holes
+    end
 story:
   intro: 탱크 2호는 포탑이 빙글빙글 한 바퀴 돌아요.

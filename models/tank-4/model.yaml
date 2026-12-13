@@ -8,7 +8,7 @@ kits:
   tank-tracks: 1
   lms-esp32v2: 1
 status: ready
-version: 8
+version: 9
 created: '2026-11-22'
 revisions:
 - version: 1
@@ -42,5 +42,9 @@ revisions:
   date: '2026-12-06'
   note: Front posts tie each horn beam to the outer beam; front idler axle in two
     bearings
+- version: 9
+  date: '2026-12-13'
+  note: Drive axles are 6L and go 20 LDU into the motors, where the outputs' holes
+    end; bushes take the place of the axle connectors on the horn idlers' axles
 story:
   intro: 탱크 4호는 옛날 탱크처럼 사다리꼴 궤도로 턱을 넘어요.
