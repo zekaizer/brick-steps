@@ -160,3 +160,12 @@ def test_insert_line_turns_a_whole_sub_assembly():
     unit = arrive(text)[1]
     assert (unit.side, unit.rule, unit.blocked_by) == (FROM_MINUS_X, "override", None)
     assert warnings(text) == []
+
+
+def test_an_axle_with_a_stop_goes_in_stop_last_though_it_sticks_out_on_the_other_side():
+    # 15462, 5L: its stop is at local +X (x 10 here) against the beam (x -10..10); the rest sticks out on -X.
+    beam, stopped = f"0 0 0 0 {HOLES_X} 32316.dat", f"70 -38 0 0 {I} 15462.dat"
+    axle = arrive(model([beam], [stopped]))[1]
+    assert (axle.side, axle.partners, axle.blocked_by) == (FROM_PLUS_X, (0,), None)
+    # A part in the way on the stop's side blocks it: the stop cannot pass the beam's hole from the other side.
+    assert arrive(model([beam, f"0 70 0 0 {I} 3001.dat"], [stopped]))[2].blocked_by == 1

@@ -68,6 +68,7 @@ What building models has taught us, so the next model does not relearn it. The `
 
 ## Pins and holes
 
+- **Give an axle with a stop its whole length of free room on the stop's side, in the step it goes in.** It can only come from there. Tank 5's horn idler axles (8L) had 98 LDU between two beams already in place, and its rubber band hung across the way of the rear wheel's axle. Put such an axle into its beam first, or before what closes its way; `lc check SLUG --only insertions` reports it as `blocked`. (tank-5, 2026-12-13)
 - **Put gears and an arm between their bearings before the axle goes through.** A gear or a boom foot placed after its axle has to slide along it past the bearings, which `assembly` reports as no-slide or the 3D view as blocked. Excavator 1's boom foot and each stage of its gear train stand between the connector blocks one step before their axle. (excavator-1, 2026-12-01)
 - **Lock what sits on an axle in an axle hole of the part it belongs to.** An axle in round holes turns, and the teeth, gears or arms on it turn with it. Excavator 1's bucket teeth swung on an 11L axle in the bucket's L-beams until two cross blocks on the lip's own pins took the axle in their axle holes. `lc check SLUG --only mechanisms` reports such a group as a free motion. (excavator-1, 2026-12-02, unverified)
 - **Run `lc check SLUG --only pins` after every change.** Two pins drawn in one hole look fine in a picture, and `overlap` skips connectors. Plane 1 had 16 such pairs before the check existed. (plane-1, 2026-11-26)

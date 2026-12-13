@@ -160,7 +160,7 @@ Submodels whose parts touch the floor (tracks, wheels) declare `0 !LC GROUND`. E
 
 The 3D step view moves each new part to its place from one side, in the submodel's own axes. The side is worked out from the geometry (`src/lego_creator/insertion.py`):
 
-- A pin or axle goes in along its own axis from the side it sticks out on.
+- A pin or axle goes in along its own axis from the side it sticks out on; an axle with a stop only from the side of its stop.
 - A part going onto pins or axles that are already in place (a beam, the hub, a gear, a bush) slides along them from their free tips. Within a step, pins go in before what goes onto them, whatever the file order.
 - Tread links (57518) and rubber bands go on from above.
 - Anything else takes the first clear side: from above, then the horizontal sides that point away from what is built, then from below. A track loop around its sprockets comes in from the side.
