@@ -59,6 +59,18 @@ def revise(meta: dict, note: str, today: str) -> dict:
             "revisions": [*meta.get("revisions", []), {"version": version, "date": today, "note": note}]}
 
 
+def amend(meta: dict, note: str, today: str) -> dict:
+    """A copy of meta with the note and date of its latest revision replaced. ValueError when there is no revision
+    or when someone really built that version."""
+    revisions = meta.get("revisions")
+    if not revisions:
+        raise ValueError("no revision to amend")
+    latest = revisions[-1]
+    if latest["version"] in {b["version"] for b in meta.get("builds") or []}:
+        raise ValueError(f"version {latest['version']} was built; record a new revision instead")
+    return {**meta, "revisions": [*revisions[:-1], {**latest, "date": today, "note": note}]}
+
+
 def built(meta: dict, note: str, today: str, version: int | None = None) -> dict:
     """A copy of meta with a real build of `version` (default: the current one) appended to `builds`."""
     entry = {"version": int(meta.get("version", 0)) if version is None else version, "date": today, "note": note}

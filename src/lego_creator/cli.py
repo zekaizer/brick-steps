@@ -22,6 +22,7 @@ import yaml
 from .bom import left, load_id_map, load_kits, to_kit_space
 from .catalog import (
     all_metas,
+    amend,
     built,
     kit_counts,
     load_model,
@@ -152,10 +153,13 @@ def cmd_revise(root: Path, _lib: Library, args: argparse.Namespace) -> int:
     d = root / "models" / args.slug
     if not (d / "model.yaml").exists():
         return _fail(f"{args.slug}: no such model")
-    meta = revise(yaml.safe_load((d / "model.yaml").read_text(encoding="utf-8")) or {}, args.message,
-                  datetime.date.today().isoformat())
+    meta = yaml.safe_load((d / "model.yaml").read_text(encoding="utf-8")) or {}
+    try:
+        meta = (amend if args.amend else revise)(meta, args.message, datetime.date.today().isoformat())
+    except ValueError as e:
+        return _fail(f"{args.slug}: {e}")
     _write_meta(d, meta)
-    print(f"{args.slug}: revision {meta['version']}")
+    print(f"{args.slug}: revision {meta['version']}{' amended' if args.amend else ''}")
     return 0
 
 
@@ -364,6 +368,9 @@ def build_parser() -> argparse.ArgumentParser:
     s = sub.add_parser("revise", help="record a new revision of a model (version, date, note)")
     s.add_argument("slug")
     s.add_argument("-m", "--message", required=True, help="what changed, one line")
+    s.add_argument("--amend", action="store_true",
+                   help="replace the note and date of the latest revision; only before that revision is merged, "
+                        "which this command cannot check")
     s.set_defaults(func=cmd_revise)
 
     s = sub.add_parser("built", help="record that a version of a model was really built (version, date, note)")

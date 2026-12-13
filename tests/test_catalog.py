@@ -1,4 +1,7 @@
+import pytest
+
 from lego_creator.catalog import (
+    amend,
     built,
     check_catalog,
     check_same,
@@ -46,6 +49,28 @@ def test_revise_bumps_the_version_and_keeps_history():
     assert second["revisions"][-1] == {"version": 2, "date": "2026-12-01", "note": "Brace the side frames"}
     assert len(second["revisions"]) == 2 and first["version"] == 1
     assert updated(second) == "2026-12-01" and updated(first) == "2026-11-22"
+
+
+def test_amend_replaces_the_note_and_date_of_the_latest_revision():
+    second = revise(meta(), "Brace the side frames", "2026-12-01")
+    a = amend(second, "Brace the side frames with L-beams", "2026-12-03")
+    assert a["version"] == 2
+    assert a["revisions"] == [{"version": 1, "date": "2026-11-22", "note": "First draft"},
+                              {"version": 2, "date": "2026-12-03", "note": "Brace the side frames with L-beams"}]
+    assert second["revisions"][-1] == {"version": 2, "date": "2026-12-01", "note": "Brace the side frames"}
+
+
+def test_amend_refuses_a_model_without_a_revision():
+    with pytest.raises(ValueError):
+        amend(meta(revisions=[]), "Brace the side frames", "2026-12-01")
+
+
+def test_amend_refuses_a_version_that_was_really_built_but_not_the_one_after_it():
+    first = built(meta(), "Tracks stay on", "2026-12-01")
+    with pytest.raises(ValueError):
+        amend(first, "First draft, braced", "2026-12-02")
+    second = amend(revise(first, "Brace", "2026-12-02"), "Brace the side frames", "2026-12-03")
+    assert second["revisions"][-1]["note"] == "Brace the side frames" and len(second["builds"]) == 1
 
 
 def test_catalog_accepts_a_consistent_model():
