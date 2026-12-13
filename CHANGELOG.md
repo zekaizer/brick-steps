@@ -7,6 +7,9 @@ All notable changes to this project are recorded here. The format follows
 ## [Unreleased]
 
 ### Added
+- `uv run lc check SLUG` has a `visible` check: a part or sub-assembly that is new in a step and shows neither in the step's picture nor in the 3D view as it opens is a finding (`visible/hidden`), pins, axles and bushes a note. It reports the rubber band of 탱크 5호 version 10, which the maintainer could not find in the manual.
+- `scripts/ldraw_measure.py` measures and moves parts by their drawn faces: `gap` lists the parts nearest to a part, `sweep` says how far parts go along an axis before another is in the way (`--built`: only what is placed by their step), `diff` compares the parts of two models, and `reframe` turns lines into the axes of a submodel, mirrored on request.
+- `uv run lc revise SLUG --amend -m "..."` replaces the note of the latest revision, for one that is not merged yet.
 - The `joints` check of `uv run lc check SLUG` reports a pin or axle drawn through a wall inside a part as `blocked-hole`: an axle through the middle of an axle connector 59443, or one that goes deeper than 20 LDU into a motor's output.
 - `scripts/ldraw_measure.py place` knows the turn `beam 3 down 4 forward`, a beam sloping forward and down in the side plane, square to `beam 4 down 3 back`.
 - A submodel copied from another model can say so with `0 !LC SAME <slug>`, and `uv run lc validate` warns (`same-differs`) when it no longer has the lines of that model's submodel of the same name, so a fix made in one copy is not missed in the other. `uv run lc new SERIES --from SLUG` writes the line into every copied submodel. 탱크 2호's track, 탱크 3호's turret, turntable, turret motor, fenders and track, and 탱크 5호's board are declared the same as the ones they were copied from.

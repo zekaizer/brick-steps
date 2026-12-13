@@ -171,6 +171,17 @@ def test_sweep_moves_a_sub_assembly_until_a_part_is_in_the_way():
         measure.sweep_report(text, ["pair.ldr#7/"], "+X")
 
 
+def test_sweep_as_built_sees_only_what_is_placed_by_the_step_the_parts_go_in():
+    beam = "0 -1 0 1 0 0 0 0 1 32523.dat"  # 3L, holes along X, x -10..10
+    pair = f"0 FILE pair.ldr\n1 4 0 0 0 {beam}\n0 STEP\n1 4 0 0 100 {beam}\n0 NOFILE\n"
+    text = (f"0 FILE main.ldr\n1 4 200 0 0 {beam}\n0 STEP\n1 16 0 0 0 1 0 0 0 1 0 0 0 1 pair.ldr\n1 4 150 0 0 {beam}\n"
+            f"0 STEP\n1 4 100 0 0 {beam}\n0 NOFILE\n{pair}")
+    met = lambda built, *labels: [(c.label, round(c.travel)) for c in measure.sweep_report(text, [*labels], "+X", built)]
+    assert met(False, "pair.ldr#1/") == [("32523#3", 80), ("32523#2", 130), ("32523#0", 180)]
+    assert met(True, "pair.ldr#1/") == [("32523#2", 130), ("32523#0", 180)]
+    assert met(True, "pair.ldr#1/32523#0") == []  # inside its sub-assembly, built apart, nothing else is there
+
+
 def test_sweep_finds_the_carriage_s_play_before_its_cross_block():
     """The right carriage of tank-5, in slide-r's own axes, where the rear is -X."""
     slide = "0 FILE slide-r.ldr\n" + "\n".join(submodel_lines(history("af2ec7b"), "slide-r.ldr")) + "\n0 NOFILE\n"

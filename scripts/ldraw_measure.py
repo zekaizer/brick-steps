@@ -14,10 +14,10 @@ lego_creator.geometry; the model checks are `uv run lc check SLUG`.
     uv run python scripts/ldraw_measure.py gap SLUG LABEL...      parts within 20 LDU of a part, nearest first, by the
                                                               exact distance between the drawn faces, and the point
                                                               of it that is nearest; 0 where they touch or are joined
-    uv run python scripts/ldraw_measure.py sweep SLUG LABEL... --dir +X|-X|+Y|-Y|+Z|-Z   how far these parts go together
+    uv run python scripts/ldraw_measure.py sweep SLUG LABEL... --dir +X|-X|+Y|-Y|+Z|-Z [--built]   how far these parts go together
                                                               along an axis of the main model before each part in
                                                               their way, and how much of it is; LABEL/ is a whole
-                                                              sub-assembly
+                                                              sub-assembly, --built only what their step finds there
     uv run python scripts/ldraw_measure.py diff SLUG SLUG2        parts only one of two models has, in main axes; exit 0
                                                               when they have the same parts in the same places
     uv run python scripts/ldraw_measure.py reframe --at X Y Z --rot NAME [--mirror] < LINES   type 1 lines of a parent
@@ -430,14 +430,27 @@ def _labelled(ps: list[Placed], labels: list[str]) -> list[Placed]:
     return out
 
 
-def sweep_report(text: str, labels: list[str], side: str) -> list[Contact]:
-    """What the labelled parts meet when they move together towards `side` ("+X" .. "-Z") of the main model."""
+def sweep_report(text: str, labels: list[str], side: str, built: bool = False) -> list[Contact]:
+    """What the labelled parts meet when they move together towards `side` ("+X" .. "-Z") of the main model: every
+    other part of the finished model, or with `built` those placed by the step these parts go in."""
     ps = _shaped(text)
     moving = _labelled(ps, labels)
     towards = Side.parse(side)
     if towards is None:
         raise SystemExit(f"--dir is one of +X -X +Y -Y +Z -Z, not {side}")
-    return sweep(moving, [p for p in ps if p not in moving], towards.axis, towards.sign)
+    others = [p for p in ps if p not in moving]
+    return sweep(moving, _placed_by(moving, labels, others) if built else others, towards.axis, towards.sign)
+
+
+def _placed_by(moving: list[Placed], labels: list[str], others: list[Placed]) -> list[Placed]:
+    """Those of `others` in place when the parts go in, in the sub-assembly that takes them all: the ones of its
+    earlier steps and of the same step. A sub-assembly named whole goes into the one that holds it."""
+    paths = [label.rstrip("/").rpartition("/")[0] for label in labels]
+    if len(set(paths)) > 1:
+        raise SystemExit("--built needs parts of one sub-assembly")
+    depth = paths[0].count("/") + 1 if paths[0] else 0
+    inside, step = moving[0].levels[depth][0], max(p.levels[depth][1] for p in moving)
+    return [p for p in others if len(p.levels) > depth and p.levels[depth][0] == inside and p.levels[depth][1] <= step]
 
 
 @dataclass(frozen=True)
@@ -561,9 +574,10 @@ def cmd_gap(target: str, *labels: str) -> None:
 
 def cmd_sweep(target: str, *args: str) -> None:
     if "--dir" not in args[:-1]:
-        sys.exit("sweep TARGET LABEL [LABEL...] --dir +Z")
+        sys.exit("sweep TARGET LABEL [LABEL...] --dir +Z [--built]")
     i = args.index("--dir")
-    found = sweep_report(model_text(target), [*args[:i], *args[i + 2:]], args[i + 1])
+    labels = [a for a in (*args[:i], *args[i + 2:]) if a != "--built"]
+    found = sweep_report(model_text(target), labels, args[i + 1], "--built" in args)
     for c in found:
         print(f"{args[i + 1]} {c.travel:.1f} LDU  {c.label}  {c.area:.0f} LDU² in the way")
     if not found:
