@@ -384,6 +384,19 @@ def _merge(spans: Iterable[tuple[float, float]]) -> list[tuple[float, float]]:
     return [(lo, hi) for lo, hi in out]
 
 
+def _crossings(tris: np.ndarray, i: int, j: int, k: int, pj: float, pk: float) -> np.ndarray:
+    """Where along axis i the line through (pj, pk) crosses the triangles, in their order; a triangle parallel to
+    the line is not crossed."""
+    a, b, c = (tris[:, n] for n in range(3))
+    det = (b[:, j] - a[:, j]) * (c[:, k] - a[:, k]) - (c[:, j] - a[:, j]) * (b[:, k] - a[:, k])
+    flat = np.abs(det) < 1e-9
+    a, b, c, det = a[~flat], b[~flat], c[~flat], det[~flat]
+    l1 = ((pj - a[:, j]) * (c[:, k] - a[:, k]) - (c[:, j] - a[:, j]) * (pk - a[:, k])) / det
+    l2 = ((b[:, j] - a[:, j]) * (pk - a[:, k]) - (pj - a[:, j]) * (b[:, k] - a[:, k])) / det
+    outside = (l1 < -1e-6) | (l2 < -1e-6) | (l1 + l2 > 1 + 1e-6)
+    return (a[:, i] + l1 * (b[:, i] - a[:, i]) + l2 * (c[:, i] - a[:, i]))[~outside]
+
+
 def _ray_hit(q: Solid, i: int, j: int, k: int, pj: float, pk: float, start: float, d: int, reach: float) -> bool:
     """Does the line along axis i through (pj, pk) cross a triangle of q more than 0.5 and at most `reach` from
     `start` in direction d?"""
@@ -391,15 +404,8 @@ def _ray_hit(q: Solid, i: int, j: int, k: int, pj: float, pk: float, start: floa
     over = np.flatnonzero((lo[:, j] <= pj) & (pj <= hi[:, j]) & (lo[:, k] <= pk) & (pk <= hi[:, k]))
     if not len(over):
         return False
-    a, b, c = (q.triangles_array[over, n] for n in range(3))
-    det = (b[:, j] - a[:, j]) * (c[:, k] - a[:, k]) - (c[:, j] - a[:, j]) * (b[:, k] - a[:, k])
-    flat = np.abs(det) < 1e-9
-    a, b, c, det = a[~flat], b[~flat], c[~flat], det[~flat]
-    l1 = ((pj - a[:, j]) * (c[:, k] - a[:, k]) - (c[:, j] - a[:, j]) * (pk - a[:, k])) / det
-    l2 = ((b[:, j] - a[:, j]) * (pk - a[:, k]) - (pj - a[:, j]) * (b[:, k] - a[:, k])) / det
-    outside = (l1 < -1e-6) | (l2 < -1e-6) | (l1 + l2 > 1 + 1e-6)
-    at = (a[:, i] + l1 * (b[:, i] - a[:, i]) + l2 * (c[:, i] - a[:, i]) - start) * d
-    return bool((~outside & (0.5 < at) & (at <= reach)).any())
+    at = (_crossings(q.triangles_array[over], i, j, k, pj, pk) - start) * d
+    return bool(((0.5 < at) & (at <= reach)).any())
 
 
 def first_blocker(solids: Iterable[Solid], i: int, pj: float, pk: float, start: float, d: int, *,
