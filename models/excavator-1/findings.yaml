@@ -76,3 +76,14 @@
   findings:
     overlap/candidate upper.ldr/boom.ldr/40490 upper.ldr/boom.ldr/bucket.ldr/24119: 2
     overlap/candidate upper.ldr/boom.ldr/bucket.ldr/24119 upper.ldr/boom.ldr/bucket.ldr/48267: 3
+- reason: >-
+    The 20-tooth gear 18575 (upper.ldr step 6) goes under the deck onto the axle 87083 of its own step. A quarter
+    of that axle, with the half bush on it, stands above the deck in both views a step opens with.
+  findings:
+    visible/hidden upper.ldr 18575: 1
+- reason: >-
+    The 12-tooth gear 32270 (upper.ldr step 18) goes flat against the 36-tooth gear 32498 of its own step, hub to
+    hub on one line, and 32498 shows in both views a step opens with. In the 3D view it starts 114 LDU above its
+    place, where nothing covers it.
+  findings:
+    visible/hidden upper.ldr 32270: 1
