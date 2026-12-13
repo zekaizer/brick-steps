@@ -8,7 +8,7 @@ kits:
   tank-tracks: 1
   lms-esp32v2: 1
 status: ready
-version: 9
+version: 10
 created: '2026-12-06'
 revisions:
 - version: 1
@@ -45,5 +45,11 @@ revisions:
   date: '2026-12-10'
   note: The drive axle's L-beam is pinned to the frame through two 5L beams, and every
     bearing beam sits 10 LDU further in.
+- version: 10
+  date: '2026-12-13'
+  note: Bushes take the place of the axle connectors, which have a wall in the middle,
+    on the drive, carriage and outer guide axles. The drive axles go one module into
+    the motors, as deep as the output's hole is, and the carriage's tie axle is a
+    6L.
 story:
   intro: 탱크 5호는 바퀴를 양쪽에서 꽉 잡아서 궤도가 잘 안 빠지고, 길어진 궤도로 뒤로 넘어지지 않아요.

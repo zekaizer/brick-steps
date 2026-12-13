@@ -41,11 +41,13 @@
 1 0 0 -60 20 0 0 1 1 0 0 0 1 0 40490.dat
 1 0 0 -100 20 0 0 1 1 0 0 0 1 0 40490.dat
 0 STEP
-0 // Drive axles: from inside each motor out through an axle connector, the sprocket and a bush to the bearing beam.
-1 14 130 -80 280 1 0 0 0 1 0 0 0 1 44294.dat
-1 4 110 -80 280 0 0 1 0 1 0 -1 0 0 59443.dat
-1 14 -130 -80 280 1 0 0 0 1 0 0 0 1 44294.dat
-1 4 -110 -80 280 0 0 1 0 1 0 -1 0 0 59443.dat
+0 // Drive axles: from inside each motor out through two bushes and the sprocket to the bearing beam.
+1 14 140 -80 280 1 0 0 0 1 0 0 0 1 44294.dat
+1 71 100 -80 280 0 0 1 0 1 0 -1 0 0 3713.dat
+1 71 120 -80 280 0 0 1 0 1 0 -1 0 0 3713.dat
+1 14 -140 -80 280 1 0 0 0 1 0 0 0 1 44294.dat
+1 71 -100 -80 280 0 0 1 0 1 0 -1 0 0 3713.dat
+1 71 -120 -80 280 0 0 1 0 1 0 -1 0 0 3713.dat
 0 STEP
 1 14 135 -80 280 0 0 1 0 1 0 -1 0 0 32123b.dat
 1 0 150 -80 280 0 0 1 0 1 0 -1 0 0 57519.dat
@@ -251,11 +253,11 @@
 0 STEP
 0 // A tie axle at z 300 through the carriage's 5L joins it to the rear bearing beam, so that beam slides with the
 0 // carriage. The L-beam needs none: the long pins of the next step go through it into the beams behind it.
-1 14 140 0 300 1 0 0 0 1 0 0 0 1 44294.dat
-1 14 -140 0 300 1 0 0 0 1 0 0 0 1 44294.dat
+1 4 150 0 300 1 0 0 0 1 0 0 0 1 3706.dat
+1 4 -150 0 300 1 0 0 0 1 0 0 0 1 3706.dat
 0 STEP
-1 15 90 0 300 0 0 1 0 1 0 -1 0 0 59443.dat
-1 15 -90 0 300 0 0 1 0 1 0 -1 0 0 59443.dat
+1 71 100 0 300 0 0 1 0 1 0 -1 0 0 3713.dat
+1 71 -100 0 300 0 0 1 0 1 0 -1 0 0 3713.dat
 1 71 200 0 300 0 0 1 0 1 0 -1 0 0 3713.dat
 1 71 -200 0 300 0 0 1 0 1 0 -1 0 0 3713.dat
 0 STEP
@@ -283,14 +285,14 @@
 1 0 -200 0 320 1 0 0 0 -1 0 0 0 -1 6536.dat
 1 0 -200 0 340 1 0 0 0 -1 0 0 0 -1 6536.dat
 0 STEP
-0 // The guide axle goes in from the front through a bush behind the fixed blocks; an axle connector on its front end
-0 // and the bush keep it in place.
+0 // The guide axle goes in from the front through a bush behind the fixed blocks; that bush and one on its front end keep
+0 // it in place.
 1 71 200 -20 300 1 0 0 0 1 0 0 0 1 3713.dat
 1 71 -200 -20 300 1 0 0 0 1 0 0 0 1 3713.dat
 1 71 200 -20 290 0 0 1 0 1 0 -1 0 0 60485.dat
 1 71 -200 -20 290 0 0 1 0 1 0 -1 0 0 60485.dat
-1 15 200 -20 210 1 0 0 0 1 0 0 0 1 59443.dat
-1 15 -200 -20 210 1 0 0 0 1 0 0 0 1 59443.dat
+1 71 200 -20 220 1 0 0 0 1 0 0 0 1 3713.dat
+1 71 -200 -20 220 1 0 0 0 1 0 0 0 1 3713.dat
 0 STEP
 0 // Board deck behind the hub: a 7L beam on each motor's top holes (x +-20, z 260 and 300) carries the
 0 // gamepad board's frame on the holes at z 280 and 360, 40 LDU behind the hub's rear face (ADR 0007).
