@@ -1,6 +1,7 @@
 """Measuring commands in scripts/ldraw_measure.py. Skipped until `lc fetch-ldraw` has run."""
 
 import importlib.util
+import subprocess
 import sys
 from pathlib import Path
 
@@ -120,12 +121,160 @@ def test_clearance_command_reads_a_region_or_says_why_not(tmp_path, capsys):
     assert capsys.readouterr().out == "no 0 !LC GROUND submodel, so no floor\n"
 
 
+def history(revision):
+    """tank-5 as of `revision`."""
+    show = subprocess.run(["git", "show", f"{revision}:models/tank-5/model.mpd"], cwd=ROOT, capture_output=True,
+                          text=True)
+    if show.returncode:
+        pytest.skip(f"{revision} is not in this clone")
+    return show.stdout
+
+
+def submodel_lines(text, name):
+    return [line for line in measure.blocks(text)[name] if line.startswith("1 ")]
+
+
+def test_gap_lists_neighbours_by_the_distance_between_surfaces():
+    # Beams 18 wide and 20 high: 42 beside the middle one, 12 above it, and a pin in one of its holes.
+    text = model([f"4 0 0 0 {I} 32523.dat", f"4 60 0 0 {I} 32523.dat", f"4 0 -32 0 {I} 32523.dat",
+                  f"0 0 10 0 {UP} 61332.dat", f"4 0 0 500 {I} 32523.dat"])
+    rows = measure.gap_report(text, "32523#0")
+    assert [(label, round(d, 2)) for d, label, _ in rows] == [("61332#3", 0), ("32523#2", 12)]
+    assert [at[1] for _, _, at in rows[1:]] == [pytest.approx(-10)]  # the point is on the part asked about
+    far = measure.gap_report(text, "32523#4")  # nothing near it: the nearest part all the same
+    assert [(label, round(d)) for d, label, _ in far] == [("32523#0", 442)]
+
+
+def test_gap_sees_faces_that_come_close_away_from_their_corners():
+    # A 15L beam across a 16 x 8 plate with 5 LDU between them, then turned 45 degrees about the vertical.
+    for turn in (I, "0.70710678 0 0.70710678 0 1 0 -0.70710678 0 0.70710678"):
+        text = model([f"4 0 0 0 {I} 32278.dat", f"4 0 25 0 {turn} 32278.dat"])
+        assert [(label, round(d, 2)) for d, label, _ in measure.gap_report(text, "32278#0")] == [("32278#1", 5)]
+
+
+def test_gap_on_tank_5():
+    text = history("23e837e")
+    band = {label: round(d, 1) for d, label, _ in measure.gap_report(text, "side-r.ldr#12/85546-hooked#13")}
+    assert band.get("side-r.ldr#12/slide-r.ldr#9/42003#11") == 2.8
+    axle = [round(d) for d, label, _ in measure.gap_report(text, "side-r.ldr#12/slide-r.ldr#9/60485#5")
+            if "57518" in label]
+    assert axle[:1] == [15]
+
+
+def test_sweep_moves_a_sub_assembly_until_a_part_is_in_the_way():
+    pair = f"0 FILE pair.ldr\n1 4 0 0 0 {I} 32523.dat\n1 4 20 0 0 {I} 32523.dat\n0 NOFILE\n"
+    text = model([f"16 0 0 0 {I} pair.ldr", f"4 100 0 0 {I} 32523.dat"], extra=pair)
+    assert [(c.label, round(c.travel)) for c in measure.sweep_report(text, ["pair.ldr#0/"], "+X")] == [("32523#1", 62)]
+    alone = measure.sweep_report(text, ["pair.ldr#0/32523#0"], "+X")
+    assert [(c.label, round(c.travel)) for c in alone] == [("pair.ldr#0/32523#1", 2), ("32523#1", 82)]
+    with pytest.raises(SystemExit, match="no part labelled pair.ldr#7/"):
+        measure.sweep_report(text, ["pair.ldr#7/"], "+X")
+
+
+def test_sweep_as_built_sees_only_what_is_placed_by_the_step_the_parts_go_in():
+    beam = "0 -1 0 1 0 0 0 0 1 32523.dat"  # 3L, holes along X, x -10..10
+    pair = f"0 FILE pair.ldr\n1 4 0 0 0 {beam}\n0 STEP\n1 4 0 0 100 {beam}\n0 NOFILE\n"
+    text = (f"0 FILE main.ldr\n1 4 200 0 0 {beam}\n0 STEP\n1 16 0 0 0 1 0 0 0 1 0 0 0 1 pair.ldr\n1 4 150 0 0 {beam}\n"
+            f"0 STEP\n1 4 100 0 0 {beam}\n0 NOFILE\n{pair}")
+    met = lambda built, *labels: [(c.label, round(c.travel)) for c in measure.sweep_report(text, [*labels], "+X", built)]
+    assert met(False, "pair.ldr#1/") == [("32523#3", 80), ("32523#2", 130), ("32523#0", 180)]
+    assert met(True, "pair.ldr#1/") == [("32523#2", 130), ("32523#0", 180)]
+    assert met(True, "pair.ldr#1/32523#0") == []  # inside its sub-assembly, built apart, nothing else is there
+
+
+def test_sweep_finds_the_carriage_s_play_before_its_cross_block():
+    """The right carriage of tank-5, in slide-r's own axes, where the rear is -X."""
+    slide = "0 FILE slide-r.ldr\n" + "\n".join(submodel_lines(history("af2ec7b"), "slide-r.ldr")) + "\n0 NOFILE\n"
+    carriage = ["42003#9", "42003#10", "43093#11", "43093#12", "32316#13", "3713#17", "3713#18", "44294#19"]
+    rows = measure.sweep_report(slide, carriage, "-X")
+    assert [(c.label, round(c.travel, 1)) for c in rows[:1]] == [("6536#14", 10)]
+
+
+def test_sweep_finds_the_stop_axle_that_cannot_go_in_from_outside():
+    """tank-5's horn idler axle moved inwards, its stop first: it meets the other side's, then that one's beam."""
+    rows = measure.sweep_report(history("9de9f9e^"), ["55013#76"], "-X")
+    assert [c.label for c in rows[:2]] == ["55013#79", "40490#75"] and 98 <= rows[1].travel <= 101
+
+
+def test_diff_finds_a_restructured_model_the_same():
+    flat = model([f"4 40 0 20 {I} 32523.dat", f"0 40 -20 20 {UP} 3705.dat", f"7 0 0 0 {I} 32316.dat"])
+    # The first two in a sub-assembly turned half round, the axle end for end, and the beam's colour from the line.
+    half = "-1 0 0 0 1 0 0 0 -1"
+    sub = f"0 FILE sub.ldr\n1 16 0 0 0 {I} 32523.dat\n1 0 0 -20 0 0 1 0 1 0 0 0 0 -1 3705.dat\n0 NOFILE\n"
+    assert measure.diff_report(flat, model([f"7 0 0 0 {I} 32316.dat"], [f"4 40 0 20 {half} sub.ldr"], extra=sub)) == (
+        [], [], 3)
+
+
+@pytest.mark.parametrize("line", [
+    pytest.param(f"4 0 0 20 {I} 32523.dat", id="a stud off"), pytest.param(f"1 0 0 0 {I} 32523.dat", id="another colour"),
+    pytest.param(f"4 0 0 0 {UP} 32523.dat", id="turned"),
+    pytest.param("4 0 0 0 0.99985 0 0.01745 0 1 0 -0.01745 0 0.99985 32523.dat", id="a degree off"),
+])
+def test_diff_names_a_part_that_changed(line):
+    base = f"7 0 80 0 {I} 32316.dat"
+    gone, new, unchanged = measure.diff_report(model([base, f"4 0 0 0 {I} 32523.dat"]), model([base, line]))
+    assert gone == [f"1 4 0 0 0 {I} 32523.dat"] and new == [f"1 {line}"] and unchanged == 1
+
+
+def placed_lines(lines):
+    return "0 FILE main.ldr\n" + "\n".join(lines) + "\n0 NOFILE\n"
+
+
+def test_reframe_gives_the_lines_a_submodel_holds():
+    lines = ["0 // a comment", f"1 4 100 0 310 {I} 32523.dat", "1 71 100 -20 290 0 0 1 0 1 0 -1 0 0 60485.dat"]
+    out = measure.reframe(lines, (100, 0, 290), "Ry+90")
+    assert out[:1] == lines[:1]
+    sub = "0 FILE sub.ldr\n" + "\n".join(out) + "\n0 NOFILE\n"
+    back = model(["16 100 0 290 0 0 1 0 1 0 -1 0 0 sub.ldr"], extra=sub)
+    assert measure.diff_report(placed_lines(lines), back) == ([], [], 2)
+
+
+def test_reframe_mirrors_one_side_of_tank_5_into_the_other():
+    text = history("23e837e")
+
+    def side(which):
+        """The parts of side-X.ldr, its slide's (placed without a turn) among them, in side-X's axes."""
+        return [line for name in (f"side-{which}.ldr", f"slide-{which}.ldr") for line in submodel_lines(text, name)
+                if not line.endswith(".ldr")]
+
+    # Main axes are placed in side-r's by the inverse of side-r's own placement, (100, 0, 290) and Ry+90.
+    in_main = measure.reframe(side("r"), (290, 0, -100), "Ry-90")
+    mirrored = measure.reframe(in_main, (-100, 0, 290), "Ry-90", mirror=True)
+    gone, new, unchanged = measure.diff_report(placed_lines(mirrored), placed_lines(side("l")))
+    # side-l has these four in the same places the other way round: a 39794's two faces and a 6558's two ends differ
+    # by 2 LDU.
+    assert unchanged == 28 and sorted(line.split()[-1] for line in gone) == ["39794.dat"] + ["6558.dat"] * 3
+    assert sorted(line.split()[:5] for line in gone) == sorted(line.split()[:5] for line in new)
+
+    def boxes(lines, flip=False):
+        out = []
+        for p in measure.placements(placed_lines(lines), measure.SHAPES):
+            (x0, *lo), (x1, *hi) = p.box
+            out.append([-x1, *lo, -x0, *hi] if flip else [x0, *lo, x1, *hi])
+        return out
+
+    over = measure.reframe(mirrored, (-290, 0, -100), "Ry+90")  # back in main axes
+    for ours, theirs in zip(boxes(over), boxes(in_main, flip=True)):
+        assert ours == pytest.approx(theirs, abs=1)
+    for line in mirrored:
+        a, b, c, d, e, f, g, h, i = map(float, line.split()[5:14])
+        assert a * (e * i - f * h) - b * (d * i - f * g) + c * (d * h - e * g) == pytest.approx(1, abs=1e-5)
+
+
+def test_reframe_refuses_to_mirror_what_has_no_symmetry():
+    with pytest.raises(measure.Refusal, match="41749"):  # the right one of a pair of slopes
+        measure.reframe([f"1 322 40 0 0 {I} 41749.dat"], (0, 0, 0), "identity", mirror=True)
+    with pytest.raises(measure.Refusal, match="horn.ldr"):
+        measure.reframe([f"1 16 40 0 0 {I} horn.ldr"], (0, 0, 0), "identity", mirror=True)
+
+
 @pytest.mark.parametrize("args", [["bbox", "3001", "54675"], ["holes", "54675"], ["slice", "54675", "Z", "60", "150"],
                                   ["profile", "57519"], ["clearance", "tank-1"], ["clearance", "tank-1", "between"],
                                   ["line", "tank-1", "0", "0", "0", "Y"], ["where", "tank-1", "54675#6", "32524#0"],
+                                  ["gap", "tank-1", "54675#6"], ["sweep", "tank-1", "track.ldr#53/", "--dir", "-X"],
+                                  ["diff", "tank-1", "tank-1"], ["reframe", "--at", "0", "0", "-20", "--rot", "Ry-90"],
                                   ["place", "tank-1", "54675", "--hole", "31", "--to", "32524#0:0", "--flush", "-"]])
 def test_every_command_runs_from_the_command_line(args):
-    import subprocess
     run = subprocess.run([sys.executable, str(ROOT / "scripts" / "ldraw_measure.py"), *args],
-                         capture_output=True, text=True, cwd=ROOT)
+                         input="", capture_output=True, text=True, cwd=ROOT)
     assert run.returncode == 0, run.stderr[-500:]

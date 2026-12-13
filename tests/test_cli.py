@@ -88,6 +88,20 @@ def test_revise_records_a_new_revision(tmp_path):
     assert meta["version"] == 2 and meta["revisions"][-1]["note"] == "Brace the frame"
 
 
+def test_revise_amend_replaces_the_latest_note_until_that_version_is_built(tmp_path, capsys):
+    root = setup_root(tmp_path)
+    run(root, "new", "x")
+    run(root, "revise", "x-1", "-m", "Brace the frame")
+    model = root / "models" / "x-1" / "model.yaml"
+    assert run(root, "revise", "x-1", "--amend", "-m", "Brace both frames") == 0
+    assert [r["note"] for r in yaml.safe_load(model.read_text())["revisions"]] == ["First draft", "Brace both frames"]
+    run(root, "built", "x-1", "-m", "The frame holds")
+    before = model.read_text()
+    capsys.readouterr()
+    assert run(root, "revise", "x-1", "--amend", "-m", "Brace one frame") == 2
+    assert "x-1" in capsys.readouterr().err and model.read_text() == before
+
+
 def test_built_records_a_real_build_and_list_shows_the_latest_version_built(tmp_path, capsys):
     root = setup_root(tmp_path)
     run(root, "new", "x")

@@ -336,7 +336,7 @@ def assembly_report(ps: list[Placed]) -> list[tuple[str, ...]]:
             j, k = [x for x in range(3) if x != i]
             # Only pins already in place force the part to slide on; pins of the same step go in after it.
             pins = [q for q in ps if q.part in CONNECTORS and q.part not in BUSHES and q.axis(0) == i
-                    and _before(q, p, False)
+                    and _before(q, p, False) and q.ends(i)[0] < p.box[1][i] - 1 and q.ends(i)[1] > p.box[0][i] + 1
                     and any(abs(q.pos[j] - c[j]) < 1 and abs(q.pos[k] - c[k]) < 1 for c in centres)]
             if not pins:
                 continue

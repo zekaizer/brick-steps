@@ -7,7 +7,7 @@ kits:
   45681-1: 1
   tank-tracks: 1
 status: ready
-version: 6
+version: 7
 created: '2026-11-22'
 revisions:
 - version: 1
@@ -31,5 +31,10 @@ revisions:
   date: '2026-12-13'
   note: Drive axles are 6L and go 20 LDU into the motors, where the outputs' holes
     end
+- version: 7
+  date: '2026-12-13'
+  note: 'Every pin goes in by the steps: left side frame after the turret motor, turret''s
+    upper part built on the table, turntable base on 3L pins and its top on four cross
+    blocks'
 story:
   intro: 탱크 2호는 포탑이 빙글빙글 한 바퀴 돌아요.

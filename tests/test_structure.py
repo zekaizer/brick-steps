@@ -200,11 +200,15 @@ def test_tank_5_without_a_horn_tie_axle_lets_that_bearing_beam_turn_about_the_ho
 
 
 def test_plane_1s_fin_fillers_each_turn_on_their_one_long_pin():
-    # spec.md (plane-1), Fin fillers: each H-beam hangs on one long pin on the fore-and-aft line at x ±140, y -110.
-    m = analyse(real("plane-1"))
+    # Up to version 8 each H-beam hung on one long pin on the fore-and-aft line at x ±140, y -110.
+    text = history("23e837e", "plane-1")
+    if text is None:
+        pytest.skip("23e837e is not in this checkout")
+    m = analyse(text)
     assert sorted((f.bodies[0].rsplit("/", 1)[-1].split("#")[0], f.count, str(f.line)) for f in m.free) == [
         ("14720", 1, "Z at x -140 y -110"), ("14720", 1, "Z at x 140 y -110")]
-    assert [b for _, b in m.declared] == [False] * 3  # the gun and both fans turn
+    now = analyse(real("plane-1"))
+    assert now.free == [] and [b for _, b in now.declared] == [False] * 3  # the gun and both fans turn
 
 
 def test_excavator_1s_upper_body_and_boom_turn_and_nothing_else_does():
@@ -342,7 +346,7 @@ def test_a_sloping_outer_beam_holds_along_the_line_to_its_tie_axle_and_is_free_s
 ONE_WAY = {
     "tank-5": [("57519#84", (1.0, 0.0, 0.0), ("32524#133",)), ("57519#88", (-1.0, 0.0, 0.0), ("32524#134",)),
                ("57519#113", (1.0, 0.0, 0.0), ("32525#131",)), ("57519#116", (-1.0, 0.0, 0.0), ("32525#132",))],
-    "plane-1": [("32270#62", (0.0, 0.0, 1.0), ("60484#59",))],
+    "plane-1": [("32270#64", (0.0, 0.0, 1.0), ("60484#61",))],
     "tank-1": [], "tank-2": [], "tank-3": [], "tank-4": [], "excavator-1": [],
 }
 WAYS = {"tank-5": ((0.0, 0.0, 1.0), (0.0, 1.0, 0.0)), "plane-1": ((0.0, 1.0, 0.0), (1.0, 0.0, 0.0))}

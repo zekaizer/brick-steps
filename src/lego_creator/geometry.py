@@ -65,6 +65,14 @@ PIN_SEGMENTS: dict[str, tuple[tuple[float, float, str], ...]] = {
     "32054": ((-10, 30, "friction"),), "4274": ((-20, 0, "free"),),
 }
 
+# Where a pin is wider than a hole, along its local X, by the part files: its ridge, the bush at its end, or the stop of an axle. It lies in
+# the recess of a hole's edge and goes through no hole.
+RIDGES: dict[str, tuple[int, int]] = {
+    "61332": (-2, 2), "6558": (-12, -8), "3673": (-2, 2), "3749": (-2, 0), "43093": (-2, 0), "18651": (-12, -10),
+    "11214": (8, 10), "32054": (-30, -8), "4274": (-2, 0),
+    "87083": (38, 40), "15462": (48, 50), "55013": (78, 80),
+}
+
 
 @dataclass(frozen=True)
 class Toothed:

@@ -20,12 +20,13 @@ from .bom import load_id_map, load_kits, load_unknown_parts
 from .cable_reach import LDU_PER_MM, cable_reach
 from .catalog import all_metas, check_catalog, check_same, kit_counts, load_model
 from .findings import Finding, Severity, unnumbered
-from .geometry import PIN_LIKE, Shapes
+from .geometry import BUSHES, PIN_LIKE, Shapes
 from .insertion import FROM_ABOVE, insertions
 from .instructions import plan
 from .ldraw import Document, Library, parse, part_id
 from .missions import check_missions, parse_missions
 from .ports import DEVICES, parse_ports
+from .raster import hidden
 from .report import Issue
 from .tracks import Outside, tracks
 from .validate import validate
@@ -279,6 +280,18 @@ def _steps(model: Model, out: Out, most: int = 10) -> None:
     for name, step, count in big:
         out.add(f"{name} step {step}: {count} parts", "big-step", name)
     out.add(f"{len(sizes)} steps, {len(big)} above {most} parts")
+
+
+def _visible(model: Model, out: Out) -> None:
+    found = hidden(model.doc, model.shapes)
+    inside = 0
+    for h in found:
+        # A child finds a pin, an axle or a bush by the hole or the axle it goes into or onto.
+        small = h.part in PIN_LIKE or h.part in BUSHES
+        inside += small
+        out.add(f"{h.submodel}  step {h.step}  {h.part}  {h.copies} of {h.copies} hidden in the step picture and in "
+                "the 3D view as it opens", "hidden", h.submodel, h.part, severity="note" if small else "finding")
+    out.add(f"{len(found)} kind(s) of new part hidden in their step, {inside} of them pins, axles or bushes")
 
 
 def clearance_report(parts: list[clearance.Placed], region: Sequence[str] = ()) -> list[str]:
@@ -543,6 +556,7 @@ CHECKS: dict[str, Check] = {
     "balance": Check(_balance),
     "balance-motion": Check(_balance_motion),
     "steps": Check(_steps),
+    "visible": Check(_visible),
     "clearance": Check(_clearance),
     "access": Check(_access),
     "joints": Check(_joints),

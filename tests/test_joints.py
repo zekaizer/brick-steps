@@ -152,7 +152,7 @@ def test_moving_a_fan_gear_5_ldu_loses_its_mesh(tmp_path):
     text = mutated(tmp_path, "plane-1", "1 71 80 -110 320 1 0 0 0 1 0 0 0 1 46372.dat",
                    "1 71 85 -110 320 1 0 0 0 1 0 0 0 1 46372.dat")
     report = gear_report(text)
-    assert [g for g in report.idle if "46372" in g] == ["46372#206"]
+    assert [g for g in report.idle if "46372" in g] == ["46372#194"]
     assert len(trains("plane-1", "B", "46372", text)) == 1
 
 

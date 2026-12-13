@@ -63,6 +63,8 @@ Parts turned onto a side as well as around, or sloped, need two turns at once. T
 |---|---|---|---|---|---|
 | upright beam | `0 1 0 0 0 -1 -1 0 0` | -Z | +X | -Y (up) | a beam standing up, holes along X (32523 in plane-1's gun mount) |
 | beam along X, holes along Z | `0 0 1 1 0 0 0 1 0` | +Y (down) | +Z | +X | a beam lying across the model with holes front to back (wing spars 41239, 32278) |
+| beam along X, holes along Z, turned over | `0 0 -1 1 0 0 0 -1 0` | +Y (down) | -Z | -X | the same line of holes from behind, for a part whose two faces differ: the rear cross blocks 6536 under tank-2's turret |
+| upside down, a quarter turn | `0 0 1 0 -1 0 1 0 0` | +Z | -Y (up) | +X | a turntable half lying upside down with its side holes along Z (18939 in excavator-1), cross blocks 42003 on guides along Z (tank-5) |
 | frame on edge | `0 1 0 0 0 1 1 0 0` | +Z | +X | +Y (down) | a frame or Technic plate (64179, 14720, 15458) standing as a side wall: thickness along X, local Z vertical |
 | T or L beam on edge | `0 -1 0 0 0 -1 1 0 0` | +Z | -X | -Y (up) | 60484 or 32526 in the side (YZ) plane, holes along X, local Z arm pointing up |
 | curved panel as a leading edge | `0 0 -1 -1 0 0 0 1 0` | -Y (up) | +Z | -X | 11954 lengthwise along X, rounded edge forward and down (plane-1's wings) |
@@ -98,8 +100,16 @@ uv run python scripts/ldraw_measure.py bbox 39794 54675
 uv run python scripts/ldraw_measure.py holes 54675
 uv run python scripts/ldraw_measure.py slice 54675 Z 60 150
 uv run python scripts/ldraw_measure.py profile 57519        # width ring by ring and the hub a bush meets
+uv run python scripts/ldraw_measure.py gap tank-5 side-r.ldr#12/85546-hooked#13   # parts within 20 LDU, by the distance between faces
+uv run python scripts/ldraw_measure.py sweep tank-5 horn.ldr#42/ --dir -Z          # how far parts go before a part is in the way
+uv run python scripts/ldraw_measure.py diff tank-5 .verify/model-proof/tank-5-main.mpd   # exit 0: same parts in the same places
+uv run python scripts/ldraw_measure.py reframe --at -100 0 290 --rot Ry-90 --mirror < lines.txt
 uv run lc check <slug> --only overlap,pins,tracks   # box overlaps, pins drawn in one hole, each track's loop, links and slack
 ```
+
+- Never read a clearance off box numbers, or move or mirror lines into a sub-assembly by hand: `gap` measures between the drawn faces, and `reframe` turns type 1 lines of the parent into the lines of a submodel placed at `--at` with a rotation of the tables above, and prints the line that places it on stderr. `--mirror` takes the lines across the parent's X = 0 first, which makes the left side from the right one. It refuses a part that is not symmetric about one of its own planes (the slopes 41749 and 41750 are a pair) and a submodel, whose lines are mirrored by themselves. The axes in a `0 !LC` line are not changed.
+- `sweep` takes labels as the reports print them, and `LABEL/` for a whole sub-assembly. Every other part of the finished model is in place, also those of later steps, and each part in the way is listed, nearest first; `--built` takes only what is placed by the step the parts go in, which answers whether they can be put in (sweep them out again, towards the side they come from). Include what moves along (the wheel's axle in a carriage's beam), or it stops at 0. An axle slides out of its hole; a pin's lip meets the edge of its own hole, 12 to 22 LDU².
+- After a change that should only move lines between submodels, `diff` against the version before it. A part turned so that it looks the same counts as unchanged.
 
 Hub, motor, frame and track holes are in [references/spike-parts.md](references/spike-parts.md). What these tables and the checks take on trust, with how to measure each on real parts, is in [references/unmeasured.md](references/unmeasured.md).
 
@@ -160,13 +170,16 @@ Submodels whose parts touch the floor (tracks, wheels) declare `0 !LC GROUND`. E
 
 The 3D step view moves each new part to its place from one side, in the submodel's own axes. The side is worked out from the geometry (`src/lego_creator/insertion.py`):
 
-- A pin or axle goes in along its own axis from the side it sticks out on; an axle with a stop only from the side of its stop.
+- A pin or axle goes in along its own axis from the side it sticks out on; an axle with a stop only from the side of its stop, and a pin only from the side its ridge stays on.
+- A pin's ridge (`RIDGES` in `geometry.py`: in the middle of a 2L pin, 1L from local -X on a 6558) lies in the recess between two parts and goes through no hole. So the pin goes into one part first and the other part goes onto it; a pin between two parts already in place is blocked. The stop of an axle counts the same way, so nothing slides on over it.
+- A part slides onto an axle only from a side where no bush, beam or wheel is on that axle already, and a part held by pins along two axes goes on before the pins along one of them.
 - A part going onto pins or axles that are already in place (a beam, the hub, a gear, a bush) slides along them from their free tips. Within a step, pins go in before what goes onto them, whatever the file order.
 - Tread links (57518) and rubber bands go on from above.
 - Anything else takes the first clear side: from above, then the horizontal sides that point away from what is built, then from below. A track loop around its sprockets comes in from the side.
+- A part goes on before a part of its step that would shut it in, while that leaves fewer parts blocked.
 - When every side is blocked, the part drops from above.
 
-A part starts just beyond what it has to clear: along its axis, the span of the part and what it goes into or onto plus 20 LDU, and at least 40 LDU. Parts of one wave that come from the same side travel the same distance, so bushes and a sprocket on one axle slide on as a train.
+A part starts just beyond what it has to clear: along its axis, the span of the part and what it goes into or onto plus 20 LDU, and at least 40 LDU. A part with less room than that, but enough to clear its pins, starts only that far out (`little room` in the note). Parts of one wave that come from the same side travel the same distance, so bushes and a sprocket on one axle slide on as a train.
 
 `uv run lc insertions <slug>` lists every reference in build order with its side, rule, wave and travel, what it goes into or onto, and what is in its way. Read it after a model change. When a guess is wrong, put one line directly above the reference, in the same step:
 

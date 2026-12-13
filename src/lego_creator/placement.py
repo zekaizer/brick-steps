@@ -32,6 +32,8 @@ ROTATIONS: dict[str, Matrix] = {
     "Rz-90": ((0, 1, 0), (-1, 0, 0), (0, 0, 1)),
     "upright beam": ((0, 1, 0), (0, 0, -1), (-1, 0, 0)),
     "beam along X, holes along Z": ((0, 0, 1), (1, 0, 0), (0, 1, 0)),
+    "beam along X, holes along Z, turned over": ((0, 0, -1), (1, 0, 0), (0, -1, 0)),
+    "upside down, a quarter turn": ((0, 0, 1), (0, -1, 0), (1, 0, 0)),
     "frame on edge": ((0, 1, 0), (0, 0, 1), (1, 0, 0)),
     "T or L beam on edge": ((0, -1, 0), (0, 0, -1), (1, 0, 0)),
     "curved panel as a leading edge": ((0, 0, -1), (-1, 0, 0), (0, 1, 0)),

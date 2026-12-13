@@ -16,14 +16,16 @@
     motor, the four 5L beams that hold it, the two 5L posts at z -140 and the rear gun T-beam 60484 stand in
     that opening. Sampling the frame's triangles finds none inside the box it shares with any of them.
   findings:
-    overlap/candidate 39794 32316: 6
+    overlap/candidate 39794 32316: 2
+    overlap/candidate 39794 gunmotor.ldr/32316: 4
     overlap/candidate 39794 60484: 1
-    overlap/candidate 39794 54696p01: 1
+    overlap/candidate 39794 gunmotor.ldr/54696p01: 1
 - reason: >-
     Each fin's 7 x 5 frame 64179 has its 5 x 3 opening at y -160..-60, z 390..450, and the filler H-beam 14720
     (y -159..-61, z 391..449) stands in it; sampling the frame's triangles finds none inside their shared box.
   findings:
-    overlap/candidate 64179 14720: 2
+    overlap/candidate tail.ldr/fin-r.ldr/64179 tail.ldr/fin-r.ldr/14720: 1
+    overlap/candidate tail.ldr/fin-l.ldr/64179 tail.ldr/fin-l.ldr/14720: 1
 - reason: >-
     Each main-gear T-beam 60484 (x ±150..170) hangs in the notch between the legs of its H-beam 14720 (spec.md,
     Checks done, Connections); sampling the H-beam's triangles finds none inside the box they share
@@ -35,23 +37,16 @@
     inside the box it shares with the rear gun T-beam 60484 (y 1..20, z -150..-130), and the fan motor 54675
     none inside the boxes it shares with the two 9L pylon beams 40490 (x ±31..49, y -80..-60).
   findings:
-    overlap/candidate 60484 54696p01: 1
+    overlap/candidate 60484 gunmotor.ldr/54696p01: 1
     overlap/candidate 54675 40490: 2
 - reason: >-
     `gears` reports both 12-tooth bevel pairs 32270 as crossed meshes and the 36-tooth gear 32498 with each
     28-tooth gear 46372 as parallel meshes, all at the book distance (+0.0 LDU); the boxes meet where the teeth
     interleave.
   findings:
-    overlap/candidate 32270 32270: 2
+    overlap/candidate 32270 gunmotor.ldr/32270: 1
+    overlap/candidate 32270 32270: 1
     overlap/candidate 32498 46372: 2
-- reason: >-
-    The 11L fan drive axle 23948 at x 0, y -110 runs along Z through hole 6 of both 13L beams 41239 (z 130..150
-    and 290..310) and through the axle holes of the bevel gear 32270 (z 250..270) and the 36-tooth gear 32498
-    (z 310..330), as `ldraw_measure.py line plane-1 0 -110 220 Z` lists.
-  findings:
-    overlap/candidate 41239 23948: 2
-    overlap/candidate 23948 32270: 1
-    overlap/candidate 23948 32498: 1
 - reason: >-
     Each wheel.ldr is the rim 56903 inside its tyre 61254, and each fan.ldr the wedge belt wheel 4185a inside
     its tyre 2815, both placed at the same origin; a tyre sits on its rim.
@@ -82,13 +77,6 @@
     overlap/candidate cockpit.ldr/41749 cockpit.ldr/44375b: 1
     overlap/candidate cockpit.ldr/4032a cockpit.ldr/44375b: 1
 - reason: >-
-    Not shown to be fine: an open question for the real build. Each 5 x 3 H-beam that fills a fin hangs on one
-    friction long pin 6558 on the fore-and-aft line at x ±140, y -110, the only line its holes share with the
-    fin's frame, and can tilt about 10° before it meets the frame's rails; whether the pin's friction holds it
-    is asked in spec.md (Open questions, "Fin fillers").
-  findings:
-    mechanisms/free-motion 14720: 2
-- reason: >-
     Not shown to be fine: an open question for the real build. Each main wheel turns on a 4L stop axle held in
     one T-beam hole only, 30 LDU beyond its face (lever 4.00 c), and the nose wheel on one held in one L-beam
     hole, 20 LDU beyond it (lever 3.00 c); how far they tilt is spec.md's open question "Wheel axles".
@@ -103,3 +91,16 @@
     T-beam".
   findings:
     bearings/one-way 32270 60484: 1
+- reason: >-
+    The round plate 4032a is covered only by the dish 44375b of its own step, which is clear (colour 47): LeoCAD's
+    picture of cockpit.ldr step 4 shows the plate and its studs through it.
+  findings:
+    visible/hidden cockpit.ldr 4032a: 1
+- reason: >-
+    Each goes up onto pins of its own step whose other ends show in the holes of what covers it, in the step
+    picture or in the 3D view as it opens: the H-beams 14720 (step 5) two pins 61332 each in the 11 x 19 frame, 13
+    to 19 percent of each pin in view, and the racks missile.ldr (steps 47 and 48) four pins 6558 each in the
+    wing plates, 8 to 13 percent of each pin in view.
+  findings:
+    visible/hidden main.ldr 14720: 1
+    visible/hidden main.ldr missile.ldr: 2

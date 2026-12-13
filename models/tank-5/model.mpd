@@ -27,7 +27,7 @@
 0 // its outer end takes the 5L that the horn idler's connector block is pinned to.
 1 1 80 -120 160 1 0 0 0 1 0 0 0 1 6558.dat
 1 0 70 -120 200 1 0 0 0 1 0 0 0 1 61332.dat
-1 1 -80 -120 160 1 0 0 0 1 0 0 0 1 6558.dat
+1 1 -80 -120 160 -1 0 0 0 1 0 0 0 -1 6558.dat
 1 0 -70 -120 200 1 0 0 0 1 0 0 0 1 61332.dat
 0 STEP
 0 // The side walls: a frame, the 11L below it, the rear wheel's slide and its rubber band. A carriage (5L at z 300..380)
@@ -136,13 +136,13 @@
 1 26 100 -120 120 0 -1 0 1 0 0 0 0 1 32316.dat
 1 26 -100 -120 120 0 -1 0 1 0 0 0 0 1 32316.dat
 1 1 100 -120 120 1 0 0 0 1 0 0 0 1 6558.dat
-1 1 -100 -120 120 1 0 0 0 1 0 0 0 1 6558.dat
+1 1 -100 -120 120 -1 0 0 0 1 0 0 0 -1 6558.dat
 1 0 110 -120 80 1 0 0 0 1 0 0 0 1 61332.dat
 1 0 -110 -120 80 1 0 0 0 1 0 0 0 1 61332.dat
 0 STEP
 0 // On the bottom row a second 3L pin goes through each 11L into the frame at z 120. A 3 x 3 connector block
 0 // then sits on the two pins of each row (z 80, 120), inside the track loop, behind the idlers' sprockets.
-1 1 100 0 120 1 0 0 0 1 0 0 0 1 6558.dat
+1 1 100 0 120 -1 0 0 0 1 0 0 0 -1 6558.dat
 1 1 -100 0 120 1 0 0 0 1 0 0 0 1 6558.dat
 1 26 140 0 100 1 0 0 0 1 0 0 0 1 39793.dat
 1 26 -140 0 100 1 0 0 0 1 0 0 0 1 39793.dat
@@ -299,9 +299,9 @@
 1 14 -150 -20 -20 0 0 1 0 -1 0 1 0 0 32140.dat
 0 STEP
 1 0 -250 0 -10 0 0 1 0 1 0 -1 0 0 61332.dat
-1 1 -210 0 0 0 0 1 0 1 0 -1 0 0 6558.dat
-1 1 -90 0 0 0 0 1 0 1 0 -1 0 0 6558.dat
-1 1 -50 0 0 0 0 1 0 1 0 -1 0 0 6558.dat
+1 1 -210 0 0 0 0 -1 0 1 0 1 0 0 6558.dat
+1 1 -90 0 0 0 0 -1 0 1 0 1 0 0 6558.dat
+1 1 -50 0 0 0 0 -1 0 1 0 1 0 0 6558.dat
 0 STEP
 1 26 -190 0 0 0 0 1 1 0 0 0 1 0 32525.dat
 0 STEP

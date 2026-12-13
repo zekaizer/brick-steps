@@ -10,7 +10,7 @@ The maintainer checks a model and builds its manual from the terminal. `lc valid
 - `check` prints one line per check, its name and the last line of its report, then `evidence: DIR`; each report is `DIR/<check>.txt`.
 - `check --only pins` reports pin or axle pairs sharing a hole and `N pin or axle pair(s) sharing a hole`.
 - `check --only overlap` reports box overlaps to explain and a count line.
-- `new` and `revise` create a model folder and record a revision; they write, so they run only on the run's copy.
+- `new` and `revise` create a model folder and record a revision, and `revise --amend` replaces the latest revision's note and date; they write, so they run only on the run's copy.
 
 ## How to get to it (user POV)
 
@@ -28,7 +28,7 @@ Preconditions:
 - **BOM.** Run `$V/verify.sh cli RUN_ID -- uv run lc bom tank-1`. Exit code 0 and the first line is `part,color,qty,title`.
 - **Pins.** Run `$V/verify.sh cli RUN_ID -- uv run lc check tank-1 --only pins --out .verify/RUN_ID/check`. Exit code 0 and the first line reads `pins      0 pin or axle pair(s) sharing a hole`.
 - **Instructions.** Run `$V/verify.sh cli RUN_ID -- uv run lc --root .verify/RUN_ID/root --ldraw ldraw instructions tank-1 --no-pdf --out .verify/RUN_ID/manual`. Exit code 0, and `.verify/RUN_ID/manual/index.html` and `img/hero.png` exist.
-- **Revise on the copy.** Run `$V/verify.sh cli RUN_ID -- uv run lc --root .verify/RUN_ID/root revise tank-1 -m "verify"`. `.verify/RUN_ID/root/models/tank-1/model.yaml` gains a revision. `git status` shows `models/` unchanged.
+- **Revise on the copy.** Run `$V/verify.sh cli RUN_ID -- uv run lc --root .verify/RUN_ID/root revise tank-1 -m "verify"`. `.verify/RUN_ID/root/models/tank-1/model.yaml` gains a revision. The same command with `--amend -m "verify again"` changes that revision's note and adds none. `git status` shows `models/` unchanged.
 - **Proof.** The transcripts in `.verify/RUN_ID/evidence/cli/` with command, stdout, stderr and exit code, plus a listing of any files written.
 
 ## Gotchas

@@ -12,7 +12,7 @@ from lego_creator.cli import main
 ROOT = Path(__file__).resolve().parents[1]
 FIXTURE_LIB = Path(__file__).parent / "fixtures" / "ldraw"
 CHECKS = ["validate", "insertions", "pins", "overlap", "axles", "assembly", "balance", "balance-motion", "steps",
-          "clearance", "access", "joints", "mechanisms", "play", "bearings", "gears", "tracks", "cables"]
+          "visible", "clearance", "access", "joints", "mechanisms", "play", "bearings", "gears", "tracks", "cables"]
 needs_ldraw = pytest.mark.skipif(not (ROOT / "ldraw" / "parts" / "3001.dat").is_file(),
                                  reason="LDraw library not fetched")
 
@@ -37,7 +37,7 @@ def test_check_keeps_every_report_of_a_model_and_prints_each_summary(tmp_path, c
     assert main(["check", "tank-1", "--out", str(tmp_path)]) == 0
     out = capsys.readouterr().out.splitlines()
     assert len(out) == len(CHECKS) + 2 and out[-1] == f"evidence: {tmp_path.resolve()}"
-    assert out[-2].endswith(" accepted finding(s), 1 note(s)")
+    assert out[-2].endswith(" accepted finding(s), 2 note(s)")
     assert sorted(p.name for p in tmp_path.iterdir()) == sorted([f"{name}.txt" for name in CHECKS] + ["findings.txt"])
     for name, line in zip(CHECKS, out):
         kept = (tmp_path / f"{name}.txt").read_text(encoding="utf-8").splitlines()
@@ -123,6 +123,63 @@ def test_balance_motion_names_the_pose_that_tips(tmp_path):
     out = report(path, "balance-motion", tmp_path / "boom", exit=1)
     assert out[-1].startswith("worst of 7 pose(s), 15° apart, at boom.ldr#4 90°: centre of gravity x 0 z ")
     assert "OUTSIDE the contacts" in out[-1]
+
+
+HUB_AT_0 = f"14 0 0 0 {I} 45601c01.dat"  # x -70..70, y -80..0, z -110..110
+
+
+@needs_ldraw
+def test_visible_reports_a_part_and_a_sub_assembly_hidden_in_both_start_views(tmp_path):
+    sub = f"0 FILE beams.ldr\n1 4 0 0 0 {I} 32523.dat\n1 4 0 -20 0 {I} 32523.dat\n0 NOFILE\n"
+    path = tmp_path / "in-hub.mpd"
+    path.write_text(model([HUB_AT_0], [f"4 -20 -40 0 {I} 32523.dat", f"4 20 -40 0 {I} 32523.dat",
+                                       f"16 0 -30 60 {I} beams.ldr", f"4 0 -200 0 {I} 32316.dat"], extra=sub))
+    out = report(path, "visible", tmp_path / "in-hub", exit=1)
+    assert out == ["main.ldr  step 2  32523  2 of 2 hidden in the step picture and in the 3D view as it opens",
+                   "main.ldr  step 2  beams.ldr  1 of 1 hidden in the step picture and in the 3D view as it opens",
+                   "2 kind(s) of new part hidden in their step, 0 of them pins, axles or bushes"]
+    kept = (tmp_path / "in-hub" / "findings.txt").read_text()
+    assert "not accepted  visible/hidden main.ldr 32523" in kept
+    assert "not accepted  visible/hidden main.ldr beams.ldr" in kept
+
+
+@needs_ldraw
+def test_a_hidden_pin_or_bush_is_a_note(tmp_path):
+    path = tmp_path / "pins.mpd"
+    path.write_text(model([HUB_AT_0, f"0 0 -40 0 {I} 61332.dat", f"0 40 -40 0 {I} 3713.dat"]))
+    out = report(path, "visible", tmp_path / "pins")
+    assert out[-1] == "2 kind(s) of new part hidden in their step, 2 of them pins, axles or bushes"
+    kept = (tmp_path / "pins" / "findings.txt").read_text()
+    assert "note          visible/hidden main.ldr 61332" in kept and "note          visible/hidden main.ldr 3713" in kept
+
+
+@needs_ldraw
+@pytest.mark.parametrize("steps", [
+    pytest.param(([HUB_AT_0], [f"4 -82 -10 0 {I} 32523.dat"]), id="only the 3D view shows it"),
+    pytest.param(([HUB_AT_0], [f"4 82 -10 0 {I} 32523.dat"]), id="only the picture shows it"),
+    pytest.param(([HUB_AT_0], [f"4 0 -40 0 {I} 32523.dat", f"4 0 -200 0 {I} 32523.dat"]), id="one copy shows"),
+    pytest.param(([f"4 0 -40 0 {I} 32523.dat"], [HUB_AT_0]), id="covered in a later step"),
+])
+def test_a_part_that_shows_in_one_view_or_copy_is_no_finding(tmp_path, steps):
+    path = tmp_path / "shown.mpd"
+    path.write_text(model(*steps))
+    assert report(path, "visible", tmp_path / "shown") == [
+        "0 kind(s) of new part hidden in their step, 0 of them pins, axles or bushes"]
+
+
+@needs_ldraw
+def test_visible_finds_the_band_the_maintainer_could_not(tmp_path):
+    """tank-5 version 10: its rubber bands showed in neither view of main.ldr's step 15."""
+    show = subprocess.run(["git", "show", "8322256:models/tank-5/model.mpd"], cwd=ROOT, capture_output=True, text=True)
+    if show.returncode:
+        pytest.skip("8322256 is not in this clone")
+    path = tmp_path / "tank-5.mpd"
+    path.write_text(show.stdout)
+    out = report(path, "visible", tmp_path / "tank-5", exit=1)
+    assert "main.ldr  step 15  85543  2 of 2 hidden in the step picture and in the 3D view as it opens" in out
+    kept = (tmp_path / "tank-5" / "findings.txt").read_text()
+    assert [line for line in kept.splitlines() if line.startswith("not accepted")] == [
+        "not accepted  visible/hidden main.ldr 85543"]
 
 
 def repo(tmp_path: Path, ldraw: Path, quantity: str = "1") -> tuple[Path, Callable[..., int]]:

@@ -8,7 +8,7 @@ kits:
   tank-tracks: 1
   lms-esp32v2: 1
 status: ready
-version: 7
+version: 8
 created: '2026-11-22'
 revisions:
 - version: 1
@@ -36,5 +36,9 @@ revisions:
   date: '2026-12-13'
   note: Drive axles are 6L and go 20 LDU into the motors, where the outputs' holes
     end
+- version: 8
+  date: '2026-12-13'
+  note: Pins and steps of the side frames, turntable and turret as in tank 2 version
+    7
 story:
   intro: 탱크 3호는 게임패드로 조종해요.

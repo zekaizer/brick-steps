@@ -20,6 +20,7 @@ from typing import Literal
 from .geometry import (
     FLEXIBLE,
     PIN_LIKE,
+    RIDGES,
     STOP_AT_PLUS_X,
     Matrix,
     Shapes,
@@ -30,6 +31,7 @@ from .geometry import (
     first_blocker,
 )
 from .ldraw import Document, PartRef, Submodel, part_id
+from .raster import sweep
 from .report import Issue
 
 MARGIN = 20.0  # LDU a part starts beyond the last thing it has to clear
@@ -39,6 +41,9 @@ FACE_SAMPLES = ((0.0, 0.0), (0.7, 0.7), (0.7, -0.7), (-0.7, 0.7), (-0.7, -0.7)) 
 
 Rule = Literal["override", "joint", "flexible", "free", "fallback"]
 Box = tuple[Vec, Vec]
+
+PIN_LIP = 30.0  # square LDU; the split end of a pin meets the edge of its own hole over up to 22, a ridge over 78
+RECESS = 4.0  # LDU a ridge may lie within the edge of a hole: the ridge is up to 4 long and a hole's recess 2 deep
 
 
 @dataclass(frozen=True)
@@ -254,6 +259,7 @@ class _Joint:
     line: tuple[float, float]  # the pin's line: its other two coordinates, ascending axis order
     own_span: tuple[float, float]
     partner_span: tuple[float, float]
+    hole: tuple[float, float]  # what the pin goes through, within the pin's ends
     own_pin: bool  # the own solid is the pin; otherwise it slides onto the partner's pin
 
 
@@ -266,6 +272,7 @@ class _Guess:
     partners: tuple[int, ...]
     blocked_by: int | None
     note: str = ""
+    squeeze: "_Guess | None" = None  # of a blocked unit that has room to clear its pins, but not to start further out
 
 
 def _flatten(doc: Document, ref: PartRef, index: int, shapes: Shapes) -> tuple[Solid, ...]:
@@ -306,8 +313,8 @@ def _pair_joints(a: _Unit, b: _Unit) -> list[_Joint]:
                 if q.part in PIN_LIKE or not _near(q.box, i, s.pos[j], s.pos[k], s0, s1):
                     continue
                 if covered := _clip(q.material(i, s.pos[j], s.pos[k], PIN_RADIUS), s0, s1):
-                    out.append(_Joint(n, s, q, b.index, i, (s.pos[j], s.pos[k]), (s0, s1),
-                                      (min(c[0] for c in covered), max(c[1] for c in covered)), True))
+                    hole = (min(c[0] for c in covered), max(c[1] for c in covered))
+                    out.append(_Joint(n, s, q, b.index, i, (s.pos[j], s.pos[k]), (s0, s1), hole, hole, True))
         else:
             for q in b.solids:
                 if q.part not in PIN_LIKE or not q.shaped or (i := q.axis(0)) is None:
@@ -316,9 +323,10 @@ def _pair_joints(a: _Unit, b: _Unit) -> list[_Joint]:
                 q0, q1 = q.ends(i)
                 if not _near(s.box, i, q.pos[j], q.pos[k], q0, q1):
                     continue
-                if _clip(s.material(i, q.pos[j], q.pos[k], PIN_RADIUS), q0, q1):
+                if covered := _clip(s.material(i, q.pos[j], q.pos[k], PIN_RADIUS), q0, q1):
+                    hole = (min(c[0] for c in covered), max(c[1] for c in covered))
                     out.append(_Joint(n, s, q, b.index, i, (q.pos[j], q.pos[k]), (s.box[0][i], s.box[1][i]),
-                                      (q0, q1), False))
+                                      (q0, q1), hole, False))
     return out
 
 
@@ -341,16 +349,20 @@ class _Build:
         placed = [u for u in self.units if u.ref.step < step]
         fresh = [u for u in self.units if u.ref.step == step]
         order = self._repair(self._sequence(fresh, placed, overrides), placed, overrides)
+        tight = {g.unit for g in order if g.squeeze is not None}  # keep their travel, whatever the rest of the wave has
+        order = [g.squeeze or g for g in order]
         wave: dict[int, int] = {}
-        for g in order:
-            wave[g.unit] = max((wave[p] + 1 for p in g.partners if p in wave), default=0)
+        for n, g in enumerate(order):
+            # Not before a part whose way in it would close: with it when they slide on as a train, else after it.
+            shut_in = (wave[u.unit] + (u.side != g.side) for u in order[:n] if self._shuts_in(g, u))
+            wave[g.unit] = max((*(wave[p] + 1 for p in g.partners if p in wave), *shut_in), default=0)
         # One wave coming from one side travels as far as its furthest part, so a train slides on together.
         longest: dict[tuple[int, Side], float] = {}
         for g in order:
             key = (wave[g.unit], g.side)
             longest[key] = max(longest.get(key, 0.0), g.travel)
-        return {g.unit: Insertion(g.side, longest[(wave[g.unit], g.side)], wave[g.unit], n, g.rule, g.partners,
-                                  g.blocked_by, self.units[g.unit].box, g.note)
+        return {g.unit: Insertion(g.side, g.travel if g.unit in tight else longest[(wave[g.unit], g.side)],
+                                  wave[g.unit], n, g.rule, g.partners, g.blocked_by, self.units[g.unit].box, g.note)
                 for n, g in enumerate(order)}
 
     def _sequence(self, fresh: Sequence[_Unit], placed: Sequence[_Unit],
@@ -377,24 +389,37 @@ class _Build:
         return out
 
     def _repair(self, order: list[_Guess], placed: Sequence[_Unit], overrides: Mapping[int, Side]) -> list[_Guess]:
-        """Moves a blocked unit to just before the first new part it joins, while that leaves fewer units blocked:
-        a bush shut in between two parts goes on before the axle that runs through it."""
+        """Moves a blocked unit to the nearest earlier place in the step that leaves fewer units blocked: a bush shut
+        in between two parts goes on before the axle that runs through it."""
         for _ in range(len(order)):
             stuck = [g for g in order if g.blocked_by is not None]
             sequence = [g.unit for g in order]
             for g in stuck:
-                before = [sequence.index(p) for p in g.partners if p in sequence]
-                if not before:
+                for to in reversed(range(sequence.index(g.unit))):
+                    trial = [u for u in sequence if u != g.unit]
+                    trial.insert(to, g.unit)
+                    replayed = self._replay(trial, placed, overrides)
+                    if sum(r.blocked_by is not None for r in replayed) < len(stuck):
+                        break
+                else:
                     continue
-                trial = [u for u in sequence if u != g.unit]
-                trial.insert(min(before), g.unit)
-                replayed = self._replay(trial, placed, overrides)
-                if sum(r.blocked_by is not None for r in replayed) < len(stuck):
-                    order = replayed
-                    break
+                order = replayed
+                break
             else:
                 return order
         return order
+
+    def _shuts_in(self, later: _Guess, earlier: _Guess) -> bool:
+        unit, other = self.units[earlier.unit], self.units[later.unit]
+        if earlier.blocked_by is not None or unit.is_flexible:
+            return False
+        lo, hi = list(unit.box[0]), list(unit.box[1])
+        i, d = earlier.side.axis, earlier.side.sign
+        lo[i], hi[i] = (lo[i], hi[i] + earlier.travel) if d > 0 else (lo[i] - earlier.travel, hi[i])
+        if not all(other.box[0][a] < hi[a] and other.box[1][a] > lo[a] for a in range(3)):
+            return False
+        joints = [jt for jt in self._joints(unit, [other]) if jt.axis == i]
+        return _in_the_way(unit, other.solids, earlier.side, earlier.travel, joints, set()) is not None
 
     def _joints(self, unit: _Unit, placed: Sequence[_Unit]) -> list[_Joint]:
         out: list[_Joint] = []
@@ -464,7 +489,14 @@ class _Build:
             if only is None and _in_the_way(unit, solids, second, travel, joints, skip) is None:
                 return _Guess(unit.index, second, "joint", travel, partners, None,
                               f"{first.name} runs into {self.label(self._owner[id(hit)])}")
-            return _Guess(unit.index, first, "joint", travel, partners, self._owner_of(hit), note)
+            squeeze = None
+            for side in (first,) if only is not None else (first, second):
+                clear = _clearing_travel(on_axis, side.sign)
+                if _in_the_way(unit, solids, side, clear, joints, skip) is None and _clears(unit, solids, side, clear):
+                    squeeze = _Guess(unit.index, side, "joint", clear, partners, None,
+                                     f"little room: {self.label(self._owner[id(hit)])}")
+                    break
+            return _Guess(unit.index, first, "joint", travel, partners, self._owner_of(hit), note, squeeze)
 
         centre = _centre(unit.box)
         outward = sorted(HORIZONTAL, key=lambda s: -(centre[s.axis] - built[s.axis]) * s.sign)
@@ -489,6 +521,23 @@ def _joint_travel(joints: Sequence[_Joint]) -> float:
     return max(MIN_TRAVEL, hi - lo + MARGIN)
 
 
+def _clearing_travel(joints: Sequence[_Joint], d: int) -> float:
+    """How far the own unit has to leave in direction d until no pin is in its hole any more."""
+    own = [jt.own_span if jt.own_pin else jt.hole for jt in joints]
+    held = [jt.hole if jt.own_pin else jt.partner_span for jt in joints]
+    return max(h[1] - o[0] if d > 0 else o[1] - h[0] for o, h in zip(own, held))
+
+
+def _clears(unit: _Unit, solids: Sequence[Solid], side: Side, travel: float) -> bool:
+    """Whether no face stands in the way for `travel`, measured over the whole part. Slower than the rays."""
+    i = side.axis
+    lo, hi = list(unit.box[0]), list(unit.box[1])
+    lo[i], hi[i] = (lo[i], hi[i] + travel) if side.sign > 0 else (lo[i] - travel, hi[i])
+    near = [s for s in solids if s.shaped and all(s.box[0][a] < hi[a] and s.box[1][a] > lo[a] for a in range(3))]
+    return not any(c.area > PIN_LIP and c.travel < travel - 1
+                   for c in sweep([s for s in unit.solids if s.shaped], near, i, side.sign))
+
+
 def _rank(unit: _Unit, g: _Guess) -> tuple[int, float, int]:
     """Pins into what holds them first, then what goes onto them, then clear drops from the bottom up."""
     clear = g.blocked_by is None
@@ -505,23 +554,47 @@ def _rank(unit: _Unit, g: _Guess) -> tuple[int, float, int]:
     return (rank, -unit.box[1][1] if rank == 2 else 0.0, unit.index)
 
 
+def _ridge_meets_a_hole(jt: _Joint, d: int) -> bool:
+    """Whether the hole of this joint and the pin's ridge would pass each other when the own unit leaves in
+    direction d along the pin."""
+    pin = jt.own if jt.own_pin else jt.other
+    if pin.part not in RIDGES:
+        return False
+    at = [pin.pos[jt.axis] + pin.rot[jt.axis][0] * x for x in RIDGES[pin.part]]
+    # The unit's pin leaves past the far end of the hole; a hole that leaves goes past the pin's far end.
+    return jt.hole[1] > min(at) + RECESS if (d > 0) == jt.own_pin else jt.hole[0] < max(at) - RECESS
+
+
+def _threaded(solids: Sequence[Solid], jt: _Joint, d: int, travel: float) -> Solid | None:
+    """First placed solid around the line of the pin or axle that the own unit slides on, as a bush is: a ray along
+    that line passes through its hole."""
+    i = jt.axis
+    lo, hi = (jt.hole[1], jt.hole[1] + travel) if d > 0 else (jt.hole[0] - travel, jt.hole[0])
+    return next((s for s in solids if s.shaped and s.part not in PIN_LIKE and _near(s.box, i, *jt.line, lo, hi)
+                 and _clip(s.material(i, *jt.line, PIN_RADIUS), lo, hi)), None)
+
+
 def _in_the_way(unit: _Unit, solids: Sequence[Solid], side: Side, travel: float, joints: Sequence[_Joint],
                 skip: set[str]) -> Solid | None:
     """First placed solid in the way when the unit leaves its place towards `side` for `travel` LDU.
 
-    Rays run along the side's axis only: from the ends of its own pins, along the pins it slides on (those pins
-    skipped), and from five points of the box face of each of its other parts.
+    A joint along another axis holds the unit. A pin's ridge goes through no hole, be it the unit's pin or the one it
+    slides on. Rays run along the side's axis only: from the ends of its own pins, along the pins it slides on (those
+    pins skipped), and from five points of the box face of each of its other parts.
     """
     i, d = side.axis, side.sign
     for jt in joints:
         if jt.axis != i:
-            continue
+            return jt.other
+        if _ridge_meets_a_hole(jt, d):
+            return jt.other
         if jt.own_pin:
             start = jt.own_span[1] if d > 0 else jt.own_span[0]
             hit = first_blocker(solids, i, *jt.line, start, d, reach=travel)
         else:
             start = jt.own.box[1][i] if d > 0 else jt.own.box[0][i]
-            hit = first_blocker(solids, i, *jt.line, start, d, reach=travel, skip=skip)
+            hit = (first_blocker(solids, i, *jt.line, start, d, reach=travel, skip=skip)
+                   or _threaded(solids, jt, d, travel))
         if hit is not None:
             return hit
     j, k = _others(i)
