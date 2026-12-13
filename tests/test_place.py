@@ -117,7 +117,7 @@ def test_tank_bush_flush_on_the_motor_axle_hole():
 def test_tank_sprocket_on_the_axle_and_flush_on_the_half_bush():
     want = file_line("tank-1", "1 0 150 0 0 0 0 1 0 1 0 -1 0 0 57519.dat")
     axle = hole("57519", 0, 0, 0)
-    assert placed("tank-1", "57519", hole=axle, to="44294#16:0", along=30, rot="Ry+90", color="0") == [want]
+    assert placed("tank-1", "57519", hole=axle, to="3706#16:0", along=20, rot="Ry+90", color="0") == [want]
     assert placed("tank-1", "57519", hole=axle, to="32123b#22:0", flush=1, rot="Ry+90", color="0") == [want]
 
 
@@ -131,7 +131,7 @@ def test_tank_turret_pin_in_its_submodel_coordinates():
 
 def test_plane_beam_flush_on_the_motor_top_holes():
     want = file_line("plane-1", "1 0 40 -70 220 1 0 0 0 1 0 0 0 1 40490.dat")
-    got = placed("plane-1", "40490", hole=hole("40490", 0, 0, -60), to=f"54675#154:{hole('54675', -40, -30, 120)}",
+    got = placed("plane-1", "40490", hole=hole("40490", 0, 0, -60), to=f"54675#155:{hole('54675', -40, -30, 120)}",
                  flush=-1, rot="identity", color="0")
     assert got == [want]
 
@@ -144,7 +144,7 @@ def test_plane_pin_half_through_the_frame():
 
 def test_plane_gear_on_the_motor_axle():
     want = file_line("plane-1", "1 0 0 -90 280 1 0 0 0 0 -1 0 1 0 32270.dat")
-    got = placed("plane-1", "32270", hole=hole("32270", 0, 0, 0), to="4519#163:0", along=-20, rot="Rx+90", color="0")
+    got = placed("plane-1", "32270", hole=hole("32270", 0, 0, 0), to="32062#164:0", along=-10, rot="Rx+90", color="0")
     assert got == [want]
 
 
@@ -244,7 +244,7 @@ def test_a_part_with_several_joints_needs_a_hole_index():
 
 def test_a_shaft_target_needs_no_joint_index():
     want = file_line("tank-1", "1 0 150 0 0 0 0 1 0 1 0 -1 0 0 57519.dat")
-    assert placed("tank-1", "57519", hole=hole("57519", 0, 0, 0), to="44294#16", along=30, rot="Ry+90",
+    assert placed("tank-1", "57519", hole=hole("57519", 0, 0, 0), to="3706#16", along=20, rot="Ry+90",
                   color="0") == [want]
 
 
