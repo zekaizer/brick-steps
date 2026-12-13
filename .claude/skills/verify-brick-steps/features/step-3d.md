@@ -28,11 +28,14 @@ Preconditions:
 - **Reset.** Tap `처음 방향` (`.stage3d .home`). The view returns to the start (`03-3d-home`).
 - **Replay.** Not in the journey. Tap `.stage3d .replay` on a step that adds parts, and capture two frames to show the parts moving.
 - **Sides.** Not in the journey. Pick a step whose figure's `data-moves` has entries whose `from` is not `[0, -1, 0]` (`uv run lc insertions tank-1` names the parts; in tank-1 the motors slide onto the long pins from -X and +X). On a paused clock, capture a frame mid-motion and one after the last wave: the parts move along the pins, not down.
+- **Chosen steps.** Run `node $V/drive.mjs steps --base $U --out .verify/RUN_ID/evidence --slug tank-5 --steps 5,7,11-13`. Each step's line gives its tray, as part or sub-assembly name and count. The journey waits until the parts have come to rest, then checks that the 3D view is not blank and that the card's images load. Look at `steps.png`: a row per step, the 3D view on the left and the rendered picture on the right. A step the manual does not have is a `FAIL` line, and the other steps still run. For a draft, the base is `${U}lab/`.
+- **Published site.** After a deploy, run the same journey with `--base https://zekaizer.github.io/brick-steps/ --version N`, where N is the model's `version`. The cover must say `버전 N`.
 - **Proof.** Look at `3d-after-drag.png`: the model is drawn and turned, not blank. `result.json` is `"ok": true`.
 
 ## Gotchas
 
 - Chromium logs `GPU stall due to ReadPixels` warnings while the canvas is captured; they are harmless.
 - WebGL in headless WebKit is unproven on this host (WebKit lacks system libraries here), so a 3D proof is Chromium-only until a WebKit run passes.
-- Wait for the motion to finish (600 ms, plus 450 ms for each wave after the first; up to about 1.5 s) before comparing frames, or the animation alone changes the pixels.
-- Jumping by address shows the card without the slide; the drop still plays.
+- In a script of your own, wait for the motion to finish (600 ms, plus 450 ms for each wave after the first) before comparing frames, or the animation alone changes the pixels.
+- The motion plays on the card that the page opens with and on `다음 ›`. A jump to another card of the open page, by address or from the contents, shows the parts in place, so `steps` plays it on its first step only.
+- `steps` starts with an empty profile and blocks the service worker, so no browser cache can give an old version. GitHub Pages' own cache ignores query strings and `no-cache` headers and may hold a file for 10 minutes. If the version check fails right after a deploy, compare the `last modified` time in the first line with the deploy and run it again.

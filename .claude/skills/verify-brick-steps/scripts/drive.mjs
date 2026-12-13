@@ -1,7 +1,9 @@
 #!/usr/bin/env node
 // Drive a served Brick Steps site in a real browser engine and record evidence.
-//   node drive.mjs JOURNEY --base URL --out DIR [--slug SLUG] [--engine chromium|webkit] [--url URL]
-//   JOURNEY: gallery | manual-steps | step-3d | cables-missions | shot
+//   node drive.mjs JOURNEY --base URL --out DIR [--slug SLUG] [--engine chromium|webkit]
+//   JOURNEY: gallery | manual-steps | step-3d | cables-missions
+//   node drive.mjs steps --base URL --out DIR --slug SLUG --steps 5,7,11-13 [--version N]
+//   node drive.mjs shot --url URL --out DIR
 // Every journey starts in a fresh browser profile (empty localStorage) on an iPad Mini screen.
 // Writes DIR/<journey>-<engine>/: numbered .png and .aria.txt pairs, console.log, result.json.
 // Exits 0 only when every check passed and no page threw an uncaught error.
@@ -30,9 +32,10 @@ const base = (opt("base", "") || "").replace(/\/?$/, "/");
 const slug = opt("slug", "tank-1");
 const engineName = opt("engine", "chromium");
 const outRoot = opt("out");
-const JOURNEYS = { gallery, "manual-steps": manualSteps, "step-3d": step3d, "cables-missions": cablesMissions, shot };
-if (!JOURNEYS[journey] || !outRoot || (journey !== "shot" && !opt("base"))) {
-  console.error(fs.readFileSync(new URL(import.meta.url)).toString().split("\n").slice(1, 4).join("\n"));
+const JOURNEYS = { gallery, "manual-steps": manualSteps, "step-3d": step3d, "cables-missions": cablesMissions, steps, shot };
+const wantedSteps = stepNumbers(opt("steps", ""));
+if (!JOURNEYS[journey] || !outRoot || (journey !== "shot" && !opt("base")) || (journey === "steps" && !wantedSteps.length)) {
+  console.error(fs.readFileSync(new URL(import.meta.url)).toString().split("\n").slice(1, 6).join("\n"));
   process.exit(2);
 }
 const dir = path.join(outRoot, `${journey}-${engineName}`);
@@ -43,6 +46,17 @@ const log = [];
 const pageErrors = [];
 let shots = 0;
 let page;
+
+// "5,7,11-13" as numbers, each once; empty when any item is not a step or a rising range.
+function stepNumbers(list) {
+  const numbers = new Set();
+  for (const item of list.split(",")) {
+    const [, first, last = first] = /^(\d+)(?:-(\d+))?$/.exec(item.trim()) ?? [];
+    if (!first || Number(last) < Number(first)) return [];
+    for (let n = Number(first); n <= Number(last); n++) numbers.add(n);
+  }
+  return [...numbers];
+}
 
 function check(label, ok, detail = "") {
   checks.push({ label, ok: Boolean(ok), detail });
@@ -183,6 +197,99 @@ async function cablesMissions() {
   await capture("mission-1");
 }
 
+async function steps() {
+  // The viewer exposes no state for its motion, but it asks for animation frames only while something moves:
+  // the 3D view is at rest when no requested frame is outstanding.
+  await page.addInitScript(() => {
+    const request = window.requestAnimationFrame.bind(window);
+    window.framesPending = 0;
+    window.requestAnimationFrame = (callback) => {
+      window.framesPending++;
+      return request((now) => {
+        window.framesPending--;
+        callback(now);
+      });
+    };
+  });
+  const manual = `${base}${slug}/`;
+  const response = await page.goto(`${manual}#step-${wantedSteps[0]}`);
+  check("manual opens", response.ok(), `HTTP ${response.status()}, last modified ${response.headers()["last-modified"]}`);
+  if (!response.ok()) return;
+  const version = opt("version");
+  if (version) {
+    const shown = (await page.locator("#cover .version").allTextContents()).join();
+    check(`cover says 버전 ${version}`, shown === `버전 ${version}`, shown || "no version");
+  }
+  const rows = [];
+  for (const n of wantedSteps) {
+    const card = page.locator(`#step-${n}`);
+    if (!(await card.count())) {
+      check(`step ${n} exists`, false, `${slug} has ${await page.locator(".card.step").count()} steps`);
+      continue;
+    }
+    await page.goto(`${manual}#step-${n}`);
+    const tray = await card.locator(".tray li").evaluateAll((items) => items
+      .map((li) => `${li.matches(".sub") ? "sub-assembly " : ""}${li.querySelector("img").alt} ${li.querySelector(".count").textContent}`)
+      .join(", "));
+    check(`step ${n} is shown`, await visible(`#step-${n}.on`), tray || "no parts");
+    const atRest = await page
+      .waitForFunction((id) => document.querySelector(`#${id} .has-3d .stage3d canvas`) && window.framesPending === 0,
+        `step-${n}`, { polling: 50, timeout: 30000 })
+      .then(() => true, () => false);
+    const view = atRest && await card.locator("canvas").screenshot({
+      path: path.join(dir, `step-${n}-3d.png`), style: ".stage3d .hint, .stage3d .tools { visibility: hidden }",
+    });
+    check(`step ${n} draws its 3D view`, view && await page.evaluate(hasDrawing, view.toString("base64")));
+    const images = await card.locator("img").evaluateAll((all) => Promise.all(all.map(async (img) => {
+      img.loading = "eager"; // the step picture is hidden behind the 3D view and would never load
+      return { src: img.src, ok: await img.decode().then(() => true, () => false) };
+    })));
+    const broken = images.filter((image) => !image.ok).map((image) => image.src);
+    check(`step ${n} loads its images`, images.length && !broken.length, broken.join(" ") || `${images.length}`);
+    const src = await card.locator(".step-img img").evaluate((img) => img.src);
+    const picture = !broken.includes(src) && await (await page.request.get(src)).body();
+    if (picture) fs.writeFileSync(path.join(dir, `step-${n}-picture.png`), picture);
+    await capture(`step-${n}`);
+    rows.push({ title: `${n}: ${tray}`, images: [view, picture].map((png) => png ? png.toString("base64") : "") });
+  }
+  if (rows.length) await contactSheet(rows);
+}
+
+// In the page: whether a canvas screenshot shows more than one flat colour. The rim is left out: the stage's
+// rounded corners show the card behind it.
+async function hasDrawing(png) {
+  const img = new Image();
+  img.src = `data:image/png;base64,${png}`;
+  await img.decode();
+  const { width, height } = img;
+  const g = Object.assign(document.createElement("canvas"), { width, height }).getContext("2d");
+  g.drawImage(img, 0, 0);
+  const rim = Math.round(width / 20);
+  const pixels = new Uint32Array(g.getImageData(rim, rim, width - 2 * rim, height - 2 * rim).data.buffer);
+  return pixels.some((p) => p !== pixels[0]);
+}
+
+// steps.png: a row per step, its 3D view on the left and its rendered picture on the right, six rows to a column.
+async function contactSheet(rows) {
+  const sheet = await browser.newPage({ viewport: { width: 1000 * Math.ceil(rows.length / 6), height: 800 } });
+  await sheet.setContent(`<style>
+    body { margin: 0; display: grid; grid: repeat(${Math.min(rows.length, 6)}, auto) / auto-flow 1000px; font: 18px sans-serif; }
+    section { padding: 10px; } p { margin: 0 0 6px; } img { width: 484px; height: 363px; object-fit: contain; outline: 1px solid #ccc; }
+    img + img { margin-left: 12px; }</style>`);
+  await sheet.evaluate((all) => Promise.all(all.flatMap((row) => {
+    const section = document.createElement("section");
+    const title = document.createElement("p");
+    title.textContent = row.title;
+    const images = row.images.map((png) => Object.assign(new Image(), { src: png && `data:image/png;base64,${png}` }));
+    section.append(title, ...images);
+    document.body.append(section);
+    return images.filter((img) => img.src).map((img) => img.decode());
+  })), rows);
+  const file = path.join(dir, "steps.png");
+  await sheet.screenshot({ path: file, fullPage: true });
+  console.log(`sheet: ${file}`);
+}
+
 async function shot() {
   const response = await page.goto(opt("url", base));
   check("page loads", response.ok(), `HTTP ${response.status()}`);
@@ -194,7 +301,9 @@ const engine = engineName === "webkit" ? webkit : chromium;
 let browser;
 try {
   browser = await engine.launch();
-  const context = await browser.newContext({ ...devices["iPad Mini"], locale: "ko-KR" });
+  // Without the service worker every file comes from the server, not from the cache it fills while the page is open.
+  const serviceWorkers = journey === "steps" ? "block" : "allow";
+  const context = await browser.newContext({ ...devices["iPad Mini"], locale: "ko-KR", serviceWorkers });
   page = await context.newPage();
   page.setDefaultTimeout(15000);
   page.on("console", (m) => log.push(`[${m.type()}] ${m.text()}`));

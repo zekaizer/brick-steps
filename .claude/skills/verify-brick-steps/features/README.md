@@ -8,7 +8,7 @@ This directory is the maintained source for verifying what children and the main
 - Add a draft model (for example `tank-4`) to the launch when the lab must list a manual.
 - `verify.sh doctor RUN_ID` exits 0 before any journey.
 - `U=http://127.0.0.1:$(cat .verify/RUN_ID/port)/` is the base URL.
-- Never drive a server this run did not start: not `site/` in the checkout, not a server the user runs, not the published site.
+- Never drive a server this run did not start: not `site/` in the checkout, not a server the user runs. The published site is driven only with the `steps` journey, to check a deploy.
 
 ## Driving conventions
 

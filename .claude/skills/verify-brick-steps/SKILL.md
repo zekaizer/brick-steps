@@ -52,10 +52,16 @@ Run it first whenever anything looks off. Exit code 0 means worth driving. A `wa
 ```bash
 U=http://127.0.0.1:$(cat .verify/RUN_ID/port)/
 node $V/drive.mjs JOURNEY --base $U --out .verify/RUN_ID/evidence --slug tank-1 [--engine chromium|webkit]
-node $V/drive.mjs shot --url ${U}tank-1/#step-3 --out .verify/RUN_ID/evidence     # any page, one capture
+node $V/drive.mjs steps --base $U --out .verify/RUN_ID/evidence --slug tank-5 --steps 5,7,11-13 [--version 12]
+node $V/drive.mjs shot --url ${U}lab/ --out .verify/RUN_ID/evidence     # any page, one capture
 ```
 
-`JOURNEY` is one of `gallery`, `manual-steps`, `step-3d`, `cables-missions`. Each is a mapped feature (see `features/`). It prints one `ok`/`FAIL` line per check and exits 0 only when all checks pass and no page threw.
+`JOURNEY` is one of `gallery`, `manual-steps`, `step-3d`, `cables-missions`. Each is a mapped feature (see `features/`). Every run prints one `ok`/`FAIL` line per check and exits 0 only when all checks pass and no page threw.
+- **Chosen steps:** `steps` shows how steps look and what each one asks for. It prints each step's tray and writes the contact sheet `steps.png`, which has the 3D view and the rendered picture of a step side by side. The two look from different sides. Use it in place of a script or a montage of your own ([features/step-3d.md](./features/step-3d.md)).
+- **After a deploy:** run `steps` against the published site. `--version` fails while the old version is still served.
+  ```bash
+  node $V/drive.mjs steps --base https://zekaizer.github.io/brick-steps/ --out .verify/RUN_ID/evidence/live --slug tank-5 --steps 12,24 --version 12
+  ```
 - **Browser:** every journey starts with an empty browser profile (no saved progress) on Playwright's `iPad Mini` device with `ko-KR`.
 - **Engine:** the default is Chromium. WebKit matches the iPad but needs system libraries on Linux.
 - **Handles:** the stable handles are listed in each feature file. They are ids (`#cover`, `#step-N`, `#cables`, `#done`, `#mission-N`), classes (`.pager .next`, `.sheet .go`, `.stage3d canvas`, `.chapters .toc`) and data attributes (`a.stop[data-name]`, `[data-block]`). The current card is the one with class `on`.
@@ -75,7 +81,7 @@ Commands that write (`lc new`, `lc revise`, `lc instructions`) must point at the
 
 Evidence goes to `.verify/RUN_ID/evidence/`:
 - `build.log`;
-- `<journey>-<engine>/` with numbered `NN-label.png` and `NN-label.aria.txt` pairs (the snapshot's first line is the URL), `console.log` and `result.json`;
+- `<journey>-<engine>/` with numbered `NN-label.png` and `NN-label.aria.txt` pairs (the snapshot's first line is the URL), `console.log` and `result.json`; `steps` adds `steps.png` and each step's `step-N-3d.png` and `step-N-picture.png`;
 - `cli/NN.txt` transcripts.
 
 Proof standards:
@@ -101,7 +107,7 @@ Mission blocks are checked against the SPIKE App 3 web version in Korean, not ag
 
 Both helpers are executable and print their usage when called without arguments.
 - `scripts/verify.sh`: `launch RUN_ID [SLUG...]`, `doctor RUN_ID`, `stop RUN_ID`, `cli RUN_ID -- COMMAND...`. Set `VERIFY_HOME` to keep runs somewhere other than `.verify/`.
-- `scripts/drive.mjs`: `JOURNEY --base URL --out DIR [--slug SLUG] [--engine chromium|webkit]`, or `shot --url URL --out DIR`. It loads the global `playwright` package (`npm root -g`).
+- `scripts/drive.mjs`: `JOURNEY --base URL --out DIR [--slug SLUG] [--engine chromium|webkit]`, `steps --base URL --out DIR --slug SLUG --steps 5,7,11-13 [--version N]`, or `shot --url URL --out DIR`. It loads the global `playwright` package (`npm root -g`).
 - `scripts/spike-app.mjs`: `open DIR --out OUT` or `palette --out OUT`, against spike.legoeducation.com in Korean; needs the network.
 - `scripts/mission-projects.py`: `OUT_DIR [SLUG ...]`, run with `uv run python`; the input for `spike-app.mjs open`.
 
