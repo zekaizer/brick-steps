@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from lego_creator.geometry import PIN_SEGMENTS, RIDGES, Shapes
+from lego_creator.geometry import PIN_SEGMENTS, RIDGES, STOP_AT_PLUS_X, Shapes
 from lego_creator.insertion import FROM_ABOVE, Side, check_insertions, insertions, moves
 from lego_creator.ldraw import parse
 
@@ -198,10 +198,11 @@ def test_a_beam_does_not_slide_over_a_ridge():
 
 
 def test_the_ridges_are_where_the_part_files_draw_them():
-    for part in PIN_SEGMENTS:
+    for part in RIDGES:
         x, y, z = SHAPES.points_array(f"{part}.dat").T
         wide = x[y * y + z * z > 7.5 ** 2]
-        assert RIDGES.get(part) == (round(wide.min()), round(wide.max()))
+        assert RIDGES[part] == (round(wide.min()), round(wide.max()))
+    assert set(RIDGES) == set(PIN_SEGMENTS) | set(STOP_AT_PLUS_X)
 
 
 def test_a_part_deeper_than_its_hole_still_goes_onto_a_pin_up_to_the_ridge():
@@ -237,3 +238,44 @@ def test_a_part_around_something_has_no_room_though_no_ray_meets_it():
     free = arrive(model(around, [frame]))[3]
     assert (free.side, free.travel, free.blocked_by) == (Side(2, -1), 20.0, None)
     assert arrive(model([*around, f"0 0 0 36 {ALONG_X} 32523.dat"], [frame]))[4].blocked_by is not None
+
+
+def test_a_wheel_does_not_slide_through_a_bush_on_its_axle():
+    # The axle's one end is in a beam; a bush sits on the other side of the wheel's place.
+    beam, axle = f"0 0 0 0 {HOLES_X} 32316.dat", f"0 40 0 0 {I} 3706.dat"
+    wheel, bush = f"0 30 0 0 {ALONG_X} 32270.dat", f"0 70 0 0 {ALONG_X} 3713.dat"
+    assert arrive(model([beam, axle, bush], [wheel]))[3].blocked_by in (0, 2)
+    together = arrive(model([beam, axle], [bush, wheel]))
+    assert [a.blocked_by for a in together[2:]] == [None, None]
+    assert together[3].order < together[2].order
+
+
+def test_a_gear_does_not_go_on_over_the_stop_of_an_axle():
+    # 87083, 4L, its stop at +X: the beam at the plain end leaves the gear only the side of the stop.
+    beam, axle = f"0 -30 0 0 {HOLES_X} 32316.dat", f"0 0 0 0 {I} 87083.dat"
+    gear = f"0 20 0 0 {ALONG_X} 18575.dat"
+    assert arrive(model([beam, axle], [gear]))[2].blocked_by is not None
+    plain = f"0 0 0 0 {I} 3705.dat"
+    assert arrive(model([beam, plain], [gear]))[2].blocked_by is None
+
+
+def test_a_part_held_by_pins_both_ways_goes_on_before_one_of_them():
+    # The frame 64179 goes down onto an upright pin; a pin along X in its side would hold it already.
+    base, up = f"0 40 20 20 {ALONG_X} 32523.dat", f"0 40 10 20 {UP} 61332.dat"
+    side = f"0 50 0 0 {I} 61332.dat"
+    frame = f"0 0 0 0 {I} 64179.dat"
+    post = f"0 60 0 0 {HOLES_X} 32523.dat"
+    assert arrive(model([base, up, post, side], [frame]))[4].blocked_by is not None
+    step = arrive(model([base, up], [side, frame]))
+    assert [a.blocked_by for a in step[2:]] == [None, None]
+    assert step[3].order < step[2].order
+
+
+def test_a_part_that_shuts_another_in_does_not_move_before_it():
+    # The second beam goes onto the pin of the same step, so it moves in wave 1; the third one, which has no new
+    # part to go onto, closes the way behind it and has to wait.
+    base = [f"0 0 0 0 {HOLES_X} 32316.dat", f"0 40 0 40 {I} 3707.dat"]
+    pin, inner = f"0 10 0 -40 {I} 61332.dat", f"0 20 0 -20 {HOLES_X} 32523.dat"
+    step = arrive(model(base, [pin, inner, f"0 40 0 0 {HOLES_X} 32316.dat"]))[2:]
+    assert [a.blocked_by for a in step] == [None] * 3
+    assert step[0].wave < step[1].wave < step[2].wave or step[1].side == step[2].side and step[1].wave == step[2].wave

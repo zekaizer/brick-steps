@@ -62,17 +62,18 @@ RIDGE = ("The ridge rule of `insertions` came after this version: pins go betwee
          "ridge is drawn on the wrong side. Each fix is a revision of the model, so it waits for one.")
 WAIVED: dict[str, tuple[str, dict[str, int]]] = {
     "excavator-1": (RIDGE, {
-        "insertions/blocked base.ldr 18938 61332": 1,
+        "insertions/blocked base.ldr 18938 64179": 1,
         "insertions/blocked bucket.ldr 61332 32526": 2,
         "insertions/blocked bucket.ldr 6558 32526": 1,
         "insertions/blocked boom.ldr 61332 32271": 4,
         "insertions/blocked boom.ldr 3749 32271": 2,
         "insertions/blocked upper.ldr 61332 64179": 6,
-        "insertions/blocked upper.ldr 32524 99773": 1,
+        "insertions/blocked upper.ldr 32524 39793": 1,
+        "insertions/blocked upper.ldr 64179 61332": 1,
         "insertions/blocked main.ldr 6558 base.ldr": 2,
         "insertions/blocked main.ldr 6558 64179": 3,
         "insertions/blocked main.ldr 61332 64179": 2,
-        "insertions/blocked main.ldr tail.ldr 61332": 1,
+        "insertions/blocked main.ldr tail.ldr 64179": 1,
     }),
 }
 

@@ -352,8 +352,10 @@ class _Build:
         tight = {g.unit for g in order if g.squeeze is not None}  # keep their travel, whatever the rest of the wave has
         order = [g.squeeze or g for g in order]
         wave: dict[int, int] = {}
-        for g in order:
-            wave[g.unit] = max((wave[p] + 1 for p in g.partners if p in wave), default=0)
+        for n, g in enumerate(order):
+            # Not before a part whose way in it would close: with it when they slide on as a train, else after it.
+            shut_in = (wave[u.unit] + (u.side != g.side) for u in order[:n] if self._shuts_in(g, u))
+            wave[g.unit] = max((*(wave[p] + 1 for p in g.partners if p in wave), *shut_in), default=0)
         # One wave coming from one side travels as far as its furthest part, so a train slides on together.
         longest: dict[tuple[int, Side], float] = {}
         for g in order:
@@ -387,15 +389,13 @@ class _Build:
         return out
 
     def _repair(self, order: list[_Guess], placed: Sequence[_Unit], overrides: Mapping[int, Side]) -> list[_Guess]:
-        """Moves a blocked unit to just before a new part it joins or that is in its way, while that leaves fewer
-        units blocked: a bush shut in between two parts goes on before the axle that runs through it."""
+        """Moves a blocked unit to the nearest earlier place in the step that leaves fewer units blocked: a bush shut
+        in between two parts goes on before the axle that runs through it."""
         for _ in range(len(order)):
             stuck = [g for g in order if g.blocked_by is not None]
             sequence = [g.unit for g in order]
             for g in stuck:
-                at = sequence.index(g.unit)
-                before = {sequence.index(p) for p in (*g.partners, g.blocked_by) if p in sequence}
-                for to in sorted(b for b in before if b < at):
+                for to in reversed(range(sequence.index(g.unit))):
                     trial = [u for u in sequence if u != g.unit]
                     trial.insert(to, g.unit)
                     replayed = self._replay(trial, placed, overrides)
@@ -408,6 +408,18 @@ class _Build:
             else:
                 return order
         return order
+
+    def _shuts_in(self, later: _Guess, earlier: _Guess) -> bool:
+        unit, other = self.units[earlier.unit], self.units[later.unit]
+        if earlier.blocked_by is not None or unit.is_flexible:
+            return False
+        lo, hi = list(unit.box[0]), list(unit.box[1])
+        i, d = earlier.side.axis, earlier.side.sign
+        lo[i], hi[i] = (lo[i], hi[i] + earlier.travel) if d > 0 else (lo[i] - earlier.travel, hi[i])
+        if not all(other.box[0][a] < hi[a] and other.box[1][a] > lo[a] for a in range(3)):
+            return False
+        joints = [jt for jt in self._joints(unit, [other]) if jt.axis == i]
+        return _in_the_way(unit, other.solids, earlier.side, earlier.travel, joints, set()) is not None
 
     def _joints(self, unit: _Unit, placed: Sequence[_Unit]) -> list[_Joint]:
         out: list[_Joint] = []
@@ -553,17 +565,27 @@ def _ridge_meets_a_hole(jt: _Joint, d: int) -> bool:
     return jt.hole[1] > min(at) + RECESS if (d > 0) == jt.own_pin else jt.hole[0] < max(at) - RECESS
 
 
+def _threaded(solids: Sequence[Solid], jt: _Joint, d: int, travel: float) -> Solid | None:
+    """First placed solid around the line of the pin or axle that the own unit slides on, as a bush is: a ray along
+    that line passes through its hole."""
+    i = jt.axis
+    lo, hi = (jt.hole[1], jt.hole[1] + travel) if d > 0 else (jt.hole[0] - travel, jt.hole[0])
+    return next((s for s in solids if s.shaped and s.part not in PIN_LIKE and _near(s.box, i, *jt.line, lo, hi)
+                 and _clip(s.material(i, *jt.line, PIN_RADIUS), lo, hi)), None)
+
+
 def _in_the_way(unit: _Unit, solids: Sequence[Solid], side: Side, travel: float, joints: Sequence[_Joint],
                 skip: set[str]) -> Solid | None:
     """First placed solid in the way when the unit leaves its place towards `side` for `travel` LDU.
 
-    A pin's ridge goes through no hole, be it the unit's pin or the one it slides on. Rays run along the side's axis only: from the ends of its own pins, along the pins it slides on (those pins
-    skipped), and from five points of the box face of each of its other parts.
+    A joint along another axis holds the unit. A pin's ridge goes through no hole, be it the unit's pin or the one it
+    slides on. Rays run along the side's axis only: from the ends of its own pins, along the pins it slides on (those
+    pins skipped), and from five points of the box face of each of its other parts.
     """
     i, d = side.axis, side.sign
     for jt in joints:
         if jt.axis != i:
-            continue
+            return jt.other
         if _ridge_meets_a_hole(jt, d):
             return jt.other
         if jt.own_pin:
@@ -571,7 +593,8 @@ def _in_the_way(unit: _Unit, solids: Sequence[Solid], side: Side, travel: float,
             hit = first_blocker(solids, i, *jt.line, start, d, reach=travel)
         else:
             start = jt.own.box[1][i] if d > 0 else jt.own.box[0][i]
-            hit = first_blocker(solids, i, *jt.line, start, d, reach=travel, skip=skip)
+            hit = (first_blocker(solids, i, *jt.line, start, d, reach=travel, skip=skip)
+                   or _threaded(solids, jt, d, travel))
         if hit is not None:
             return hit
     j, k = _others(i)
