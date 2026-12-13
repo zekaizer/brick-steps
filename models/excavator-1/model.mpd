@@ -17,33 +17,32 @@
 1 0 -70 -80 220 1 0 0 0 1 0 0 0 1 61332.dat
 1 0 -70 -80 140 1 0 0 0 1 0 0 0 1 61332.dat
 0 STEP
-1 0 80 -40 200 0 -1 0 1 0 0 0 0 1 64179.dat
-1 0 -80 -40 200 0 -1 0 1 0 0 0 0 1 64179.dat
-0 STEP
 1 0 70 -80 100 1 0 0 0 1 0 0 0 1 61332.dat
+1 0 70 0 220 1 0 0 0 1 0 0 0 1 61332.dat
 1 0 -70 -80 100 1 0 0 0 1 0 0 0 1 61332.dat
-1 16 0 0 0 1 0 0 0 1 0 0 0 1 base.ldr
+1 0 -70 0 220 1 0 0 0 1 0 0 0 1 61332.dat
 0 STEP
-1 0 80 -40 40 0 -1 0 1 0 0 0 0 1 64179.dat
+0 // The turntable's base and the rear roller stand between the left and the right frames, with their pins in
+0 // them already: the left frames go on first, then these two, then the right frames.
+1 0 -80 -40 200 0 -1 0 1 0 0 0 0 1 64179.dat
 1 0 -80 -40 40 0 -1 0 1 0 0 0 0 1 64179.dat
 0 STEP
-1 1 60 -80 -20 1 0 0 0 1 0 0 0 1 6558.dat
-1 1 60 -80 20 1 0 0 0 1 0 0 0 1 6558.dat
-1 1 -60 -80 -20 1 0 0 0 1 0 0 0 1 6558.dat
-1 1 -60 -80 20 1 0 0 0 1 0 0 0 1 6558.dat
+1 16 0 0 0 1 0 0 0 1 0 0 0 1 base.ldr
+1 16 0 40 260 1 0 0 0 1 0 0 0 1 tail.ldr
+0 STEP
+1 0 80 -40 200 0 -1 0 1 0 0 0 0 1 64179.dat
+1 0 80 -40 40 0 -1 0 1 0 0 0 0 1 64179.dat
 0 STEP
 1 0 90 0 -20 1 0 0 0 1 0 0 0 1 61332.dat
 1 0 90 0 20 1 0 0 0 1 0 0 0 1 61332.dat
 1 0 90 0 60 1 0 0 0 1 0 0 0 1 61332.dat
-1 0 70 0 220 1 0 0 0 1 0 0 0 1 61332.dat
-1 1 80 0 140 1 0 0 0 1 0 0 0 1 6558.dat
 1 0 -90 0 -20 1 0 0 0 1 0 0 0 1 61332.dat
 1 0 -90 0 20 1 0 0 0 1 0 0 0 1 61332.dat
 1 0 -90 0 60 1 0 0 0 1 0 0 0 1 61332.dat
-1 0 -70 0 220 1 0 0 0 1 0 0 0 1 61332.dat
-1 1 -80 0 140 1 0 0 0 1 0 0 0 1 6558.dat
 0 STEP
+1 1 80 0 140 -1 0 0 0 1 0 0 0 -1 6558.dat
 1 14 120 0 100 1 0 0 0 1 0 0 0 1 44294.dat
+1 1 -80 0 140 1 0 0 0 1 0 0 0 1 6558.dat
 1 14 -120 0 100 1 0 0 0 1 0 0 0 1 44294.dat
 0 STEP
 1 26 100 0 60 0 -1 0 1 0 0 0 0 1 32525.dat
@@ -105,12 +104,6 @@
 1 0 -170 0 160 1 0 0 0 1 0 0 0 1 61332.dat
 1 26 -180 0 60 0 -1 0 1 0 0 0 0 1 32525.dat
 0 STEP
-1 16 0 40 260 1 0 0 0 1 0 0 0 1 tail.ldr
-1 0 70 -80 260 1 0 0 0 1 0 0 0 1 61332.dat
-1 0 70 0 260 1 0 0 0 1 0 0 0 1 61332.dat
-1 0 -70 -80 260 1 0 0 0 1 0 0 0 1 61332.dat
-1 0 -70 0 260 1 0 0 0 1 0 0 0 1 61332.dat
-0 STEP
 1 16 150 0 0 1 0 0 0 1 0 0 0 1 track.ldr
 1 16 -150 0 0 1 0 0 0 1 0 0 0 1 track.ldr
 0 STEP
@@ -128,26 +121,39 @@
 0 !LC TURN 0 -1 0 0 -100 0 -180 180 upper_body
 0 !LC PORT C 54696p01 swing
 0 !LC PORT E 54675 boom
-1 0 0 -120 0 0 0 1 0 1 0 -1 0 0 64179.dat
-1 71 0 -100 0 1 0 0 0 -1 0 0 0 -1 18939.dat
+0 // Turntable and frame lie a quarter turn from the fixed half: the 3L pins that join them stand 20 out of the
+0 // frame in front and behind, where nothing is, and not beside it, where the swing gear is.
+1 0 0 -120 0 1 0 0 0 1 0 0 0 1 64179.dat
+1 71 0 -100 0 0 0 1 0 -1 0 1 0 0 18939.dat
 0 STEP
-1 0 50 -120 -20 1 0 0 0 1 0 0 0 1 61332.dat
-1 0 50 -120 0 1 0 0 0 1 0 0 0 1 61332.dat
-1 0 50 -120 20 1 0 0 0 1 0 0 0 1 61332.dat
-1 0 -50 -120 -20 1 0 0 0 1 0 0 0 1 61332.dat
-1 0 -50 -120 0 1 0 0 0 1 0 0 0 1 61332.dat
-1 0 -50 -120 20 1 0 0 0 1 0 0 0 1 61332.dat
+1 1 -20 -120 -60 0 0 -1 0 1 0 1 0 0 6558.dat
+1 1 0 -120 -60 0 0 -1 0 1 0 1 0 0 6558.dat
+1 1 20 -120 -60 0 0 -1 0 1 0 1 0 0 6558.dat
+1 1 -20 -120 60 0 0 1 0 1 0 -1 0 0 6558.dat
+1 1 0 -120 60 0 0 1 0 1 0 -1 0 0 6558.dat
+1 1 20 -120 60 0 0 1 0 1 0 -1 0 0 6558.dat
 0 STEP
-1 0 -60 -130 -40 0 -1 0 1 0 0 0 0 1 61332.dat
-1 0 -60 -130 40 0 -1 0 1 0 0 0 0 1 61332.dat
-1 0 -20 -130 -40 0 -1 0 1 0 0 0 0 1 61332.dat
-1 0 -20 -130 40 0 -1 0 1 0 0 0 0 1 61332.dat
-1 0 20 -130 -40 0 -1 0 1 0 0 0 0 1 61332.dat
-1 0 20 -130 40 0 -1 0 1 0 0 0 0 1 61332.dat
-1 0 60 -130 -40 0 -1 0 1 0 0 0 0 1 61332.dat
-1 0 60 -130 40 0 -1 0 1 0 0 0 0 1 61332.dat
+1 0 -40 -130 -60 0 -1 0 1 0 0 0 0 1 61332.dat
+1 0 -40 -130 -20 0 -1 0 1 0 0 0 0 1 61332.dat
+1 0 -40 -130 60 0 -1 0 1 0 0 0 0 1 61332.dat
+1 0 40 -130 20 0 -1 0 1 0 0 0 0 1 61332.dat
+1 0 40 -130 60 0 -1 0 1 0 0 0 0 1 61332.dat
+0 STEP
+0 // These three go on through the deck: into two gearbox blocks and the thin beam under the swing motor.
+1 1 -40 -140 20 0 1 0 -1 0 0 0 0 1 6558.dat
+1 1 40 -140 -60 0 1 0 -1 0 0 0 0 1 6558.dat
+1 1 40 -140 -20 0 1 0 -1 0 0 0 0 1 6558.dat
 0 STEP
 1 14 0 -140 0 0 0 1 0 1 0 -1 0 0 39369.dat
+0 STEP
+1 0 40 -150 -80 0 -1 0 1 0 0 0 0 1 61332.dat
+1 0 40 -180 -100 0 -1 0 1 0 0 0 0 1 39793.dat
+1 0 40 -180 -40 0 -1 0 1 0 0 0 0 1 39793.dat
+0 STEP
+0 // This beam goes on sideways, so before the thin beam that lies against its other face.
+1 0 30 -160 -100 1 0 0 0 1 0 0 0 1 61332.dat
+1 0 30 -160 -40 1 0 0 0 1 0 0 0 1 61332.dat
+1 322 20 -160 -40 0 -1 0 1 0 0 0 0 1 32524.dat
 0 STEP
 0 // Two thin triangle beams lift the swing motor 10 off the deck: its axle hole is 20 deep and ends at y -180,
 0 // and the swing axle, with its stop under the gear, reaches y -178. The left one lifts the cab's left wall too.
@@ -156,11 +162,13 @@
 1 1 -140 -150 -40 0 -1 0 1 0 0 0 0 1 6558.dat
 1 14 -140 -155 -60 0 0 1 0 1 0 -1 0 0 99773.dat
 1 0 -60 -150 0 0 -1 0 1 0 0 0 0 1 61332.dat
-1 0 -40 -150 20 0 -1 0 1 0 0 0 0 1 61332.dat
 1 14 -40 -155 0 1 0 0 0 1 0 0 0 1 99773.dat
 0 STEP
+0 // The gear and the half bush are held under the deck and the axle goes up through them: its stop passes neither.
 1 72 -100 -138.25 0 0 -1 0 1 0 0 0 0 1 87083.dat
+0 !LC INSERT FROM +Y
 1 19 -100 -110 0 1 0 0 0 0 -1 0 1 0 18575.dat
+0 !LC INSERT FROM +Y
 1 14 -100 -125 0 1 0 0 0 0 -1 0 1 0 32123b.dat
 1 14 -100 -155 0 1 0 0 0 0 -1 0 1 0 32123b.dat
 0 STEP
@@ -172,27 +180,16 @@
 1 0 -60 -220 -60 0 1 0 0 0 1 1 0 0 64179.dat
 0 STEP
 1 0 -40 -150 -80 0 -1 0 1 0 0 0 0 1 61332.dat
-1 0 40 -150 -80 0 -1 0 1 0 0 0 0 1 61332.dat
 1 0 100 -150 -80 0 -1 0 1 0 0 0 0 1 61332.dat
-0 STEP
-1 0 40 -150 -60 0 -1 0 1 0 0 0 0 1 61332.dat
-1 0 40 -150 -20 0 -1 0 1 0 0 0 0 1 61332.dat
 1 0 100 -150 -60 0 -1 0 1 0 0 0 0 1 61332.dat
 1 0 100 -150 -20 0 -1 0 1 0 0 0 0 1 61332.dat
 1 0 100 -150 0 0 -1 0 1 0 0 0 0 1 61332.dat
 1 0 100 -150 40 0 -1 0 1 0 0 0 0 1 61332.dat
 0 STEP
 1 0 -40 -180 -100 0 -1 0 1 0 0 0 0 1 39793.dat
-1 0 40 -180 -100 0 -1 0 1 0 0 0 0 1 39793.dat
 1 0 100 -180 -100 0 -1 0 1 0 0 0 0 1 39793.dat
-0 STEP
-1 0 40 -180 -40 0 -1 0 1 0 0 0 0 1 39793.dat
 1 0 100 -180 -40 0 -1 0 1 0 0 0 0 1 39793.dat
 1 0 100 -180 20 0 -1 0 1 0 0 0 0 1 39793.dat
-0 STEP
-1 0 30 -160 -100 1 0 0 0 1 0 0 0 1 61332.dat
-1 0 30 -160 -40 1 0 0 0 1 0 0 0 1 61332.dat
-1 322 20 -160 -40 0 -1 0 1 0 0 0 0 1 32524.dat
 0 STEP
 1 0 110 -160 -100 1 0 0 0 1 0 0 0 1 61332.dat
 1 0 110 -160 -40 1 0 0 0 1 0 0 0 1 61332.dat
@@ -242,8 +239,9 @@
 0 // them as the roof. The right one went on before the boom, as its hole carries the pivot axle; it stands on the
 0 // deck, so a thin triangle beam under the roof makes up the 10 that the left one is higher.
 1 0 -140 -230 -60 0 1 0 0 0 1 1 0 0 64179.dat
-1 0 -130 -210 -20 1 0 0 0 1 0 0 0 1 61332.dat
-1 0 -130 -170 -20 1 0 0 0 1 0 0 0 1 61332.dat
+0 STEP
+1 1 -140 -210 -20 1 0 0 0 1 0 0 0 1 6558.dat
+1 1 -140 -170 -20 1 0 0 0 1 0 0 0 1 6558.dat
 0 STEP
 1 0 -140 -300 -80 0 -1 0 1 0 0 0 0 1 61332.dat
 1 0 -140 -300 -40 0 -1 0 1 0 0 0 0 1 61332.dat
@@ -297,19 +295,21 @@
 1 0 -30 -317.92 -161.44 1 0 0 0 1 0 0 0 1 61332.dat
 1 19 -30 -323.52 -180.64 1 0 0 0 1 0 0 0 1 3749.dat
 0 STEP
-1 14 40 -312.32 -142.24 0 1 0 0.96 0 -0.28 -0.28 0 -0.96 32271.dat
+0 // The arm's beams sit between the outer plates, so the left plate goes on first, then the arm from the right,
+0 // then the right plate.
 1 14 -40 -312.32 -142.24 0 1 0 0.96 0 -0.28 -0.28 0 -0.96 32271.dat
+1 0 -30 -345.92 -257.44 1 0 0 0 1 0 0 0 1 61332.dat
+1 0 -30 -333.92 -273.44 1 0 0 0 1 0 0 0 1 61332.dat
+1 19 -30 -321.92 -289.44 -1 0 0 0 1 0 0 0 -1 3749.dat
 0 STEP
-1 0 20 -297.92 -321.44 0 -1 0 -0.8 0 0.6 -0.6 0 -0.8 40490.dat
 1 0 -20 -297.92 -321.44 0 -1 0 -0.8 0 0.6 -0.6 0 -0.8 40490.dat
 1 1 0 -285.92 -337.44 1 0 0 0 1 0 0 0 1 6558.dat
+1 0 20 -297.92 -321.44 0 -1 0 -0.8 0 0.6 -0.6 0 -0.8 40490.dat
 0 STEP
 1 0 30 -345.92 -257.44 1 0 0 0 1 0 0 0 1 61332.dat
 1 0 30 -333.92 -273.44 1 0 0 0 1 0 0 0 1 61332.dat
 1 19 30 -321.92 -289.44 1 0 0 0 1 0 0 0 1 3749.dat
-1 0 -30 -345.92 -257.44 1 0 0 0 1 0 0 0 1 61332.dat
-1 0 -30 -333.92 -273.44 1 0 0 0 1 0 0 0 1 61332.dat
-1 19 -30 -321.92 -289.44 -1 0 0 0 1 0 0 0 -1 3749.dat
+1 14 40 -312.32 -142.24 0 1 0 0.96 0 -0.28 -0.28 0 -0.96 32271.dat
 0 STEP
 1 16 0 -197.92 -421.44 -1 0 0 0 0.6 -0.8 0 -0.8 -0.6 bucket.ldr
 1 71 0 -249.92 -385.44 0 0 1 0 1 0 -1 0 0 3713.dat
@@ -332,13 +332,13 @@
 0 // ends, its top two holes (y -80 and -60, z 20) take the arm's axles above the panel, and its toe (z -20)
 0 // the teeth axle beside the lip. A 2L beam outside each cheek, on the lip's 3L pin, locks that axle.
 1 0 0 0 0 0 0 1 0 1 0 -1 0 0 24119.dat
-1 15 80 -80 20 0 -1 0 0 0 1 -1 0 0 32526.dat
-1 15 -80 -80 20 0 -1 0 0 0 1 -1 0 0 32526.dat
-0 STEP
 1 0 70 -40 20 1 0 0 0 1 0 0 0 1 61332.dat
 1 0 -70 -40 20 1 0 0 0 1 0 0 0 1 61332.dat
 1 1 80 0 0 1 0 0 0 1 0 0 0 1 6558.dat
-1 1 -80 0 0 1 0 0 0 1 0 0 0 1 6558.dat
+1 1 -80 0 0 -1 0 0 0 1 0 0 0 -1 6558.dat
+0 STEP
+1 15 80 -80 20 0 -1 0 0 0 1 -1 0 0 32526.dat
+1 15 -80 -80 20 0 -1 0 0 0 1 -1 0 0 32526.dat
 0 STEP
 1 322 100 0 -20 0 -1 0 1 0 0 0 0 1 60483.dat
 1 322 -100 0 -20 0 -1 0 1 0 0 0 0 1 60483.dat
@@ -377,11 +377,14 @@
 0 Author: Brick Steps
 0 // Toothed turntable top 18938 upside down, fixed: centre (0, -100, 0), teeth y -110..-95.
 0 // Its block sits in a 5x7 frame at y -90..-70; side holes along X at (+-50, -80, -20/0/20).
+0 // Two 3L pins a side go in from outside: ridge against the frame, last module left out for the track frame.
 1 0 0 -80 0 0 0 1 0 1 0 -1 0 0 64179.dat
-0 STEP
 1 0 0 -100 0 1 0 0 0 -1 0 0 0 -1 18938.dat
-1 0 50 -80 0 1 0 0 0 1 0 0 0 1 61332.dat
-1 0 -50 -80 0 1 0 0 0 1 0 0 0 1 61332.dat
+0 STEP
+1 1 60 -80 -20 -1 0 0 0 1 0 0 0 -1 6558.dat
+1 1 60 -80 20 -1 0 0 0 1 0 0 0 -1 6558.dat
+1 1 -60 -80 -20 1 0 0 0 1 0 0 0 1 6558.dat
+1 1 -60 -80 20 1 0 0 0 1 0 0 0 1 6558.dat
 0 STEP
 0 NOFILE
 0 FILE tail.ldr
@@ -391,19 +394,25 @@
 0 // Origin on the roller's axle. Two 7L beams stand at x +-60 with their bottom holes on the axle and two
 0 // small wheels turn between them; in the model the wheels hang 1.5 LDU above the floor behind the tracks.
 0 !LC GROUND
-1 322 60 -60 0 0 1 0 0 0 -1 -1 0 0 32524.dat
-1 322 -60 -60 0 0 1 0 0 0 -1 -1 0 0 32524.dat
-0 STEP
+0 // Built from the middle of the axle outwards; the beams' pins go into the rear track frames.
 1 71 0 0 0 1 0 0 0 1 0 0 0 1 60485.dat
 1 71 10 0 0 0 0 1 0 1 0 -1 0 0 3713.dat
 1 71 -10 0 0 0 0 1 0 1 0 -1 0 0 3713.dat
+0 STEP
 1 15 30 0 0 0 0 1 0 1 0 -1 0 0 56903.dat
 1 15 -30 0 0 0 0 1 0 1 0 -1 0 0 56903.dat
 1 14 45 0 0 0 0 1 0 1 0 -1 0 0 32123b.dat
 1 14 -45 0 0 0 0 1 0 1 0 -1 0 0 32123b.dat
 0 STEP
+1 322 60 -60 0 0 1 0 0 0 -1 -1 0 0 32524.dat
+1 322 -60 -60 0 0 1 0 0 0 -1 -1 0 0 32524.dat
 1 71 80 0 0 0 0 1 0 1 0 -1 0 0 3713.dat
 1 71 -80 0 0 0 0 1 0 1 0 -1 0 0 3713.dat
+0 STEP
+1 0 70 -120 0 1 0 0 0 1 0 0 0 1 61332.dat
+1 0 70 -40 0 1 0 0 0 1 0 0 0 1 61332.dat
+1 0 -70 -120 0 1 0 0 0 1 0 0 0 1 61332.dat
+1 0 -70 -40 0 1 0 0 0 1 0 0 0 1 61332.dat
 0 STEP
 0 NOFILE
 0 FILE track.ldr

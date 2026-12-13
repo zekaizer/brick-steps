@@ -19,7 +19,8 @@
     LDraw parts mate (ldraw-spike table: the base's flange of radius 67 runs inside the top's ring of radius
     77). Past the flanges each half is only its block, x ±50 and z ±30 (`ldraw_measure.py slice 18938 Y -30
     -10.5`, `slice 18939 Y 10.5 30`), which fills the opening of its 5 x 7 frame: the top's block at world
-    y -89..-70 in the frame at y -90..-70, the base's at y -130..-111 in the frame at y -130..-110.
+    y -89..-70 in the frame at y -90..-70, the base's, a quarter turn round with its frame, at y -130..-111 in
+    the frame at y -130..-110.
   findings:
     overlap/candidate base.ldr/64179 base.ldr/18938: 1
     overlap/candidate upper.ldr/64179 upper.ldr/18939: 1
@@ -32,7 +33,8 @@
   findings:
     overlap/candidate drive.ldr/40490 base.ldr/18938: 1
     overlap/candidate drive.ldr/54675 base.ldr/18938: 2
-    overlap/candidate base.ldr/18938 64179: 2
+    overlap/candidate base.ldr/18938 64179: 1
+    overlap/candidate 64179 base.ldr/18938: 1
 - reason: >-
     Each drive motor's box reaches through its side frames, but only the output boss does. Past local y -30,
     the frames' inner face (world x ±70), `ldraw_measure.py slice 54675 Y -50 -30.5` leaves only the boss's
@@ -77,8 +79,9 @@
     overlap/candidate upper.ldr/boom.ldr/40490 upper.ldr/boom.ldr/bucket.ldr/24119: 2
     overlap/candidate upper.ldr/boom.ldr/bucket.ldr/24119 upper.ldr/boom.ldr/bucket.ldr/48267: 3
 - reason: >-
-    The 20-tooth gear 18575 (upper.ldr step 6) goes under the deck onto the axle 87083 of its own step. A quarter
-    of that axle, with the half bush on it, stands above the deck in both views a step opens with.
+    The 20-tooth gear 18575 (upper.ldr step 9) goes under the deck and the axle 87083 of its own step goes
+    up through it. A quarter of that axle, with the half bush on it, stands above the deck in both views a step
+    opens with.
   findings:
     visible/hidden upper.ldr 18575: 1
 - reason: >-

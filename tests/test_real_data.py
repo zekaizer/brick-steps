@@ -58,24 +58,7 @@ def test_templates_resolve_without_errors(path):
 # Defects a model is known to have and that wait for a fix: slug -> (why it waits, {finding key: count}), each key
 # as `lc check` prints it after "not accepted". A waiver changes this test only - `lc check` still exits 1 for the
 # model, and it is not done (CLAUDE.md). An error cannot be waived.
-RIDGE = ("The ridge rule of `insertions` came after this version: pins go between parts that are both in place, or their "
-         "ridge is drawn on the wrong side. Each fix is a revision of the model, so it waits for one.")
-WAIVED: dict[str, tuple[str, dict[str, int]]] = {
-    "excavator-1": (RIDGE, {
-        "insertions/blocked base.ldr 18938 64179": 1,
-        "insertions/blocked bucket.ldr 61332 32526": 2,
-        "insertions/blocked bucket.ldr 6558 32526": 1,
-        "insertions/blocked boom.ldr 61332 32271": 4,
-        "insertions/blocked boom.ldr 3749 32271": 2,
-        "insertions/blocked upper.ldr 61332 64179": 6,
-        "insertions/blocked upper.ldr 32524 39793": 1,
-        "insertions/blocked upper.ldr 64179 61332": 1,
-        "insertions/blocked main.ldr 6558 base.ldr": 2,
-        "insertions/blocked main.ldr 6558 64179": 3,
-        "insertions/blocked main.ldr 61332 64179": 2,
-        "insertions/blocked main.ldr tail.ldr 64179": 1,
-    }),
-}
+WAIVED: dict[str, tuple[str, dict[str, int]]] = {}
 
 
 @pytest.mark.parametrize("slug", sorted(p.parent.name for p in (ROOT / "models").glob("*/model.mpd")))

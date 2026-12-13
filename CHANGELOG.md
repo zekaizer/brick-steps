@@ -25,6 +25,7 @@ All notable changes to this project are recorded here. The format follows
 - 탱크 5호: the L-beam at the drive axle's outer end is pinned to the frame too, through two beams side by side under the drive sprocket, and every bearing beam now sits 10 LDU further in (x ±170..190), so the tank is 20 LDU narrower. The rear wheel's beam still slides with its carriage on a tie axle.
 
 ### Changed
+- 굴착기 1호: every pin can be pushed in by the steps as drawn. 3L pins from outside hold both turntable halves in their frames, the turntable's lower half and the rear roller go on between the left and the right track frames, and the boom, the bucket and the cab go together part by part onto their pins. Five parts fewer.
 - 비행기 1호: every pin can be pushed in by the steps as drawn. Frames, beams and engine shells go onto their pins in turn, the gun motor goes in as one block, 3L pins with a stop bush hold both motors from outside, the missile racks' pins are turned end for end, and a T-beam on each fin holds the H-beam inside it, which could turn before. Eight parts more.
 - `scripts/ldraw_measure.py place` knows two more turns: `beam along X, holes along Z, turned over` and `upside down, a quarter turn`.
 - The `assembly` check of `uv run lc check SLUG` no longer reports `no-slide` for a part that lies beside a pin on the line of one of its holes.

@@ -7,7 +7,7 @@ kits:
   tank-tracks: 1
   lms-esp32v2: 1
 status: ready
-version: 7
+version: 8
 created: '2026-12-01'
 revisions:
 - version: 1
@@ -43,5 +43,11 @@ revisions:
   note: 'Axles end where the motors'' holes end: 6L drive axles, and a 4L swing axle
     under a swing motor lifted half a module on thin beams; bushes take the place
     of axle connectors on the bucket''s and the rear roller''s axles'
+- version: 8
+  date: '2026-12-13'
+  note: 'Build order and pins: every pin goes in by hand before what closes it in.
+    Turntable blocks held by 3L pins from outside, the upper one a quarter turn round;
+    turntable base and rear roller go on between the left and right track frames;
+    arm, bucket, gearbox beam and cab wall in a new order'
 story:
   intro: 굴착기 1호는 게임패드로 궤도를 몰고 붐을 들어 올려요.
