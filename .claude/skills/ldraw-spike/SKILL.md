@@ -99,10 +99,12 @@ uv run python scripts/ldraw_measure.py holes 54675
 uv run python scripts/ldraw_measure.py slice 54675 Z 60 150
 uv run python scripts/ldraw_measure.py profile 57519        # width ring by ring and the hub a bush meets
 uv run python scripts/ldraw_measure.py gap tank-5 side-r.ldr#12/85546-hooked#13   # parts within 20 LDU, by the distance between faces
+uv run python scripts/ldraw_measure.py sweep tank-5 horn.ldr#42/ --dir -Z          # how far parts go before a part is in the way
 uv run lc check <slug> --only overlap,pins,tracks   # box overlaps, pins drawn in one hole, each track's loop, links and slack
 ```
 
 - Never read a clearance off box numbers: `gap` measures between the drawn faces.
+- `sweep` takes labels as the reports print them, and `LABEL/` for a whole sub-assembly. Every other part of the finished model is in place, also those of later steps, and each part in the way is listed, nearest first. Include what moves along (the wheel's axle in a carriage's beam), or it stops at 0. An axle slides out of its hole; a pin's lip meets the edge of its own hole, 12 to 22 LDU².
 
 Hub, motor, frame and track holes are in [references/spike-parts.md](references/spike-parts.md). What these tables and the checks take on trust, with how to measure each on real parts, is in [references/unmeasured.md](references/unmeasured.md).
 

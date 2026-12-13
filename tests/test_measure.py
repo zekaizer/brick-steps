@@ -130,6 +130,10 @@ def history(revision):
     return show.stdout
 
 
+def submodel_lines(text, name):
+    return [line for line in measure.blocks(text)[name] if line.startswith("1 ")]
+
+
 def test_gap_lists_neighbours_by_the_distance_between_surfaces():
     # Beams 18 wide and 20 high: 42 beside the middle one, 12 above it, and a pin in one of its holes.
     text = model([f"4 0 0 0 {I} 32523.dat", f"4 60 0 0 {I} 32523.dat", f"4 0 -32 0 {I} 32523.dat",
@@ -157,10 +161,34 @@ def test_gap_on_tank_5():
     assert axle[:1] == [15]
 
 
+def test_sweep_moves_a_sub_assembly_until_a_part_is_in_the_way():
+    pair = f"0 FILE pair.ldr\n1 4 0 0 0 {I} 32523.dat\n1 4 20 0 0 {I} 32523.dat\n0 NOFILE\n"
+    text = model([f"16 0 0 0 {I} pair.ldr", f"4 100 0 0 {I} 32523.dat"], extra=pair)
+    assert [(c.label, round(c.travel)) for c in measure.sweep_report(text, ["pair.ldr#0/"], "+X")] == [("32523#1", 62)]
+    alone = measure.sweep_report(text, ["pair.ldr#0/32523#0"], "+X")
+    assert [(c.label, round(c.travel)) for c in alone] == [("pair.ldr#0/32523#1", 2), ("32523#1", 82)]
+    with pytest.raises(SystemExit, match="no part labelled pair.ldr#7/"):
+        measure.sweep_report(text, ["pair.ldr#7/"], "+X")
+
+
+def test_sweep_finds_the_carriage_s_play_before_its_cross_block():
+    """The right carriage of tank-5, in slide-r's own axes, where the rear is -X."""
+    slide = "0 FILE slide-r.ldr\n" + "\n".join(submodel_lines(history("af2ec7b"), "slide-r.ldr")) + "\n0 NOFILE\n"
+    carriage = ["42003#9", "42003#10", "43093#11", "43093#12", "32316#13", "3713#17", "3713#18", "44294#19"]
+    rows = measure.sweep_report(slide, carriage, "-X")
+    assert [(c.label, round(c.travel, 1)) for c in rows[:1]] == [("6536#14", 10)]
+
+
+def test_sweep_finds_the_stop_axle_that_cannot_go_in_from_outside():
+    """tank-5's horn idler axle moved inwards, its stop first: it meets the other side's, then that one's beam."""
+    rows = measure.sweep_report(history("9de9f9e^"), ["55013#76"], "-X")
+    assert [c.label for c in rows[:2]] == ["55013#79", "40490#75"] and 98 <= rows[1].travel <= 101
+
+
 @pytest.mark.parametrize("args", [["bbox", "3001", "54675"], ["holes", "54675"], ["slice", "54675", "Z", "60", "150"],
                                   ["profile", "57519"], ["clearance", "tank-1"], ["clearance", "tank-1", "between"],
                                   ["line", "tank-1", "0", "0", "0", "Y"], ["where", "tank-1", "54675#6", "32524#0"],
-                                  ["gap", "tank-1", "54675#6"],
+                                  ["gap", "tank-1", "54675#6"], ["sweep", "tank-1", "track.ldr#53/", "--dir", "-X"],
                                   ["place", "tank-1", "54675", "--hole", "31", "--to", "32524#0:0", "--flush", "-"]])
 def test_every_command_runs_from_the_command_line(args):
     run = subprocess.run([sys.executable, str(ROOT / "scripts" / "ldraw_measure.py"), *args],

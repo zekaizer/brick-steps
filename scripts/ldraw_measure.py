@@ -14,13 +14,19 @@ lego_creator.geometry; the model checks are `uv run lc check SLUG`.
     uv run python scripts/ldraw_measure.py gap SLUG LABEL...      parts within 20 LDU of a part, nearest first, by the
                                                               exact distance between the drawn faces, and the point
                                                               of it that is nearest; 0 where they touch or are joined
+    uv run python scripts/ldraw_measure.py sweep SLUG LABEL... --dir +X|-X|+Y|-Y|+Z|-Z   how far these parts go together
+                                                              along an axis of the main model before each part in
+                                                              their way, and how much of it is; LABEL/ is a whole
+                                                              sub-assembly
     uv run python scripts/ldraw_measure.py place SLUG PART [--hole I] (--to LABEL:J | --at X Y Z --axis A [--in SUB])
             [--along D | --flush +|- | --face +|-] [--rot NAME] [--color C]
                                                               type 1 lines that put joint I on joint J's line
 
 Parts are looked up in ldraw/ and custom/. SLUG may also be a path to an .mpd file. Labels are the ones `lc check`
 reports print. `clearance` without a region is the `lc check` clearance report; `between` is the region between
-the GROUND submodels left and right of x 0.
+the GROUND submodels left and right of x 0. `sweep` has every other part of the finished model in place, and samples
+along lines 1 LDU apart: faces along the movement stop nothing, so an axle slides out of its hole, but the lip on a
+pin's end meets the edge of its own hole (12 to 22 square LDU).
 """
 from __future__ import annotations
 
@@ -44,8 +50,10 @@ from lego_creator.geometry import (
     Solid,
     box,
 )
+from lego_creator.insertion import Side
 from lego_creator.ldraw import parse
 from lego_creator.placement import Joint, Refusal, join_note, num, off_grid, place, type1
+from lego_creator.raster import Contact, sweep
 
 ROOT = Path(__file__).resolve().parents[1]
 ROOTS = (ROOT / "ldraw", ROOT / "custom")
@@ -410,12 +418,33 @@ def _labelled(ps: list[Placed], labels: list[str]) -> list[Placed]:
     return out
 
 
+def sweep_report(text: str, labels: list[str], side: str) -> list[Contact]:
+    """What the labelled parts meet when they move together towards `side` ("+X" .. "-Z") of the main model."""
+    ps = _shaped(text)
+    moving = _labelled(ps, labels)
+    towards = Side.parse(side)
+    if towards is None:
+        raise SystemExit(f"--dir is one of +X -X +Y -Y +Z -Z, not {side}")
+    return sweep(moving, [p for p in ps if p not in moving], towards.axis, towards.sign)
+
+
 def cmd_gap(target: str, *labels: str) -> None:
     text = model_text(target)
     for label in labels:
         print(label)
         for d, other, at in gap_report(text, label):
             print(f"{d:7.1f}  {other}  at {' '.join(num(v) for v in at)}")
+
+
+def cmd_sweep(target: str, *args: str) -> None:
+    if "--dir" not in args[:-1]:
+        sys.exit("sweep TARGET LABEL [LABEL...] --dir +Z")
+    i = args.index("--dir")
+    found = sweep_report(model_text(target), [*args[:i], *args[i + 2:]], args[i + 1])
+    for c in found:
+        print(f"{args[i + 1]} {c.travel:.1f} LDU  {c.label}  {c.area:.0f} LDU² in the way")
+    if not found:
+        print(f"{args[i + 1]}  nothing in the way")
 
 
 def cmd_clearance(target: str, *region: str) -> None:
@@ -431,7 +460,7 @@ if __name__ == "__main__":
     commands = {"bbox": lambda a: cmd_bbox(a), "holes": lambda a: cmd_holes(*a), "slice": lambda a: cmd_slice(*a),
                 "line": lambda a: cmd_line(*a), "where": lambda a: cmd_where(*a),
                 "profile": lambda a: cmd_profile(*a), "place": cmd_place, "clearance": lambda a: cmd_clearance(*a),
-                "gap": lambda a: cmd_gap(*a)}
+                "gap": lambda a: cmd_gap(*a), "sweep": lambda a: cmd_sweep(*a)}
     if len(sys.argv) < 3 or sys.argv[1] not in commands:
         sys.exit(__doc__)
     commands[sys.argv[1]](sys.argv[2:])
