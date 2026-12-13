@@ -183,8 +183,10 @@ def real(slug):
 
 
 def test_tank_5s_bearing_beams_and_slide_blocks_are_held():
-    # `joints` reported 22 hinges here; each beam or block is held on a second line (tank-5 findings.yaml).
-    assert analyse(real("tank-5")).free == []
+    # `joints` reported 22 hinges here; each beam or block is held on a second line. Only the rubber bands' rear hooks
+    # turn, with the guide axle each is locked on (tank-5 findings.yaml).
+    assert sorted((len(f.bodies), f.bodies[0].split("/")[-1].split("#")[0], f.count, f.line.point[:2])
+                  for f in analyse(real("tank-5")).free) == [(1, "6536", 1, (-100.0, -20.0)), (1, "6536", 1, (100.0, -20.0))]
 
 
 def test_tank_5_without_a_horn_tie_axle_lets_that_bearing_beam_turn_about_the_horn_axle():

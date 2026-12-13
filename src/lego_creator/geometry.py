@@ -44,8 +44,10 @@ AXLES = frozenset({"4519", "3705", "32073", "3706", "44294", "3707", "60485", "3
                    "15462", "55013", "32062"})
 # Axles with a stop at their local +X end.
 STOP_AT_PLUS_X = frozenset({"87083", "15462", "55013"})
+# A rubber band drawn in the shape it has in one place (scripts/gen_hooked_band.py), and the library part it is.
+HOOKED_BANDS = {"85543-hooked": "85543"}
 # Parts that bend away instead of stopping a gear.
-BANDS = frozenset({"85543"})
+BANDS = frozenset({"85543"}) | HOOKED_BANDS.keys()
 # Parts that turn on an axle and need something on both sides to stay in place.
 GEARS = frozenset({"32270", "32498", "46372", "18575", "6589", "32198a", "35185", "4185a", "56903", "39367p01",
                    "49295p01", "57519", "61254"})

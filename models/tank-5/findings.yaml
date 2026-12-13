@@ -24,7 +24,8 @@
     (x ±110..130) and for the rear bearing beam (x ±170..190) alike, vertex to face from the placed triangles.
     `tracks` finds no part in a tread band.
   findings:
-    overlap/candidate 32316 track.ldr/57518: 2
+    overlap/candidate slide-r.ldr/32316 track.ldr/57518: 1
+    overlap/candidate slide-l.ldr/32316 track.ldr/57518: 1
     overlap/candidate track.ldr/57518 32316: 2
 - reason: >-
     The horn brace is a 7L sloping from the front post (y -40, z 0) to the horn idler's axle (y -120, z -60) at
@@ -39,22 +40,25 @@
   findings:
     cables/length-unknown board.ldr/lms-esp32v2: 1
 - reason: >-
-    Not shown to be fine: an open question for the real build. The rubber band is a flexible part drawn as a
-    rigid ring of radius 21 that runs 16 LDU into the rear carriage block (z 330..350); where it hooks on the
-    carriage is not drawn (spec.md, Open questions, "Tension").
+    Not shown to be fine: an open question for the real build (spec.md, "Tension"). The cross block that holds the
+    band's rear hook is locked on the lower guide axle, and that axle can turn in the slide's round holes. The band
+    pulls the hook back to where it is drawn: the hook's and the tie axle's bush are both 20 in and 20 down from the
+    guide axle, so they are closest there.
   findings:
-    overlap/candidate 42003 85543: 2
+    mechanisms/free-motion slide-r.ldr/6536: 1
+    mechanisms/free-motion slide-l.ldr/6536: 1
 - reason: >-
     The rear wheel slide is guided on both sides of the wheel (docs/design-lessons.md, Tracks: a carriage needs
     guides on both sides), so its outer guide runs beside the track. The links' outer face is at x ±198 and
     nothing reaches past x ±210 (`ldraw_measure.py where`): the outer guide's blocks 6536 and 32184 and the bush
-    3713 of the carriage's tie axle 3706 end there, as do that axle and the guide axle's bushes 3713, the pins
+    3713 of the carriage's tie axle 44294 end there, as do that axle and the guide axle's bushes 3713, the pins
     11214 and 43093 that carry the blocks at x ±209.8, the guide axle 60485 inside that, the stops of the rear
     wheels' 15462 and the horn idlers' 55013 at x ±207.8, the drive sprockets' axles 44294 at x ±209.5, and the
     front idlers' 44294 at x ±199.5. spec.md, Open questions, "Width" gives the width this makes.
   findings:
     tracks/outside 44294: 2
-    tracks/outside 3706: 2
+    tracks/outside slide-r.ldr/44294: 1
+    tracks/outside slide-l.ldr/44294: 1
     tracks/outside 15462: 2
     tracks/outside 55013: 2
     tracks/outside 3713: 2

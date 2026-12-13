@@ -8,7 +8,7 @@ kits:
   tank-tracks: 1
   lms-esp32v2: 1
 status: ready
-version: 10
+version: 11
 created: '2026-12-06'
 revisions:
 - version: 1
@@ -51,5 +51,10 @@ revisions:
     on the drive, carriage and outer guide axles. The drive axles go one module into
     the motors, as deep as the output's hole is, and the carriage's tie axle is a
     6L.
+- version: 11
+  date: '2026-12-13'
+  note: 'Each rear wheel slide is a sub-assembly, and its rubber band is drawn as
+    it is hooked: from a bush on a pin below the guide axle''s end to a bush on the
+    carriage''s tie axle, which is a 7L again.'
 story:
   intro: 탱크 5호는 바퀴를 양쪽에서 꽉 잡아서 궤도가 잘 안 빠지고, 길어진 궤도로 뒤로 넘어지지 않아요.
