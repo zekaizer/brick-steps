@@ -18,6 +18,8 @@ lego_creator.geometry; the model checks are `uv run lc check SLUG`.
                                                               along an axis of the main model before each part in
                                                               their way, and how much of it is; LABEL/ is a whole
                                                               sub-assembly
+    uv run python scripts/ldraw_measure.py diff SLUG SLUG2        parts only one of two models has, in main axes; exit 0
+                                                              when they have the same parts in the same places
     uv run python scripts/ldraw_measure.py place SLUG PART [--hole I] (--to LABEL:J | --at X Y Z --axis A [--in SUB])
             [--along D | --flush +|- | --face +|-] [--rot NAME] [--color C]
                                                               type 1 lines that put joint I on joint J's line
@@ -34,6 +36,8 @@ import argparse
 import functools
 import math
 import sys
+from collections.abc import Sequence
+from dataclasses import dataclass
 from pathlib import Path
 
 import numpy as np
@@ -45,13 +49,17 @@ from lego_creator.check import clearance_report
 from lego_creator.geometry import (
     BUSHES,
     CONNECTORS,
+    IDENTITY,
     Matrix,
     Shapes,
     Solid,
+    Vec,
+    apply,
     box,
+    compose,
 )
 from lego_creator.insertion import Side
-from lego_creator.ldraw import parse
+from lego_creator.ldraw import INHERIT_COLOR, parse
 from lego_creator.placement import Joint, Refusal, join_note, num, off_grid, place, type1
 from lego_creator.raster import Contact, sweep
 
@@ -428,6 +436,87 @@ def sweep_report(text: str, labels: list[str], side: str) -> list[Contact]:
     return sweep(moving, [p for p in ps if p not in moving], towards.axis, towards.sign)
 
 
+@dataclass(frozen=True)
+class Flat:
+    """A library part in the main model's axes."""
+
+    name: str
+    color: int
+    pos: Vec
+    rot: Matrix
+
+    @property
+    def line(self) -> str:
+        return _type1(str(self.color), self.pos, np.array(self.rot), self.name)
+
+
+def _flat(text: str) -> list[Flat]:
+    doc = parse(text)
+    out = []
+
+    def walk(sub: str, color: int, rot: Matrix, pos: Vec) -> None:
+        for ref in doc.models[sub].refs:
+            own = color if ref.color == INHERIT_COLOR else ref.color
+            m = compose(rot, (ref.matrix[:3], ref.matrix[3:6], ref.matrix[6:]))
+            at = apply(rot, pos, ref.pos)
+            if ref.name in doc.models:
+                walk(ref.name, own, m, at)
+            else:
+                out.append(Flat(ref.name, own, at, m))
+
+    walk(doc.main.name, INHERIT_COLOR, IDENTITY, (0.0, 0.0, 0.0))
+    return out
+
+
+ALIKE = 1.0  # LDU; the number on the angle connector 32013 and the corners of its axle hole are up to 0.8 off
+
+
+def _alike(name: str, turn: np.ndarray) -> bool:
+    """Whether a part looks the same after a turn or a mirroring that puts its axes on each other: every vertex
+    lands within ALIKE of its faces."""
+    if not np.allclose(turn, np.round(turn), atol=1e-3):
+        return False
+    turn = np.round(turn)
+    if (turn == np.eye(3)).all():
+        return True
+    points, faces = SHAPES.points_array(name), SHAPES.triangles_array(name)
+    if not len(points):
+        return False
+    boxes = np.stack([faces.min(axis=1), faces.max(axis=1)], axis=1)
+
+    def on_a_face(point: np.ndarray) -> bool:
+        near = faces[(_apart(np.array([point, point]), boxes) <= ALIKE).all(axis=1)]
+        return len(near) > 0 and _face_gap(np.array([point] * 3), near)[0] <= ALIKE
+
+    moved = np.unique(points, axis=0) @ turn.T
+    return all(map(on_a_face, moved[cKDTree(points).query(moved)[0] > ALIKE]))
+
+
+def diff_report(text: str, other: str) -> tuple[list[str], list[str], int]:
+    """The type 1 lines, in main axes, of the parts only the first model has and of those only the other has, and
+    how many both have: the same part and colour, within 0.01 LDU, and turned alike or so that the part looks
+    the same."""
+    left: dict[tuple[str, int], list[Flat]] = {}
+    for p in _flat(other):
+        left.setdefault((p.name, p.color), []).append(p)
+    gone, unchanged = [], 0
+    for p in _flat(text):
+        there = left.get((p.name, p.color), [])
+        same = next((q for q in there if math.dist(p.pos, q.pos) <= 0.01
+                     and _alike(p.name, np.array(p.rot).T @ np.array(q.rot))), None)
+        if same is None:
+            gone.append(p.line)
+        else:
+            there.remove(same)
+            unchanged += 1
+    return gone, [p.line for parts in left.values() for p in parts], unchanged
+
+
+def _type1(color: str, pos: Sequence[float], rot: np.ndarray, name: str) -> str:
+    values = (f"{v:.6f}".rstrip("0").rstrip(".") for v in [*pos, *rot.ravel()])
+    return f"1 {color} {' '.join('0' if v == '-0' else v for v in values)} {name}"
+
+
 def cmd_gap(target: str, *labels: str) -> None:
     text = model_text(target)
     for label in labels:
@@ -447,6 +536,15 @@ def cmd_sweep(target: str, *args: str) -> None:
         print(f"{args[i + 1]}  nothing in the way")
 
 
+def cmd_diff(target: str, other: str) -> None:
+    gone, new, unchanged = diff_report(model_text(target), model_text(other))
+    for what, lines in (("gone", gone), ("new ", new)):
+        for line in lines:
+            print(f"{what}  {line}")
+    print(f"{unchanged} unchanged, {len(gone)} gone, {len(new)} new")
+    sys.exit(1 if gone or new else 0)
+
+
 def cmd_clearance(target: str, *region: str) -> None:
     parts = clearance.placed(parse(model_text(target)), SHAPES)
     try:
@@ -460,7 +558,7 @@ if __name__ == "__main__":
     commands = {"bbox": lambda a: cmd_bbox(a), "holes": lambda a: cmd_holes(*a), "slice": lambda a: cmd_slice(*a),
                 "line": lambda a: cmd_line(*a), "where": lambda a: cmd_where(*a),
                 "profile": lambda a: cmd_profile(*a), "place": cmd_place, "clearance": lambda a: cmd_clearance(*a),
-                "gap": lambda a: cmd_gap(*a), "sweep": lambda a: cmd_sweep(*a)}
+                "gap": lambda a: cmd_gap(*a), "sweep": lambda a: cmd_sweep(*a), "diff": lambda a: cmd_diff(*a)}
     if len(sys.argv) < 3 or sys.argv[1] not in commands:
         sys.exit(__doc__)
     commands[sys.argv[1]](sys.argv[2:])

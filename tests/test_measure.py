@@ -185,10 +185,31 @@ def test_sweep_finds_the_stop_axle_that_cannot_go_in_from_outside():
     assert [c.label for c in rows[:2]] == ["55013#79", "40490#75"] and 98 <= rows[1].travel <= 101
 
 
+def test_diff_finds_a_restructured_model_the_same():
+    flat = model([f"4 40 0 20 {I} 32523.dat", f"0 40 -20 20 {UP} 3705.dat", f"7 0 0 0 {I} 32316.dat"])
+    # The first two in a sub-assembly turned half round, the axle end for end, and the beam's colour from the line.
+    half = "-1 0 0 0 1 0 0 0 -1"
+    sub = f"0 FILE sub.ldr\n1 16 0 0 0 {I} 32523.dat\n1 0 0 -20 0 0 1 0 1 0 0 0 0 -1 3705.dat\n0 NOFILE\n"
+    assert measure.diff_report(flat, model([f"7 0 0 0 {I} 32316.dat"], [f"4 40 0 20 {half} sub.ldr"], extra=sub)) == (
+        [], [], 3)
+
+
+@pytest.mark.parametrize("line", [
+    pytest.param(f"4 0 0 20 {I} 32523.dat", id="a stud off"), pytest.param(f"1 0 0 0 {I} 32523.dat", id="another colour"),
+    pytest.param(f"4 0 0 0 {UP} 32523.dat", id="turned"),
+    pytest.param("4 0 0 0 0.99985 0 0.01745 0 1 0 -0.01745 0 0.99985 32523.dat", id="a degree off"),
+])
+def test_diff_names_a_part_that_changed(line):
+    base = f"7 0 80 0 {I} 32316.dat"
+    gone, new, unchanged = measure.diff_report(model([base, f"4 0 0 0 {I} 32523.dat"]), model([base, line]))
+    assert gone == [f"1 4 0 0 0 {I} 32523.dat"] and new == [f"1 {line}"] and unchanged == 1
+
+
 @pytest.mark.parametrize("args", [["bbox", "3001", "54675"], ["holes", "54675"], ["slice", "54675", "Z", "60", "150"],
                                   ["profile", "57519"], ["clearance", "tank-1"], ["clearance", "tank-1", "between"],
                                   ["line", "tank-1", "0", "0", "0", "Y"], ["where", "tank-1", "54675#6", "32524#0"],
                                   ["gap", "tank-1", "54675#6"], ["sweep", "tank-1", "track.ldr#53/", "--dir", "-X"],
+                                  ["diff", "tank-1", "tank-1"],
                                   ["place", "tank-1", "54675", "--hole", "31", "--to", "32524#0:0", "--flush", "-"]])
 def test_every_command_runs_from_the_command_line(args):
     run = subprocess.run([sys.executable, str(ROOT / "scripts" / "ldraw_measure.py"), *args],
