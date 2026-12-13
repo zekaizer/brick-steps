@@ -32,7 +32,7 @@ The Z extents above include the cable. Bare variants without a cable (`54675`, `
 
 Body: X -50..50, Y -30..30, Z -30..150. The output boss is the only part that reaches Y -50; it is a disc of radius 29 around (x 0, z 0).
 
-- Output: axle hole along **Y** through (0, ·, 0), open at Y -50 and Y 30. Four pin holes on the rotating face at (±20, -50, 0) and (0, -50, ±20).
+- Output: axle hole along **Y** through (0, ·, 0), open at Y -50 and Y 30. It is not a through hole: a narrower tube closes it 20 behind each opening, so an axle goes 20 deep and no further (measured on the output's side of a real motor on 2026-12-13: one bush's length). Four pin holes on the rotating face at (±20, -50, 0) and (0, -50, ±20).
 - Through holes along Y (Y -30..30) at x ±40, z 0, 80, 120. The LDraw part draws each as two one-sided holes (`connhol3`), bores 18 deep from each face (Y -30..-12 and 12..30), so `holes` and `place` see two joints per line; whether the real motor is open between them is not in the part file.
 - Holes along X on both side faces (x ±50) at y ±20, z -20, 20, 100, 140, each a one-sided bore 18 deep (X -50..-32, 32..50).
 - Holes along Z on the end faces at (±40, 0, -30) and (±40, 0, 150).
@@ -42,7 +42,7 @@ Body: X -50..50, Y -30..30, Z -30..150. The output boss is the only part that re
 
 Body: X -30..30, Y -30..30, Z -29..150; the output boss (radius 29) reaches Y -50.
 
-- Output: axle hole along **Y** through (0, ·, 0), open at Y -50 and Y 30. Four pin holes on the rotating face at (±20, -50, 0) and (0, -50, ±20), the same square as a 3 x 3 connector or a 28-tooth gear.
+- Output: axle hole along **Y** through (0, ·, 0), open at Y -50 and Y 30, closed 20 behind each opening as in the large motor: the part uses the same subfile, and the real medium motor is not measured ([unmeasured.md](unmeasured.md)). Four pin holes on the rotating face at (±20, -50, 0) and (0, -50, ±20), the same square as a 3 x 3 connector or a 28-tooth gear.
 - Holes along X on both side faces (x ±30) at y ±20, z -20, 20 and 140. Holes along Z on the rear end at (±20, 0, 150). The cable leaves the housing at (0, 0, 150).
 - Standing with the output up (identity), it is 80 tall with the boss and 180 long on Z.
 
@@ -105,7 +105,7 @@ Do not use these aliases: `54696c01` (moved to 54696p01c01) and `u9393c01` (move
 
 A gear of 20 teeth meshes with the turntable's 60 at 100 LDU from its centre (module 1).
 
-Large motor `54675` lying on its side (`0 ±1 0 ±1 0 0 0 0 -1`, output along X at (y, z)): its side-face holes become vertical holes in the top and bottom faces at x ± 20 from the motor's middle and z + 20, z - 20, z - 100, z - 140, so it pins straight down into a frame. Medium motor `54696p01` standing output up: its back face (local y 30) has pin holes at (0, -20), (±20, 0), (0, 140) and the axle hole; the drive hub runs through the whole motor (local y -50..30), so an axle pushed into the back face turns with the output.
+Large motor `54675` lying on its side (`0 ±1 0 ±1 0 0 0 0 -1`, output along X at (y, z)): its side-face holes become vertical holes in the top and bottom faces at x ± 20 from the motor's middle and z + 20, z - 20, z - 100, z - 140, so it pins straight down into a frame. Medium motor `54696p01` standing output up: its back face (local y 30) has pin holes at (0, -20), (±20, 0), (0, 140) and the axle hole; the drive hub has an axle hole at both ends (local y -50..-30 and 10..30) with a wall between them, so an axle pushed 20 into the back face turns with the output, and none goes through the motor.
 
 Two 12-tooth double bevel gears `32270` (radius 17, 20 thick) on axles that cross at a right angle: draw each gear's centre 20 LDU from the crossing point, so the tooth rims overlap 7 x 7. Computed from the outlines for plane 1, not checked on a build. By the same sum a 20-tooth gear pairs with another at 30 each, and a 12 with a 20 at 30 and 20. In general each gear's centre sits 1.25 · T_other + 5 from the crossing point (T_other: the other gear's teeth); `lc check SLUG --only gears` checks crossed pairs with this rule.
 

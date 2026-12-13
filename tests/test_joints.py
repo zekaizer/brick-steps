@@ -64,6 +64,9 @@ def test_every_pin_has_its_lengths_and_every_gear_turns_on_an_axle():
 BEAMS = [f"0 0 0 0 {I} 32316.dat", f"0 0 -20 0 {I} 32316.dat"]
 
 
+ALONG_X = "0 0 1 0 1 0 -1 0 0"  # local Z along X: bushes and connectors on an axle that lies along X
+
+
 def pin(z):
     return f"0 0 -10 {z} {UP} 61332.dat"
 
@@ -199,6 +202,46 @@ def test_a_pin_joint_knows_where_along_its_line_it_is_engaged():
     # The 2L pin spans y -30..10; the lower beam spans y -10..10, the upper one y -30..-10.
     found, _ = joints.find_joints(joints.load(model(*BEAMS, pin(20)), SHAPES))
     assert sorted((j.b, j.span) for j in found) == [("32316#0", (-10.0, 10.0)), ("32316#1", (-30.0, -10.0))]
+
+
+@pytest.mark.parametrize("reach, blocked", [(0, False), (1.5, False), (10, True), (20, True)])
+def test_an_axle_cannot_pass_the_wall_inside_an_axle_connector(reach, blocked):
+    # 59443 is 40 long with a wall in the middle (x 0); the 3L axle's end, drawn 0.5 short, lies `reach` past it.
+    text = model(f"15 0 0 0 {ALONG_X} 59443.dat", f"14 {29.5 - reach} 0 0 {I} 4519.dat")
+    expected = [("blocked-hole", "4519#1", "59443#0", f"{reach:.1f} LDU past the wall")] if blocked else []
+    assert kinds(joint_report(text), "blocked-hole") == expected
+
+
+def test_an_axle_passes_bushes_beams_and_wheels():
+    text = model(f"14 0 0 0 {I} 44294.dat", f"71 0 0 0 {ALONG_X} 3713.dat", f"14 15 0 0 {ALONG_X} 32123b.dat",
+                 f"0 30 0 0 {UP} 32316.dat", f"0 -20 0 0 {ALONG_X} 57519.dat")
+    assert kinds(joint_report(text), "blocked-hole") == []
+
+
+@pytest.mark.parametrize("depth, blocked", [(20, False), (30, True)])
+@pytest.mark.parametrize("motor", ["54675", "54696p01"])
+def test_an_axle_goes_one_module_into_a_motors_output(motor, depth, blocked):
+    # The output's face is at y -50; its axle hole narrows 20 LDU behind it, as measured on a large motor.
+    report = joint_report(model(f"322 0 0 0 {I} {motor}.dat", f"14 0 {-50 + depth - 69.5} 0 {UP} 44294.dat"))
+    assert [w[1:] for w in kinds(report, "blocked-hole")] == (
+        [("44294#1", f"{motor}#0", "10.0 LDU past the wall")] if blocked else [])
+
+
+@pytest.mark.parametrize("host, shaft", [
+    ("45601c01.dat", f"60 -30 -80 {I} 6558.dat"),  # a hole open at one end
+    ("39793.dat", f"20 0 20 {I} 6558.dat"),
+    ("54675.dat", f"-20 -40 0 {UP} 6558.dat"),  # a pin hole in the output's face
+    ("87408.dat", f"0 0 20 {UP} 3705.dat"),  # an axle hole whose end is half closed
+    ("39369.dat", f"70 0 80 {I} 3705.dat"),  # closed by the round wall of a crossing hole
+])
+def test_a_pin_or_axle_cannot_pass_the_end_of_a_hole(host, shaft):
+    assert len(kinds(joint_report(model(f"0 0 0 0 {I} {host}", f"0 {shaft}")), "blocked-hole")) == 1
+
+
+def test_a_cross_shaped_opening_is_no_wall_however_the_axle_is_rolled():
+    rolled = "1 0 0 0 0.6 -0.8 0 0.8 0.6"
+    text = model(f"14 0 0 0 {rolled} 44294.dat", f"71 0 0 0 {ALONG_X} 3713.dat", f"0 -30 0 0 {UP} 43857.dat")
+    assert kinds(joint_report(text), "blocked-hole") == []
 
 
 @pytest.mark.parametrize("off, joined", [(0, True), (1.0, True), (1.1, False)])

@@ -356,6 +356,23 @@ class Solid:
             self.name, c, lj, lk, radius))
         return sorted((min(a, b), max(a, b)) for a, b in mapped)
 
+    def walls(self, i: int, pj: float, pk: float, radius: float) -> list[float]:
+        """Where along axis i faces close an eighth or more of the circle of `radius` around the line through
+        (pj, pk), ascending; faces within 1 LDU of each other are one place, their middle. What stands between the
+        arms of a cross-shaped opening is narrower, however it is turned, and is no wall."""
+        j, k = [x for x in range(3) if x != i]
+        lo, hi = self.triangle_bounds
+        near = ((lo[:, j] <= pj + radius) & (pj - radius <= hi[:, j]) & (lo[:, k] <= pk + radius)
+                & (pk - radius <= hi[:, k]))
+        tris = self.triangles_array[near]
+        rings = []
+        for n in range(8):
+            angle = 0.2 + n * math.pi / 4  # off the axes, where faces meet
+            rings.append(_crossings(tris, i, j, k, pj + radius * math.cos(angle), pk + radius * math.sin(angle)))
+        closed = sorted(at for n in range(8) for at in rings[n].tolist()
+                        if any((np.abs(rings[(n + side) % 8] - at) < 1).any() for side in (-1, 1)))
+        return [(a + b) / 2 for a, b in _merge((at, at) for at in closed)]
+
 
 def _near(p: Vec, a: Vec, b: Vec, within: float = 0.5) -> bool:
     """Whether p is within `within` of the segment from a to b."""

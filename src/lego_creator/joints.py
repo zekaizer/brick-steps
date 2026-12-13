@@ -47,6 +47,7 @@ FITS = {("61254", "56903"): (FIT, 2), ("2815", "4185a"): (FIT, 2), ("18938", "18
 OUTPUT_RADIUS, BOSS_BELOW = 21.0, -30.0
 TOUCH = 2.0  # a pin or axle that reaches no further than this into a part only touches it
 ON_LINE = 1.0  # how far a hole may be from a pin's line
+WITHIN = 4.0  # a wall this far from a pin's or axle's line stops it; both reach 6 out
 MESH_TOLERANCE = 1.0  # LDU between gear centres and the book distance
 Omega = tuple[Fraction, Vec]  # turns per motor turn, signed, about a unit direction
 
@@ -469,9 +470,25 @@ def _main(model: Model, s: Structure) -> int:
     return max(s.members, key=lambda g: (g not in s.connector_only, len(s.members[g])))
 
 
+def _blocked_holes(model: Model, s: Structure) -> list[tuple[str, ...]]:
+    """("blocked-hole", pin or axle, part, detail) for each that goes on past a wall of a part it is joined to."""
+    out: list[tuple[str, ...]] = []
+    pairs = dict.fromkeys((jt.a, jt.b.removesuffix(":output")) for jt in s.joints if jt.span is not None)
+    for a, b in pairs:
+        p = model.parts[a]
+        i = p.axis(0)
+        j, k = [x for x in range(3) if x != i]
+        lo, hi = p.ends(i)
+        past = max((min(at - lo, hi - at) for at in model.parts[b].walls(i, p.pos[j], p.pos[k], WITHIN)), default=0.0)
+        if past > TOUCH:
+            out.append(("blocked-hole", a, b, f"{past:.1f} LDU past the wall"))
+    return out
+
+
 def joint_report(model: Model, s: Structure) -> list[tuple[str, ...]]:
     """("floating", parts) for groups joined to nothing that leads to the hub (or the largest group);
-    ("pin-in-axle-hole", pin, part); ("not-checked", reason, labels); then ("summary", text). Which groups can
+    ("pin-in-axle-hole", pin, part); ("blocked-hole", pin or axle, part, detail) for one drawn through a wall inside
+    a part; ("not-checked", reason, labels); then ("summary", text). Which groups can
     move against each other is the mechanisms check's (`structure`)."""
     out: list[tuple[str, ...]] = []
     main = _main(model, s)
@@ -495,6 +512,7 @@ def joint_report(model: Model, s: Structure) -> list[tuple[str, ...]]:
     for jt in s.joints:
         if jt.kind == PIN_IN_AXLE:
             out.append((PIN_IN_AXLE, jt.a, jt.b))
+    out += _blocked_holes(model, s)
     reasons: dict[str, list[str]] = defaultdict(list)
     for label, why in s.skipped:
         reasons[why].append(label)
