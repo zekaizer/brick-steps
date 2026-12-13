@@ -5,6 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from .geometry import HOOKED_BANDS
 from .ldraw import Document, Library, Submodel, part_id, step_groups
 
 
@@ -52,7 +53,8 @@ def _items(doc: Document, refs: list) -> list[StepItem]:
     counts: dict[tuple[str, int, bool], int] = {}
     for ref in refs:
         is_sub = ref.name in doc.models
-        key = (ref.name if is_sub else part_id(ref.name), ref.color, is_sub)
+        part = part_id(ref.name)
+        key = (ref.name if is_sub else HOOKED_BANDS.get(part, part), ref.color, is_sub)
         counts[key] = counts.get(key, 0) + 1
     return [StepItem(part, color, qty, is_sub) for (part, color, is_sub), qty in counts.items()]
 
