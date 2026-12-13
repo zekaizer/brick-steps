@@ -58,7 +58,11 @@ def test_templates_resolve_without_errors(path):
 # Defects a model is known to have and that wait for a fix: slug -> (why it waits, {finding key: count}), each key
 # as `lc check` prints it after "not accepted". A waiver changes this test only - `lc check` still exits 1 for the
 # model, and it is not done (CLAUDE.md). An error cannot be waived.
-WAIVED: dict[str, tuple[str, dict[str, int]]] = {}
+WAIVED: dict[str, tuple[str, dict[str, int]]] = {
+    "plane-1": ("The `visible` check came after version 8: the tail frame and both pins it goes onto are out of sight in "
+                "main.ldr step 42. Reordering the tail's steps is a revision of the model, so it waits for one.",
+                {"visible/hidden main.ldr 64179": 1}),
+}
 
 
 @pytest.mark.parametrize("slug", sorted(p.parent.name for p in (ROOT / "models").glob("*/model.mpd")))

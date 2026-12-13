@@ -11,27 +11,61 @@ lego_creator.geometry; the model checks are `uv run lc check SLUG`.
                                                               over the region, and its height above the floor
     uv run python scripts/ldraw_measure.py line SLUG X Y Z AXIS   holes on that line as LABEL:J with their spans, pins on it
     uv run python scripts/ldraw_measure.py where SLUG LABEL...    model position and box of parts a report named
+    uv run python scripts/ldraw_measure.py gap SLUG LABEL...      parts within 20 LDU of a part, nearest first, by the
+                                                              exact distance between the drawn faces, and the point
+                                                              of it that is nearest; 0 where they touch or are joined
+    uv run python scripts/ldraw_measure.py sweep SLUG LABEL... --dir +X|-X|+Y|-Y|+Z|-Z   how far these parts go together
+                                                              along an axis of the main model before each part in
+                                                              their way, and how much of it is; LABEL/ is a whole
+                                                              sub-assembly
+    uv run python scripts/ldraw_measure.py diff SLUG SLUG2        parts only one of two models has, in main axes; exit 0
+                                                              when they have the same parts in the same places
+    uv run python scripts/ldraw_measure.py reframe --at X Y Z --rot NAME [--mirror] < LINES   type 1 lines of a parent
+                                                              as a submodel placed there holds them, mirrored across
+                                                              the parent's X = 0 first; its own line on stderr
     uv run python scripts/ldraw_measure.py place SLUG PART [--hole I] (--to LABEL:J | --at X Y Z --axis A [--in SUB])
             [--along D | --flush +|- | --face +|-] [--rot NAME] [--color C]
                                                               type 1 lines that put joint I on joint J's line
 
 Parts are looked up in ldraw/ and custom/. SLUG may also be a path to an .mpd file. Labels are the ones `lc check`
 reports print. `clearance` without a region is the `lc check` clearance report; `between` is the region between
-the GROUND submodels left and right of x 0.
+the GROUND submodels left and right of x 0. `sweep` has every other part of the finished model in place, and samples
+along lines 1 LDU apart: faces along the movement stop nothing, so an axle slides out of its hole, but the lip on a
+pin's end meets the edge of its own hole (12 to 22 square LDU). `reframe` changes type 1 lines only: the axes in a
+`0 !LC` line stay the parent's.
 """
 from __future__ import annotations
 
+import argparse
 import functools
 import math
 import sys
+from collections.abc import Sequence
+from dataclasses import dataclass
 from pathlib import Path
 
+import numpy as np
+from scipy.spatial import cKDTree
+
 from lego_creator import clearance, placement
-from lego_creator.assembly import blocks, placements
+from lego_creator.assembly import Placed, blocks, placements
 from lego_creator.check import clearance_report
-from lego_creator.geometry import BUSHES, CONNECTORS, Matrix, Shapes, box
-from lego_creator.ldraw import parse
-from lego_creator.placement import Joint, Refusal, join_note, off_grid, place, type1
+from lego_creator.geometry import (
+    BUSHES,
+    CONNECTORS,
+    IDENTITY,
+    Matrix,
+    Shapes,
+    Solid,
+    Vec,
+    apply,
+    box,
+    compose,
+)
+from lego_creator.insertion import Side
+from lego_creator.ldraw import INHERIT_COLOR, parse
+from lego_creator.placement import ROTATIONS, Joint, Refusal, join_note, num, off_grid, place, type1
+from lego_creator.raster import Contact, sweep
 
 ROOT = Path(__file__).resolve().parents[1]
 ROOTS = (ROOT / "ldraw", ROOT / "custom")
@@ -212,7 +246,6 @@ def place_report(text: str, part: str, *, hole: int | None = None, to: str | Non
 
 
 def cmd_place(args: list[str]) -> None:
-    import argparse
     ap = argparse.ArgumentParser(prog="ldraw_measure.py place")
     ap.add_argument("slug")
     ap.add_argument("part")
@@ -272,6 +305,294 @@ def cmd_where(target: str, *labels: str) -> None:
         print(f"{label}  at {at[0]:.0f} {at[1]:.0f} {at[2]:.0f}  box {span}")
 
 
+GAP_REACH = 20.0  # LDU, one module
+
+
+def gap_report(text: str, label: str) -> list[tuple[float, str, tuple[float, float, float]]]:
+    """(distance, label, the nearest point on the labelled part) of every part within GAP_REACH of a part, or of
+    the nearest one when there is none, nearest first. The distance is exact between the faces as they are drawn,
+    where an arc is a row of flat sides; faces that touch or cross are at 0."""
+    ps = _shaped(text)
+    part = _labelled(ps, [label])[0]
+    found: list[tuple[float, str, tuple[float, float, float]]] = []
+    boxes = [(float(np.linalg.norm(_apart(np.array(part.box), np.array(p.box)))), p) for p in ps if p is not part]
+    for apart, p in sorted(boxes, key=lambda b: b[0]):
+        if apart > max(GAP_REACH, min((d for d, _, _ in found), default=math.inf)):
+            break
+        found.append(_surface_gap(part, p))
+    found.sort()
+    return [row for row in found if row[0] <= GAP_REACH] or found[:1]
+
+
+def _shaped(text: str) -> list[Placed]:
+    """The model's parts with geometry; names the others on stderr."""
+    ps = placements(text, SHAPES)
+    if without := sorted({p.part for p in ps if not p.shaped}):
+        print(f"no geometry, left out: {' '.join(without)}", file=sys.stderr)
+    return [p for p in ps if p.shaped]
+
+
+def _apart(a: np.ndarray, b: np.ndarray) -> np.ndarray:
+    """Along each axis, the room between boxes (..., low and high corner, 3)."""
+    return np.maximum(np.maximum(a[..., 0, :] - b[..., 1, :], b[..., 0, :] - a[..., 1, :]), 0)
+
+
+def _surface_gap(a: Solid, b: Solid) -> tuple[float, str, tuple[float, float, float]]:
+    """(distance, b's label, point on a) where the faces of two parts come nearest."""
+    ours, theirs = a.triangles_array, b.triangles_array
+    best, at = cKDTree(b.points_array).query(a.points_array)
+    i = int(np.argmin(best))
+    least, point = float(best[i]), a.points_array[i]
+    # Only faces whose boxes are nearer than two corners are can be nearer still.
+    boxes_a, boxes_b = np.stack(a.triangle_bounds, axis=1), np.stack(b.triangle_bounds, axis=1)
+    ours = ours[np.linalg.norm(_apart(boxes_a, np.array(b.box)), axis=1) < least]
+    theirs = theirs[np.linalg.norm(_apart(boxes_b, np.array(a.box)), axis=1) < least]
+    boxes_b = np.stack([theirs.min(axis=1), theirs.max(axis=1)], axis=1)
+    for face in ours:
+        near = theirs[np.linalg.norm(_apart(np.array([face.min(axis=0), face.max(axis=0)]), boxes_b), axis=1) < least]
+        if len(near):
+            d, where = _face_gap(face, near)
+            if d < least:
+                least, point = d, where
+    return least, b.label, tuple(point.tolist())
+
+
+def _face_gap(face: np.ndarray, others: np.ndarray) -> tuple[float, np.ndarray]:
+    """(distance, point on `face`) from a triangle to the nearest of others, shape (n, 3, 3). Two triangles are
+    nearest at two edges, at a corner of one over the other, or where an edge of one goes through the other."""
+    found = []
+    for i, j in np.ndindex(3, 3):
+        p, q = _edges_nearest(face[i], face[(i + 1) % 3], others[:, j], others[:, (j + 1) % 3])
+        found.append((np.linalg.norm(p - q, axis=1), p))
+    faces = np.broadcast_to(face, others.shape)
+    for i in range(3):
+        corner, foot = faces[:, i], _foot(faces[:, i], others)
+        found.append((np.linalg.norm(corner - foot, axis=1), corner))
+        foot = _foot(others[:, i], faces)
+        found.append((np.linalg.norm(others[:, i] - foot, axis=1), foot))
+        for at in (_through(faces[:, i], faces[:, (i + 1) % 3], others),
+                   _through(others[:, i], others[:, (i + 1) % 3], faces)):
+            found.append((at[:, 0] * 0, at))
+    gaps = np.stack([d for d, _ in found])
+    kind, n = np.unravel_index(np.nanargmin(gaps), gaps.shape)
+    return float(gaps[kind, n]), found[kind][1][n]
+
+
+def _dot(a: np.ndarray, b: np.ndarray) -> np.ndarray:
+    return (a * b).sum(axis=-1)
+
+
+def _edges_nearest(p0: np.ndarray, p1: np.ndarray, q0: np.ndarray, q1: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    """The nearest points of an edge p0 p1 and each of n edges q0 q1."""
+    u, v, w = p1 - p0, q1 - q0, p0 - q0
+    uu, vv, uv, uw, vw = _dot(u, u), _dot(v, v), _dot(u, v), _dot(u, w), _dot(v, w)
+    across = uu * vv - uv * uv
+    s = np.where(across > 1e-9, np.clip(np.divide(uv * vw - uw * vv, across, where=across > 1e-9,
+                                                  out=np.zeros_like(across)), 0, 1), 0)
+    t = np.clip(np.divide(uv * s + vw, vv, where=vv > 0, out=np.zeros_like(vv)), 0, 1)
+    s = np.clip((t * uv - uw) / uu, 0, 1) if uu > 0 else s
+    return p0 + s[:, None] * u, q0 + t[:, None] * v
+
+
+def _inside(at: np.ndarray, faces: np.ndarray) -> np.ndarray:
+    """Points in the planes of n triangles, each kept where it is inside its triangle, else nan."""
+    ab, ac, ap = faces[:, 1] - faces[:, 0], faces[:, 2] - faces[:, 0], at - faces[:, 0]
+    bb, cc, bc, pb, pc = _dot(ab, ab), _dot(ac, ac), _dot(ab, ac), _dot(ap, ab), _dot(ap, ac)
+    with np.errstate(divide="ignore", invalid="ignore"):
+        s, t = np.array([cc * pb - bc * pc, bb * pc - bc * pb]) / (bb * cc - bc * bc)
+        return np.where(((s >= 0) & (t >= 0) & (s + t <= 1))[:, None], at, np.nan)
+
+
+def _foot(points: np.ndarray, faces: np.ndarray) -> np.ndarray:
+    """Where the perpendicular from each point meets its triangle; nan where it passes beside it."""
+    n = np.cross(faces[:, 1] - faces[:, 0], faces[:, 2] - faces[:, 0])
+    with np.errstate(divide="ignore", invalid="ignore"):
+        return _inside(points - (_dot(points - faces[:, 0], n) / _dot(n, n))[:, None] * n, faces)
+
+
+def _through(start: np.ndarray, end: np.ndarray, faces: np.ndarray) -> np.ndarray:
+    """Where each edge goes through its triangle; nan where it does not."""
+    n = np.cross(faces[:, 1] - faces[:, 0], faces[:, 2] - faces[:, 0])
+    with np.errstate(divide="ignore", invalid="ignore"):
+        along = _dot(faces[:, 0] - start, n) / _dot(end - start, n)
+        along = np.where((along >= 0) & (along <= 1), along, np.nan)
+        return _inside(start + along[:, None] * (end - start), faces)
+
+
+def _labelled(ps: list[Placed], labels: list[str]) -> list[Placed]:
+    """The parts a report labelled so; a label that ends in "/" is a whole sub-assembly."""
+    out = []
+    for label in labels:
+        named = [p for p in ps if (p.label.startswith(label) if label.endswith("/") else p.label == label)]
+        if not named:
+            raise SystemExit(f"no part labelled {label}")
+        out += named
+    return out
+
+
+def sweep_report(text: str, labels: list[str], side: str) -> list[Contact]:
+    """What the labelled parts meet when they move together towards `side` ("+X" .. "-Z") of the main model."""
+    ps = _shaped(text)
+    moving = _labelled(ps, labels)
+    towards = Side.parse(side)
+    if towards is None:
+        raise SystemExit(f"--dir is one of +X -X +Y -Y +Z -Z, not {side}")
+    return sweep(moving, [p for p in ps if p not in moving], towards.axis, towards.sign)
+
+
+@dataclass(frozen=True)
+class Flat:
+    """A library part in the main model's axes."""
+
+    name: str
+    color: int
+    pos: Vec
+    rot: Matrix
+
+    @property
+    def line(self) -> str:
+        return _type1(str(self.color), self.pos, np.array(self.rot), self.name)
+
+
+def _flat(text: str) -> list[Flat]:
+    doc = parse(text)
+    out = []
+
+    def walk(sub: str, color: int, rot: Matrix, pos: Vec) -> None:
+        for ref in doc.models[sub].refs:
+            own = color if ref.color == INHERIT_COLOR else ref.color
+            m = compose(rot, (ref.matrix[:3], ref.matrix[3:6], ref.matrix[6:]))
+            at = apply(rot, pos, ref.pos)
+            if ref.name in doc.models:
+                walk(ref.name, own, m, at)
+            else:
+                out.append(Flat(ref.name, own, at, m))
+
+    walk(doc.main.name, INHERIT_COLOR, IDENTITY, (0.0, 0.0, 0.0))
+    return out
+
+
+ALIKE = 1.0  # LDU; the number on the angle connector 32013 and the corners of its axle hole are up to 0.8 off
+
+
+def _alike(name: str, turn: np.ndarray) -> bool:
+    """Whether a part looks the same after a turn or a mirroring that puts its axes on each other: every vertex
+    lands within ALIKE of its faces."""
+    if not np.allclose(turn, np.round(turn), atol=1e-3):
+        return False
+    turn = np.round(turn)
+    if (turn == np.eye(3)).all():
+        return True
+    points, faces = SHAPES.points_array(name), SHAPES.triangles_array(name)
+    if not len(points):
+        return False
+    boxes = np.stack([faces.min(axis=1), faces.max(axis=1)], axis=1)
+
+    def on_a_face(point: np.ndarray) -> bool:
+        near = faces[(_apart(np.array([point, point]), boxes) <= ALIKE).all(axis=1)]
+        return len(near) > 0 and _face_gap(np.array([point] * 3), near)[0] <= ALIKE
+
+    moved = np.unique(points, axis=0) @ turn.T
+    return all(map(on_a_face, moved[cKDTree(points).query(moved)[0] > ALIKE]))
+
+
+def diff_report(text: str, other: str) -> tuple[list[str], list[str], int]:
+    """The type 1 lines, in main axes, of the parts only the first model has and of those only the other has, and
+    how many both have: the same part and colour, within 0.01 LDU, and turned alike or so that the part looks
+    the same."""
+    left: dict[tuple[str, int], list[Flat]] = {}
+    for p in _flat(other):
+        left.setdefault((p.name, p.color), []).append(p)
+    gone, unchanged = [], 0
+    for p in _flat(text):
+        there = left.get((p.name, p.color), [])
+        same = next((q for q in there if math.dist(p.pos, q.pos) <= 0.01
+                     and _alike(p.name, np.array(p.rot).T @ np.array(q.rot))), None)
+        if same is None:
+            gone.append(p.line)
+        else:
+            there.remove(same)
+            unchanged += 1
+    return gone, [p.line for parts in left.values() for p in parts], unchanged
+
+
+def _type1(color: str, pos: Sequence[float], rot: np.ndarray, name: str) -> str:
+    values = (f"{v:.6f}".rstrip("0").rstrip(".") for v in [*pos, *rot.ravel()])
+    return f"1 {color} {' '.join('0' if v == '-0' else v for v in values)} {name}"
+
+
+def reframe(lines: list[str], at: Vec, rot: str, mirror: bool = False) -> list[str]:
+    """Type 1 lines of a parent as the submodel placed at `at` with the table's rotation `rot` holds them; any other
+    line as it is.
+
+    `mirror` takes each part across the parent's X = 0 first. A mirrored matrix is no rotation, so the part is also
+    mirrored in itself, which needs one of its three local planes to be a symmetry plane.
+    """
+    if rot not in ROTATIONS:
+        raise Refusal(f"no rotation {rot!r} in the ldraw-spike tables: {', '.join(ROTATIONS)}")
+    frame = np.array(ROTATIONS[rot], dtype=float)
+    out = []
+    for line in lines:
+        t = line.split(None, 14)
+        if len(t) != 15 or t[0] != "1":
+            out.append(line)
+            continue
+        v = np.array([float(x) for x in t[2:14]])
+        pos, m, name = v[:3], v[3:].reshape(3, 3), t[14].strip()
+        if mirror:
+            planes = [np.diag([-1.0 if c == k else 1.0 for c in range(3)]) for k in range(3)]
+            own = next((p for p in planes if _alike(name, p)), None)
+            if own is None:
+                raise Refusal(f"{name} has no symmetry plane among its own axes, so its mirror image is another part"
+                              if SHAPES.find(name) else f"{name} is no library part: mirror the lines inside it")
+            across = planes[0]
+            pos, m = across @ pos, across @ m @ own
+        out.append(_type1(t[1], frame.T @ (pos - at), frame.T @ m, name))
+    return out
+
+
+def cmd_gap(target: str, *labels: str) -> None:
+    text = model_text(target)
+    for label in labels:
+        print(label)
+        for d, other, at in gap_report(text, label):
+            print(f"{d:7.1f}  {other}  at {' '.join(num(v) for v in at)}")
+
+
+def cmd_sweep(target: str, *args: str) -> None:
+    if "--dir" not in args[:-1]:
+        sys.exit("sweep TARGET LABEL [LABEL...] --dir +Z")
+    i = args.index("--dir")
+    found = sweep_report(model_text(target), [*args[:i], *args[i + 2:]], args[i + 1])
+    for c in found:
+        print(f"{args[i + 1]} {c.travel:.1f} LDU  {c.label}  {c.area:.0f} LDU² in the way")
+    if not found:
+        print(f"{args[i + 1]}  nothing in the way")
+
+
+def cmd_diff(target: str, other: str) -> None:
+    gone, new, unchanged = diff_report(model_text(target), model_text(other))
+    for what, lines in (("gone", gone), ("new ", new)):
+        for line in lines:
+            print(f"{what}  {line}")
+    print(f"{unchanged} unchanged, {len(gone)} gone, {len(new)} new")
+    sys.exit(1 if gone or new else 0)
+
+
+def cmd_reframe(args: list[str]) -> None:
+    ap = argparse.ArgumentParser(prog="ldraw_measure.py reframe")
+    ap.add_argument("--at", nargs=3, type=float, required=True)
+    ap.add_argument("--rot", required=True)
+    ap.add_argument("--mirror", action="store_true")
+    a = ap.parse_args(args)
+    try:
+        lines = reframe(sys.stdin.read().splitlines(), tuple(a.at), a.rot, a.mirror)
+    except Refusal as e:
+        sys.exit(f"refused: {e}")
+    print("\n".join(lines))
+    print(_type1("16", a.at, np.array(ROTATIONS[a.rot]), "SUBMODEL.ldr"), file=sys.stderr)
+
+
 def cmd_clearance(target: str, *region: str) -> None:
     parts = clearance.placed(parse(model_text(target)), SHAPES)
     try:
@@ -284,7 +605,9 @@ def cmd_clearance(target: str, *region: str) -> None:
 if __name__ == "__main__":
     commands = {"bbox": lambda a: cmd_bbox(a), "holes": lambda a: cmd_holes(*a), "slice": lambda a: cmd_slice(*a),
                 "line": lambda a: cmd_line(*a), "where": lambda a: cmd_where(*a),
-                "profile": lambda a: cmd_profile(*a), "place": cmd_place, "clearance": lambda a: cmd_clearance(*a)}
+                "profile": lambda a: cmd_profile(*a), "place": cmd_place, "clearance": lambda a: cmd_clearance(*a),
+                "gap": lambda a: cmd_gap(*a), "sweep": lambda a: cmd_sweep(*a), "diff": lambda a: cmd_diff(*a),
+                "reframe": cmd_reframe}
     if len(sys.argv) < 3 or sys.argv[1] not in commands:
         sys.exit(__doc__)
     commands[sys.argv[1]](sys.argv[2:])

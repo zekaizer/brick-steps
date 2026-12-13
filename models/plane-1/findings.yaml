@@ -103,3 +103,16 @@
     T-beam".
   findings:
     bearings/one-way 32270 60484: 1
+- reason: >-
+    The round plate 4032a is covered only by the dish 44375b of its own step, which is clear (colour 47): LeoCAD's
+    picture of cockpit.ldr step 4 shows the plate and its studs through it.
+  findings:
+    visible/hidden cockpit.ldr 4032a: 1
+- reason: >-
+    Each goes up onto pins of its own step whose other ends show in the holes of what covers it, in the step
+    picture or in the 3D view as it opens: the H-beams 14720 (step 5) two pins 61332 each in the 11 x 19 frame, 11
+    to 17 percent of each pin in view, and the racks missile.ldr (steps 53 and 54) four pins 6558 each in the
+    wing plates, 8 to 13 percent of each pin in view.
+  findings:
+    visible/hidden main.ldr 14720: 1
+    visible/hidden main.ldr missile.ldr: 2

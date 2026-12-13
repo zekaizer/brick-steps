@@ -1,6 +1,6 @@
 ---
 name: verify-model
-description: Check a Brick Steps model (models/<slug>/model.mpd, or any .mpd file) the way a builder would meet it, and keep the reports and pictures as evidence. Runs lc check, which is lc validate and the geometry checks (shared pin holes, overlaps, loose axles and gears, build order and insertion, balance as drawn and as its turning parts move, step sizes, ground clearance, room at the hub's buttons and sockets, joints, parts left free to move, how far each wheel moves on its axle for the play in its holes, bearings that hold a wheel's axle one way only, gear meshes and trains, track loops, cable reach), then renders fixed views and close-ups with LeoCAD. Use before showing a model draft, after every model change, before setting status ready, and when asked whether a model can really be put together.
+description: Check a Brick Steps model (models/<slug>/model.mpd, or any .mpd file) the way a builder would meet it, and keep the reports and pictures as evidence. Runs lc check, which is lc validate and the geometry checks (shared pin holes, overlaps, loose axles and gears, build order and insertion, balance as drawn and as its turning parts move, step sizes, new parts hidden in a step's picture and 3D view, ground clearance, room at the hub's buttons and sockets, joints, parts left free to move, how far each wheel moves on its axle for the play in its holes, bearings that hold a wheel's axle one way only, gear meshes and trains, track loops, cable reach), then renders fixed views and close-ups with LeoCAD. Use before showing a model draft, after every model change, before setting status ready, and when asked whether a model can really be put together.
 ---
 
 # Verify a model
@@ -23,7 +23,7 @@ uv run lc check plane-1 --only pins,axles # some of the checks
 uv run python $M/views.py plane-1 --out .verify/model-plane-1/views
 ```
 
-`lc check` runs `validate`, `insertions`, `pins`, `overlap`, `axles`, `assembly`, `balance`, `balance-motion`, `steps`, `clearance`, `access`, `joints`, `mechanisms`, `play`, `bearings`, `gears`, `tracks` and `cables` in one process, which parses the model and finds its joints once. It prints one summary line per check:
+`lc check` runs `validate`, `insertions`, `pins`, `overlap`, `axles`, `assembly`, `balance`, `balance-motion`, `steps`, `visible`, `clearance`, `access`, `joints`, `mechanisms`, `play`, `bearings`, `gears`, `tracks` and `cables` in one process, which parses the model and finds its joints once. It prints one summary line per check:
 
 ```
 validate  plane-1: 0 error(s), 0 warning(s)
@@ -35,6 +35,7 @@ assembly  0 assembly finding(s)
 balance   centre of gravity is inside the contacts, 65 LDU from the nearest edge
 balance-motion worst of 13824 pose(s), 15° apart, at as drawn: centre of gravity x 0 z 6, inside the contacts, 65 LDU from the nearest edge
 steps     87 steps, 0 above 10 parts
+visible   19 kind(s) of new part hidden in their step, 14 of them pins, axles or bushes
 clearance lowest over the model: 60484#25 20.6 LDU above the floor at y 119.6, 453 part(s)
 access    1 of 7 hub feature(s) blocked (USB port); port(s) C D E F not used, not checked
 joints    0 joint finding(s); 12 rigid group(s)
@@ -56,7 +57,7 @@ After the summaries come the findings that are not accepted, each as its key and
 - **Exit code:** 1 on an `error` (a `validate` error), on any finding that `models/<slug>/findings.yaml` does not accept, or on a malformed `findings.yaml`; otherwise 0. A model change is done only at 0 (CLAUDE.md). An `.mpd` file target has no accepted list, so all its findings count as not accepted.
 - **Severity:** an `error` can never be accepted. A finding is something to fix or to accept with a reason. A note (parts not checked, parts without geometry, a `close` wheel pair, a cable measured from a part's origin) never fails a run. Plain information (the clearance list, balance inside, a closing track loop, a gear `mesh` or `train`) is no finding; read it in the reports.
 - **Keys:** `<check>/<kind> <part> <part>`, the part labels without their `#<n>`, so a key stays the same when parts are added or moved elsewhere in the model. A `validate` warning's parts are the names in its message, without line numbers or angles; a balance `outside` names no part.
-- **Time:** plane-1 (456 parts) takes about 3.2 s, tank-5 about 2.1 s.
+- **Time:** plane-1 (456 parts) takes about 5 s, tank-5 about 3.5 s.
 - **Six views:** `views.py` renders `front-left.png`, `front.png`, `side.png`, `top.png`, `rear.png` and `below.png` in about 20 s for plane-1. In `side.png` the model's front (-Z) points right; in `top.png` it points down.
 
 ## Look at a finding
@@ -96,7 +97,7 @@ A finding that you looked at and that is fine goes into `models/<slug>/findings.
 
 ## What each check finds
 
-A key's kind is the word in the finding column, in lower case: `insertions/blocked`, `pins/shared-hole`, `overlap/candidate`, `axles/` `touches-only` `gear-free` `gear-play` `axle-free` `axle-play`, `assembly/` `floating` `pin-blocked` `no-slide`, `balance/outside`, `balance-motion/outside`, `steps/big-step`, `access/blocked`, `joints/` `floating` `pin-in-axle-hole` `blocked-hole`, `mechanisms/` `free-motion` `blocked`, `play/lever`, `bearings/one-way`, `gears/` `idle` `jammed` `loose`, `tracks/` `short` `loose` `open` `interfere` `in-band` `outside`, `cables/` `short` `length-unknown` `twists`, and for `validate` the issue code. The notes are `joints/not-checked`, `clearance/no-geometry`, `access/no-geometry`, `gears/unknown`, `tracks/close`, `tracks/loop-unknown` and `cables/from-origin`.
+A key's kind is the word in the finding column, in lower case: `insertions/blocked`, `pins/shared-hole`, `overlap/candidate`, `axles/` `touches-only` `gear-free` `gear-play` `axle-free` `axle-play`, `assembly/` `floating` `pin-blocked` `no-slide`, `balance/outside`, `balance-motion/outside`, `steps/big-step`, `visible/hidden`, `access/blocked`, `joints/` `floating` `pin-in-axle-hole` `blocked-hole`, `mechanisms/` `free-motion` `blocked`, `play/lever`, `bearings/one-way`, `gears/` `idle` `jammed` `loose`, `tracks/` `short` `loose` `open` `interfere` `in-band` `outside`, `cables/` `short` `length-unknown` `twists`, and for `validate` the issue code. The notes are `visible/hidden` of a pin, axle or bush, `joints/not-checked`, `clearance/no-geometry`, `access/no-geometry`, `gears/unknown`, `tracks/close`, `tracks/loop-unknown` and `cables/from-origin`.
 
 | check | finding | what it means | what to do |
 |---|---|---|---|
@@ -120,6 +121,7 @@ A key's kind is the word in the finding column, in lower case: `insertions/block
 | clearance | `lowest over the model: PART H LDU above the floor` | the lowest part that is not in a `0 !LC GROUND` submodel, from its real triangles; every part is listed above the summary, lowest first, and a GROUND submodel that does not reach the floor is named | for a region, run `ldraw_measure.py clearance SLUG between` (between the GROUND submodels left and right of x 0) or `clearance SLUG X0 X1 Z0 Z1`, and quote that report in `spec.md` instead of a hand-added height |
 | access | `HUB FEATURE  BLOCKED by PART D deep` | a part's deepest face is D LDU inside the room a button needs for a fingertip (40 LDU above it), or the USB port or a used port socket needs for a plug (50 LDU out); the rooms are prisms in the hub's frame (`clearance.ACCESS`), checked against real triangles at the drawn pose. A clear feature names its nearest parts and how far the room could grow before each | move the part off the hub's face, or turn the hub; plug sizes are estimates, so a part a few LDU in front of a socket is a question for the real build |
 | steps | `step N: K parts` | a step above 10 parts | split it; children's steps hold 2 to 6 parts (model-design skill) |
+| visible | `SUB  step N  PART  K of K hidden in the step picture and in the 3D view as it opens` | no copy of a part or sub-assembly that is new in the step shows in either view a builder first sees the step in: less than 5 percent of each copy is in view. A pin, axle or bush is a note, as a child finds it by the hole it goes into | open the step's picture. Put the part in an earlier step, before what covers it, or build the group in a sub-assembly that is turned towards the front. Accept it when something in the same views shows where it goes (its pins' ends, the axle it goes onto, a clear part over it), and say what |
 | joints | `floating PARTS` | these parts are joined, through holes, studs or a fit, to nothing that leads to the hub | real unless they are held only by being pressed between others (the tool cannot see that): pin them on |
 | joints | `pin-in-axle-hole PIN PART` | a round pin end is drawn in an axle hole | real: turn the pin round or use another part |
 | joints | `blocked-hole AXLE PART  N LDU past the wall` | a pin or axle is drawn through a wall inside the part, which closes its hole all around: the connector 59443 has one in the middle, and a motor's output has one 20 LDU behind each of its two openings | always real: end the axle at the wall, or use bushes 3713, which an axle runs through |
@@ -156,6 +158,8 @@ A key's kind is the word in the finding column, in lower case: `insertions/block
 `tracks` groups the tread links by the submodel that places them. A wheel of a track is a gear, sprocket or wheel whose axis is parallel to the hinges, whose centre is inside the loop within 20 LDU of the links' middle plane, and whose rim reaches the links. The loop runs around each wheel at the link hinges' radius: 48.5 for the sprocket 57519 and, as tank 4 assumes, the 36-tooth gear 32498; any other wheel takes the distance to its nearest hinge (`links`). The pitch is 30 LDU, inferred and not checked on real links. A round part further than 20 LDU from the middle plane that reaches the links is in the band, as is any other part with a vertex inside a link's own box; faces that cross a link with no vertex inside it are missed. With two or more tracks, a part is outside a track when a vertex of it lies more than 0.5 LDU past the links' face away from the middle of the tracks; parts in a `0 !LC TURN` submodel are left out, as a turret or an upper body sweeps past the tracks anyway, and a model with one track has no outer face.
 
 `cables` pairs each `0 !LC PORT` line with its device as `lc validate` does, in any submodel at any depth, and the first hub holds the sockets. The path is the shortest way from the device's cable exit to the socket that stays outside the hub's bounding box; every other part (motor bodies, frames, the turret) is ignored, so a real cable needs more. The plug counts as cable. Cable lengths come from LEGO Education's specification sheets (ldraw-spike skill, `references/spike-parts.md`).
+
+`visible` looks from LeoCAD's home viewpoint and from where `viewer3d.js` starts, both in perspective, at the parts placed up to and including the step, along lines 3 LDU apart. A face 0.5 LDU behind another still counts as in view. A clear part covers like any other. It works out where LeoCAD's camera stands; for seven kinds of part, the pixels LeoCAD draws agreed on which are out of the picture.
 
 `assembly` follows the instruction steps and checks only straight pushes along the axes: a pin is pushed in along its own axis, and a part slides onto pins of strictly earlier steps. It cannot tell whether fingers reach, whether a part can be tilted in, or whether a beam flexes enough to snap over a pin.
 
@@ -216,3 +220,7 @@ On 2026-12-10:
 On 2026-12-11:
 - With part geometry as numpy arrays (ADR 0009) and the `tracks` check's `OUTSIDE`, `lc check plane-1` ran in 3.21 to 3.23 s and `lc check tank-5` in 2.12 to 2.13 s (3 runs each).
 - `tests/test_real_data.py` ran `lc check` on the seven models, each exiting 0.
+
+On 2026-12-13:
+- tank-5 version 10 (`git show 8322256:models/tank-5/model.mpd`) reports `visible/hidden main.ldr 85543`, the rubber band the maintainer could not find in step 15, and LeoCAD's picture of that step holds no pixel of it. Today's tank-5 has no `visible` finding.
+- With `visible` added, `lc check plane-1` ran in 4.7 to 5.2 s and `lc check tank-5` in 3.4 to 3.5 s (3 runs each; without it 3.6 s and 2.4 to 2.5 s, on the same loaded machine).
