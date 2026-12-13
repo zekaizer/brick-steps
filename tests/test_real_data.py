@@ -74,20 +74,6 @@ WAIVED: dict[str, tuple[str, dict[str, int]]] = {
         "insertions/blocked main.ldr 61332 64179": 2,
         "insertions/blocked main.ldr tail.ldr 61332": 1,
     }),
-    "plane-1": (RIDGE, {
-        "insertions/blocked engine.ldr 6558 24119": 2,
-        "insertions/blocked tail.ldr 14720 32278": 1,
-        "insertions/blocked tail.ldr 14720 64179": 1,
-        "insertions/blocked main.ldr 6558 39794": 2,
-        "insertions/blocked main.ldr 6558 32316": 4,
-        "insertions/blocked main.ldr 54696p01 61332": 1,
-        "insertions/blocked main.ldr 61332 32316": 4,
-        "insertions/blocked main.ldr 32316 6558": 2,
-        "insertions/blocked main.ldr 54675 61332": 1,
-        "insertions/blocked main.ldr 6558 39369": 10,
-        "insertions/blocked main.ldr 6558 wing-r.ldr": 4,
-        "insertions/blocked main.ldr 6558 wing-l.ldr": 4,
-    }),
 }
 
 

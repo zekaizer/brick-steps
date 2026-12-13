@@ -5,7 +5,7 @@ kits:
   45678-1: 2
   45681-1: 1
 status: ready
-version: 9
+version: 10
 created: '2026-11-26'
 revisions:
 - version: 1
@@ -41,5 +41,11 @@ revisions:
   note: The tail is a sub-assembly, built with its rear towards the reader and put
     on in one piece; its first frame went on out of sight. Its beams and 3L pins go
     on in turn, as a pin's ridge cannot pass a beam. No part moved.
+- version: 10
+  date: '2026-12-13'
+  note: Every pin can be pushed in. Beams and frames go onto their pins one after
+    the other; the gun motor goes in as one block and both motors are held by 3L pins
+    with a stop bush from outside; the missile racks' pins are turned end for end;
+    a T-beam holds the filler in each fin.
 story:
   intro: 비행기 1호는 기관포와 엔진 팬이 빙글빙글 돌아요.
