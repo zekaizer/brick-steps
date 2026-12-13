@@ -23,7 +23,7 @@
     Each fin's 7 x 5 frame 64179 has its 5 x 3 opening at y -160..-60, z 390..450, and the filler H-beam 14720
     (y -159..-61, z 391..449) stands in it; sampling the frame's triangles finds none inside their shared box.
   findings:
-    overlap/candidate 64179 14720: 2
+    overlap/candidate tail.ldr/64179 tail.ldr/14720: 2
 - reason: >-
     Each main-gear T-beam 60484 (x ±150..170) hangs in the notch between the legs of its H-beam 14720 (spec.md,
     Checks done, Connections); sampling the H-beam's triangles finds none inside the box they share
@@ -44,14 +44,6 @@
   findings:
     overlap/candidate 32270 32270: 2
     overlap/candidate 32498 46372: 2
-- reason: >-
-    The 11L fan drive axle 23948 at x 0, y -110 runs along Z through hole 6 of both 13L beams 41239 (z 130..150
-    and 290..310) and through the axle holes of the bevel gear 32270 (z 250..270) and the 36-tooth gear 32498
-    (z 310..330), as `ldraw_measure.py line plane-1 0 -110 220 Z` lists.
-  findings:
-    overlap/candidate 41239 23948: 2
-    overlap/candidate 23948 32270: 1
-    overlap/candidate 23948 32498: 1
 - reason: >-
     Each wheel.ldr is the rim 56903 inside its tyre 61254, and each fan.ldr the wedge belt wheel 4185a inside
     its tyre 2815, both placed at the same origin; a tyre sits on its rim.
@@ -87,7 +79,7 @@
     fin's frame, and can tilt about 10° before it meets the frame's rails; whether the pin's friction holds it
     is asked in spec.md (Open questions, "Fin fillers").
   findings:
-    mechanisms/free-motion 14720: 2
+    mechanisms/free-motion tail.ldr/14720: 2
 - reason: >-
     Not shown to be fine: an open question for the real build. Each main wheel turns on a 4L stop axle held in
     one T-beam hole only, 30 LDU beyond its face (lever 4.00 c), and the nose wheel on one held in one L-beam
