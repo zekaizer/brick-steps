@@ -127,3 +127,12 @@ def test_pin_shut_in_on_both_sides_cannot_be_inserted():
     open_below = model([f"0 0 0 0 {I} 32316.dat", above], [f"0 0 0 0 {UP} 61332.dat"])
     assert [w[1] for w in kinds(assembly_report(shut), "pin-blocked")] == ["61332#3"]
     assert kinds(assembly_report(open_below), "pin-blocked") == []
+
+
+def test_a_pin_on_the_line_of_a_hole_but_beside_the_part_is_not_gone_onto():
+    # The second beam lies between two others, 10 above a pin that stands on the line of its middle hole.
+    pin, above, below = f"0 0 60 0 {UP} 61332.dat", f"14 10 -20 0 {ALONG_X} 32523.dat", f"14 10 20 0 {ALONG_X} 32523.dat"
+    assert kinds(assembly_report(model([pin, above, below], [f"0 0 0 0 {I} 32316.dat"])), "no-slide") == []
+    onto = f"0 0 10 0 {UP} 61332.dat"
+    assert [w[1] for w in kinds(assembly_report(model([onto, above, below], [f"0 0 0 0 {I} 32316.dat"])),
+                                "no-slide")] == ["32316#3"]
